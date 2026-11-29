@@ -115,13 +115,23 @@ function select(value, event) {
 }
 ```
 
-Once the rows change, the keyboard lands on the same row when its value is still
-listed, else on the first row.
+When the rows change under the same query, such as after a mode switch, the
+keyboard stays on the same row when its value is still listed, else moves to the
+first row.
 
 On close, the focus returns to whatever opened the palette, unless a picked
-command moved it. Move it after the palette closes, in `nextTick` or a
-post-flush watcher, because the dialog still traps the focus while the `select`
-handler runs.
+command moved it. Move it in a post-flush watcher on `open`, because the dialog
+still traps the focus while the `select` handler runs.
+
+```js
+watch(
+  open,
+  (isOpen) => {
+    if (!isOpen && picked.value) field.value.focus()
+  },
+  { flush: 'post' },
+)
+```
 
 ## Styling hooks
 
