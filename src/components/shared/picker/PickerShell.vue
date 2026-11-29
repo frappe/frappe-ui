@@ -15,7 +15,7 @@
         v-bind="wrapperAttrs"
         @keydown.down.prevent="onArrowDown"
       >
-        <slot name="trigger" v-bind="{ ...triggerSlotProps, ariaAttrs}">
+        <slot name="trigger" v-bind="triggerSlotProps">
           <TextInput
             ref="textInputRef"
             v-model="inputValue"
@@ -38,8 +38,7 @@
             @click="onClick"
             @blur="onBlur"
             @keydown.enter.prevent="onEnter"
-            :aria-label="$attrs['aria-label']"
-            :aria-labelledby="$attrs['aria-labelledby']"
+            v-bind="ariaAttrs"
           >
             <template v-if="$slots.prefix" #prefix>
               <slot name="prefix" v-bind="triggerSlotProps" />
@@ -84,7 +83,7 @@ const props = withDefaults(defineProps<PickerShellProps>(), {
   displayLabel: '',
 })
 
-const attrs =useAttrs()
+const attrs = useAttrs()
 
 const wrapperAttrs = computed(() => {
   const { 'aria-label': _, 'aria-labelledby': __, ...rest } = attrs
@@ -95,6 +94,7 @@ const ariaAttrs = computed(() => ({
   'aria-label': attrs['aria-label'],
   'aria-labelledby': attrs['aria-labelledby'],
 }))
+
 const emit = defineEmits<{
   (e: 'focus'): void
   (e: 'click', event: MouseEvent): void
