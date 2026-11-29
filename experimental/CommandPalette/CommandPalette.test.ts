@@ -855,5 +855,19 @@ describe('CommandPalette', () => {
       await flush()
       expect(document.activeElement).toBe(opener)
     })
+
+    it('returns the focus to the opener after a reopen during the exit', async () => {
+      const { opener, open } = mountWithOpener()
+      await flush()
+      // Reopened in the same tick, before the content unmounts.
+      open.value = false
+      await nextTick()
+      open.value = true
+      await flush()
+      expect(document.activeElement).toBe(input())
+      open.value = false
+      await flush()
+      expect(document.activeElement).toBe(opener)
+    })
   })
 })

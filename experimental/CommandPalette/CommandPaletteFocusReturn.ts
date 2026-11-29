@@ -15,12 +15,14 @@ export default defineComponent({
     let returnTo: HTMLElement | undefined
 
     // Reka refocuses its trigger once the exit animation ends, and that call
-    // cannot be prevented, so the trigger is taken from it on close.
+    // cannot be prevented, so the trigger is taken from it on close. A reopen
+    // during the exit animation keeps the content mounted, so reka does not
+    // record the trigger again; the earlier one still holds.
     watch(
       () => props.open,
       (open) => {
         if (open) return
-        returnTo = dialog.triggerElement.value
+        returnTo = dialog.triggerElement.value ?? returnTo
         dialog.triggerElement.value = undefined
       },
     )
