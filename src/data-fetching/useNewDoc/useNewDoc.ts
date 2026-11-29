@@ -64,7 +64,11 @@ export function useNewDoc<T extends object>(
     // caller supplies `name`: a stale earlier-dispatched response for the
     // same document must not overwrite the insert.
     onStoreWrite(created: DocResponse, stamp) {
-      docStore.setDoc({ doctype, ...created }, stamp)
+      // Autoincrement doctypes return a numeric `name` (#1034).
+      docStore.setDoc(
+        { doctype, ...created, name: String(created.name) },
+        stamp,
+      )
     },
   })
 

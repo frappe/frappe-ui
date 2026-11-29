@@ -166,6 +166,16 @@ describe('useNewDoc', () => {
 
     expect(typeof created.name).toBe('string')
     expect(created.name).toBe('42')
+    expect(docStore.getDoc('AutoIncrementDoc', '42').value?.name).toBe('42')
+    // #1034: useDoc called .trim() on the numeric name and threw.
+    expect(() =>
+      useDoc<User>({
+        doctype: 'AutoIncrementDoc',
+        name: created.name,
+        baseUrl,
+        immediate: false,
+      }),
+    ).not.toThrow()
   })
 
   it('calls onSuccess with the created doc', async () => {
