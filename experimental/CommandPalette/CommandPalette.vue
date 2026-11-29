@@ -185,25 +185,19 @@ watch(
   { flush: 'post' },
 )
 
-// The query watch above misses rows that change while the query stays put: a
-// mode a select handler switched to, rows that load late, a server result that
-// re-renders the list. Reka keeps its highlight on a row that has left the
-// document, and Enter finds no target. Put it back on the same value when that
-// row is still listed (reka compares values deeply), else on the first row.
-// Visibility too: a mounted item can stop matching and drop its row.
+// Rows can change while the query stays put (a mode switch, late rows, a row
+// that stops matching). Keep one highlighted: the same value, else the first.
 watch(
   () => Array.from(items.value.values(), (item) => item.visible.value),
   () => {
     if (listbox.value?.highlightedElement?.isConnected) return
-    // Reka's collection lets go of an unmounted row a tick later.
+    // Reka drops an unmounted row from its collection a tick later.
     nextTick(restoreHighlight)
   },
   { flush: 'post' },
 )
 
-// With `highlight-on-hover`, reka drops the highlight when the pointer leaves
-// the palette, so Enter does nothing until an arrow key. It does not emit
-// `highlight` for that, so `activeValue` still names the row to go back to.
+// Reka clears the highlight on pointer leave; `activeValue` still holds the row.
 function onLeave() {
   nextTick(restoreHighlight)
 }

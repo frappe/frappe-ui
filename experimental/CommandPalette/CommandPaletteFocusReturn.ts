@@ -1,12 +1,7 @@
 import { injectDialogRootContext } from 'reka-ui'
 import { defineComponent, onUnmounted, watch } from 'vue'
 
-/**
- * Returns the focus to what opened the palette, but only when nothing else
- * took it. Reka returns it unconditionally, which pulls the focus out of a
- * field that the picked command just focused. Rendered inside the dialog,
- * the only place reka's dialog context can be injected.
- */
+/** Returns focus to the palette's opener only when nothing else took it. */
 export default defineComponent({
   name: 'CommandPaletteFocusReturn',
   props: { open: { type: Boolean, required: true } },
@@ -14,10 +9,8 @@ export default defineComponent({
     const dialog = injectDialogRootContext()
     let returnTo: HTMLElement | undefined
 
-    // Reka refocuses its trigger once the exit animation ends, and that call
-    // cannot be prevented, so the trigger is taken from it on close. A reopen
-    // during the exit animation keeps the content mounted, so reka does not
-    // record the trigger again; the earlier one still holds.
+    // Take reka's trigger so it cannot refocus it. A reopen mid-exit keeps the
+    // content mounted, so reka records no new trigger; keep the earlier one.
     watch(
       () => props.open,
       (open) => {
@@ -27,9 +20,7 @@ export default defineComponent({
       },
     )
 
-    // Unmounted with the content, after the exit animation, so a command has
-    // had its chance to move the focus. Focus left on the palette falls back
-    // to the body once the palette leaves the document.
+    // Runs after the exit animation, once a picked command has moved the focus.
     onUnmounted(() => {
       const active = document.activeElement
       const focusIsFree = !active || active === document.body
