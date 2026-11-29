@@ -1,4 +1,4 @@
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import SettingsDialog from './SettingsDialog.vue'
 import SettingsSidebar from './SettingsSidebar.vue'
 import SettingsNavGroup from './SettingsNavGroup.vue'
@@ -19,16 +19,16 @@ const tabs = [
 // reka-ui Tabs owns selection, the consumer only binds `tab` and supplies a
 // matching `value` on each nav item and panel.
 const Harness = defineComponent({
-  props: { modelValue: { type: Boolean, default: true } },
-  emits: ['update:modelValue'],
+  props: { open: { type: Boolean, default: true } },
+  emits: ['update:open'],
   setup(props, { emit }) {
     const active = ref(tabs[0].value)
     return () =>
       h(
         SettingsDialog,
         {
-          modelValue: props.modelValue,
-          'onUpdate:modelValue': (v: boolean) => emit('update:modelValue', v),
+          open: props.open,
+          'onUpdate:open': (v: boolean) => emit('update:open', v),
           tab: active.value,
           'onUpdate:tab': (v: string) => (active.value = v),
         },
@@ -56,12 +56,95 @@ const Harness = defineComponent({
   },
 })
 
+const ShortcutHarness = defineComponent({
+  props: { keyboardShortcut: { default: undefined } },
+  setup(props) {
+    const open = ref(false)
+    return () =>
+      h(SettingsDialog, {
+        open: open.value,
+        keyboardShortcut: props.keyboardShortcut as any,
+        'onUpdate:open': (value: boolean) => (open.value = value),
+      })
+  },
+})
+
 describe('SettingsDialog', () => {
-  it('does not render while closed; renders when open (v-model)', () => {
-    cy.mount(Harness, { props: { modelValue: false } })
+  it('toggles with the default keyboard shortcut', () => {
+    cy.mount(ShortcutHarness)
+    cy.get('[role=dialog]').should('not.exist')
+    cy.window().then((win) => {
+      const isMac = /Mac|iPod|iPhone|iPad/i.test(win.navigator.platform)
+      win.document.dispatchEvent(
+        new win.KeyboardEvent('keydown', {
+          key: ',',
+          code: 'Comma',
+          ctrlKey: !isMac,
+          metaKey: isMac,
+          shiftKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    })
+    cy.get('[role=dialog]').should('exist')
+  })
+
+  it('disables the keyboard shortcut when keyboardShortcut is false', () => {
+    cy.mount(ShortcutHarness, { props: { keyboardShortcut: false } })
+    cy.window().then((win) => {
+      const isMac = /Mac|iPod|iPhone|iPad/i.test(win.navigator.platform)
+      win.document.dispatchEvent(
+        new win.KeyboardEvent('keydown', {
+          key: ',',
+          code: 'Comma',
+          ctrlKey: !isMac,
+          metaKey: isMac,
+          shiftKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    })
+    cy.get('[role=dialog]').should('not.exist')
+  })
+
+  it('uses a new keyboardShortcut value after mount', () => {
+    const keyboardShortcut = ref<false | 'Mod+K'>(false)
+    const open = ref(false)
+    cy.mount({
+      render: () =>
+        h(SettingsDialog, {
+          open: open.value,
+          keyboardShortcut: keyboardShortcut.value,
+          'onUpdate:open': (value: boolean) => (open.value = value),
+        }),
+    })
+
+    cy.then(() => {
+      keyboardShortcut.value = 'Mod+K'
+      return nextTick()
+    })
+    cy.window().then((win) => {
+      const isMac = /Mac|iPod|iPhone|iPad/i.test(win.navigator.platform)
+      win.document.dispatchEvent(
+        new win.KeyboardEvent('keydown', {
+          key: 'k',
+          ctrlKey: !isMac,
+          metaKey: isMac,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    })
+    cy.get('[role=dialog]').should('exist')
+  })
+
+  it('does not render while closed; renders when open (v-model:open)', () => {
+    cy.mount(Harness, { props: { open: false } })
     cy.get('[role=dialog]').should('not.exist')
 
-    cy.mount(Harness, { props: { modelValue: true } })
+    cy.mount(Harness, { props: { open: true } })
     cy.get('[role=dialog]').should('exist')
   })
 
@@ -114,10 +197,10 @@ describe('SettingsDialog', () => {
     cy.get('[role=tabpanel]').should('have.text', 'General content')
   })
 
-  it('emits update:modelValue when the dialog is closed', () => {
+  it('emits update:open when the dialog is closed', () => {
     const onUpdate = cy.spy().as('onUpdate')
     cy.mount(Harness, {
-      props: { modelValue: true, 'onUpdate:modelValue': onUpdate },
+      props: { open: true, 'onUpdate:open': onUpdate },
     })
     cy.get('[role=dialog]').should('exist')
     cy.get('body').type('{esc}')

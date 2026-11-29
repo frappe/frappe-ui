@@ -1,10 +1,8 @@
-import type {
-  Component,
-  ComputedRef,
-  InjectionKey,
-  MaybeRefOrGetter,
-} from 'vue'
-import { RouteLocationRaw } from 'vue-router'
+import type { Component, ComputedRef, InjectionKey } from 'vue'
+import type { RouteDestination } from '../shared/route'
+import type { AlertAction } from '../Alert'
+import type { StatusTheme } from '../shared/statusIcon'
+import type { MenuOptions } from '../Menu/types'
 
 /**
  * Read-only collapsed state, provided by `Sidebar` and consumed by
@@ -22,26 +20,21 @@ export const sidebarToggleKey: InjectionKey<() => void> =
   Symbol('sidebarToggle')
 
 export type SidebarProps = {
-  /**
-   * @deprecated Config-object header. Prefer composing your own header in the
-   * default slot. Kept for one release for backward compatibility.
-   */
-  header?: SidebarHeaderProps
-
-  /**
-   * @deprecated Config-object sections. Prefer composing `SidebarLabel` +
-   * `SidebarItem` in the default slot. Kept for one release.
-   */
-  sections?: SidebarSectionProps[]
-
-  /** Disables collapsing entirely (fixed width, no built-in toggle). */
-  disableCollapse?: boolean
+  /** Allows the sidebar to collapse. Default: `true`. */
+  collapsible?: boolean
 
   /** Expanded width as a CSS length. Applied inline so apps can override it. */
   width?: string
 
   /** Collapsed width as a CSS length. */
   collapsedWidth?: string
+
+  /**
+   * Accessible name of the `<nav>` landmark. Default: `'Main'`. Give a second
+   * sidebar on the same page its own name, and translate it in a localised
+   * app — the library ships no translation layer.
+   */
+  ariaLabel?: string
 }
 
 export interface SidebarItemProps {
@@ -52,8 +45,9 @@ export interface SidebarItemProps {
   accessKey?: string
 
   /**
-   * Leading icon: a CSS class (e.g. `lucide-box`), plain text, or a component.
-   * Ignored when the `#prefix` slot is used.
+   * Leading icon: a `lucide-*` class, an emoji, or a component. Any other
+   * string renders nothing and warns in dev — put initials in the `#prefix`
+   * slot instead. Ignored when the `#prefix` slot is used.
    */
   icon?: string | Component
 
@@ -64,25 +58,19 @@ export interface SidebarItemProps {
    * Navigation target. When set the row's main area renders as a router link;
    * otherwise it renders as a button. A click still invokes `onClick`.
    */
-  to?: RouteLocationRaw
+  route?: RouteDestination
+
+  /** External URL. Used when `route` is absent; renders a native same-tab anchor. */
+  href?: string
 
   /**
    * Marks the row active (`data-state="active"`). When omitted, active state is
-   * inferred by matching `to` against the current route.
+   * inferred by matching `route` against the current route.
    */
   active?: boolean
 
-  /** @deprecated Use `active`. Alias kept for the config-object path. */
-  isActive?: boolean
-
-  /**
-   * Click handler. Bound from `@click` in composition and from `item.onClick`
-   * in the config-object path — both resolve to this prop.
-   */
+  /** Click handler. Bound from `@click`. */
   onClick?: (event: MouseEvent) => void
-
-  /** @deprecated Config-object visibility flag; filtered by the legacy adapter. */
-  condition?: MaybeRefOrGetter<boolean>
 }
 
 export interface SidebarLabelProps {
@@ -94,8 +82,11 @@ export interface SidebarLabelProps {
 }
 
 export type SidebarHeaderProps = {
+  /** Workspace or app title. */
   title: string
+  /** Secondary line under the title, e.g. a domain or workspace slug. */
   subtitle?: string
+  /** Leading logo: an image URL, or a component. Overridden by the `#prefix` slot. */
   logo?: string | Component
   /**
    * Whether to render the leading logo/avatar box. Defaults to `true`. Set to
@@ -105,20 +96,68 @@ export type SidebarHeaderProps = {
    * has nothing to show.
    */
   showLogo?: boolean
-  menuItems?: {
-    label: string
-    icon?: string | Component
-    onClick?: () => void
-  }[]
+  /** Options rendered in the trigger's dropdown — the same shape `Dropdown` itself takes. */
+  menuItems?: MenuOptions
 }
 
 /**
- * @deprecated Legacy config-object section shape. Rendered by the internal
- * `SidebarSection` adapter for `Sidebar`'s `sections` prop. New code composes
- * `SidebarLabel` + `SidebarItem` directly.
+ * Promotional or onboarding card for the sidebar footer — a trial notice, an
+ * upgrade prompt, a "what's new" pointer. Stateless: `dismiss` is an event and
+ * the parent owns hiding the card.
+ */
+export interface SidebarCardProps {
+  /** Main heading text of the card. Optional when the `#title` slot is used */
+  title?: string
+
+  /** Supporting text below the title */
+  description?: string
+
+  /** Color theme of the icon and the tinted action button; the white container never changes with theme */
+  theme?: StatusTheme
+
+  /** Icon next to the title: unset shows the theme's auto icon (gray shows the info glyph in black ink), `false` hides it, a `lucide-*` string or Component renders a custom theme-colored glyph */
+  icon?: boolean | string | Component
+
+  /** The full-width tinted action button (`ButtonProps` plus `onClick({ dismiss })`) */
+  action?: AlertAction
+
+  /** Shows the dismiss (×) button, which emits `dismiss` */
+  dismissible?: boolean
+}
+
+export interface SidebarCardEmits {
+  /** Fired when the user dismisses the card — the × button or the action's `context.dismiss()`. The parent owns hiding. */
+  dismiss: []
+}
+
+/** Scoped payload for the card's `#actions` slot. */
+export interface SidebarCardActionsSlotProps {
+  /** Emits the card's `dismiss` event. */
+  dismiss: () => void
+}
+
+export interface SidebarCardSlots {
+  /** Overrides the icon area next to the title */
+  prefix?: () => any
+
+  /** Rich title content (overrides the `title` prop) */
+  title?: () => any
+
+  /** Rich description content (overrides the `description` prop) */
+  description?: () => any
+
+  /** Replaces the auto-rendered action button; receives `{ dismiss }` */
+  actions?: (props: SidebarCardActionsSlotProps) => any
+}
+
+/**
+ * Building block for a collapsible group of `SidebarItem`s. Compose children
+ * in the default slot — `SidebarSection` owns only the label + collapse
+ * chrome, not the rows inside it.
  */
 export type SidebarSectionProps = {
+  /** Section label. Renders nothing when omitted (a label-less group). */
   label?: string
-  items: SidebarItemProps[]
+  /** Whether clicking the label toggles the group's visibility. */
   collapsible?: boolean
 }

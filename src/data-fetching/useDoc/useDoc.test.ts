@@ -5,6 +5,7 @@ import { ref } from 'vue'
 import { baseUrl, waitUntilValueChanges } from '../../mocks/utils'
 import { useCall, useDoc } from '../index'
 import { docStore } from '../docStore'
+import { LOCAL_WRITE } from '../writeGate'
 
 describe('useDoc', () => {
   it('it returns expected object', async () => {
@@ -118,6 +119,69 @@ describe('useDoc', () => {
     expect(user.doc!.email).toBe(newEmail)
   })
 
+  it('sets error and leaves doc null when the fetch fails', async () => {
+    interface User {
+      name: string
+      email: string
+    }
+
+    const user = useDoc<User>({
+      baseUrl,
+      doctype: 'User',
+      name: 'missing-user',
+    })
+
+    await waitUntilValueChanges(() => user.loading, true)
+    await waitUntilValueChanges(() => user.loading, false)
+
+    expect(user.error).toBeTruthy()
+    expect(user.doc).toBe(null)
+  })
+
+  it('updates the doc via setValue', async () => {
+    interface User {
+      name: string
+      email: string
+    }
+
+    const user = useDoc<User>({
+      baseUrl,
+      doctype: 'User',
+      name: 'user1',
+    })
+
+    await waitUntilValueChanges(() => user.loading, true)
+    await waitUntilValueChanges(() => user.loading, false)
+
+    const updated = await user.setValue.submit({
+      email: 'setvalue-updated@example.com',
+    })
+
+    expect(updated?.email).toBe('setvalue-updated@example.com')
+    expect(user.doc!.email).toBe('setvalue-updated@example.com')
+    expect(user.setValue.error).toBe(null)
+  })
+
+  it('deletes the doc and clears it from the store', async () => {
+    interface User {
+      name: string
+      email: string
+    }
+
+    const user = useDoc<User>({
+      baseUrl,
+      doctype: 'User',
+      name: 'user1',
+    })
+
+    await waitUntilValueChanges(() => user.loading, false)
+    expect(user.doc).not.toBe(null)
+
+    await user.delete.submit()
+
+    expect(docStore.getDoc('User', 'user1').value).toBe(null)
+  })
+
   it('does not bind or fetch while the name is empty', async () => {
     interface User {
       name: string
@@ -171,8 +235,234 @@ describe('useDoc', () => {
   })
 
   it('throws when getDoc is called with a whitespace-only name', () => {
-    expect(() => docStore.getDoc('User', '   ', (d) => d)).toThrow(
+    expect(() => docStore.getDoc('User', '   ')).toThrow(
       'doctype and name are required',
     )
+  })
+})
+
+// `setValue`, `delete` and every `methods:` entry target the one document the
+// composable is bound to, so two concurrent submits share a URL and differ
+// only in their body. Each submit must run its own request and answer its own
+// caller — one shared request would be aborted by the second submit (#991).
+// The mock server answers slowly when a body value starts with `slow`, so the
+// submit that starts first always answers second.
+describe('useDoc concurrency', () => {
+  interface User {
+    name: string
+    email: string
+  }
+
+  it('runs two setValue submits at once and gives each its own response', async () => {
+    const user = useDoc<User>({
+      baseUrl,
+      doctype: 'User',
+      name: 'user1',
+      immediate: false,
+    })
+
+    let [slow, quick] = await Promise.all([
+      user.setValue.submit({ email: 'slow@example.com' }),
+      user.setValue.submit({ email: 'quick@example.com' }),
+    ])
+
+    expect(slow?.email).toBe('slow@example.com')
+    expect(quick?.email).toBe('quick@example.com')
+    expect(user.setValue.error).toBe(null)
+    expect(user.setValue.loading).toBe(false)
+    // `data` belongs to the submit that started last, not the one that
+    // settled last.
+    expect(user.setValue.data?.email).toBe('quick@example.com')
+  })
+
+  it('keeps setValue loading until every submit settles', async () => {
+    const user = useDoc<User>({
+      baseUrl,
+      doctype: 'User',
+      name: 'user1',
+      immediate: false,
+    })
+
+    let slow = user.setValue.submit({ email: 'slow@example.com' })
+    let quick = user.setValue.submit({ email: 'quick@example.com' })
+    expect(user.setValue.loading).toBe(true)
+
+    await quick
+    // The slow submit is still in flight — the quick one settling must not
+    // clear the flag.
+    expect(user.setValue.loading).toBe(true)
+
+    await slow
+    expect(user.setValue.loading).toBe(false)
+    expect(user.setValue.isFinished).toBe(true)
+  })
+
+  it('does not let a stale setValue success overwrite the doc store', async () => {
+    const user = useDoc<User>({
+      baseUrl,
+      doctype: 'User',
+      name: 'user1',
+      immediate: false,
+    })
+
+    let [slow, quick] = await Promise.all([
+      user.setValue.submit({ email: 'slow@example.com' }),
+      user.setValue.submit({ email: 'quick@example.com' }),
+    ])
+
+    expect(slow?.email).toBe('slow@example.com')
+    expect(quick?.email).toBe('quick@example.com')
+    // The slow submit settles last, but it is stale — its `onSuccess` must
+    // not run, or `docStore` (and every view bound to `user.doc`) would
+    // show the stale document while `setValue.data` holds the fresh one.
+    expect(user.doc!.email).toBe('quick@example.com')
+    expect(user.setValue.data?.email).toBe('quick@example.com')
+  })
+
+  it('does not let a stale setValue success clear the newest submit error', async () => {
+    const user = useDoc<User>({
+      baseUrl,
+      doctype: 'User',
+      name: 'user1',
+      immediate: false,
+    })
+
+    let slow = user.setValue.submit({ email: 'slow@example.com' })
+    // A failed write rejects, per the v1 submit contract (DAT-Q1).
+    let quick = user.setValue.submit({ email: 'quick_fail' }).catch((e) => e)
+
+    let [slowResult, quickResult] = await Promise.all([slow, quick])
+
+    expect((quickResult as Error).message).toContain('setValue user1 failed')
+    // The stale success still answers its own caller...
+    expect(slowResult?.email).toBe('slow@example.com')
+    // ...but writes nothing shared: the newest submit's error stays.
+    expect(user.setValue.error?.message).toContain('setValue user1 failed')
+    expect(user.setValue.data).toBe(null)
+  })
+
+  // DAT-Q2: a `methods:` entry is spread over what `useDoc` returns, so a
+  // colliding key would replace a built-in member without a word.
+  it('refuses a method name that collides with a built-in member', () => {
+    expect(() =>
+      useDoc<User>({
+        baseUrl,
+        doctype: 'User',
+        name: 'user1',
+        immediate: false,
+        methods: { setValue: 'set_value' },
+      }),
+    ).toThrow('already a member of the object useDoc returns')
+
+    expect(() =>
+      useDoc<User>({
+        baseUrl,
+        doctype: 'User',
+        name: 'user1',
+        immediate: false,
+        methods: { reload: 'reload_doc' },
+      }),
+    ).toThrow('already a member of the object useDoc returns')
+  })
+
+  // DAT-Q6: `refetch: true` on a document method re-sends it from the params
+  // watcher and makes `submit()` send nothing at all. The option is gone from
+  // the type, and the value is forced after the caller's spread so an untyped
+  // caller cannot put it back.
+  it('keeps a document method on submit only, whatever the caller passes', async () => {
+    interface UserMethods {
+      updateEmail: (params: { email: string }) => User
+    }
+
+    const user = useDoc<User, UserMethods>({
+      baseUrl,
+      doctype: 'User',
+      name: 'user1',
+      immediate: false,
+      methods: {
+        updateEmail: {
+          name: 'update_email',
+          ...({ refetch: true, immediate: true } as {}),
+        },
+      },
+    })
+
+    const submitted = user.updateEmail.submit({ email: 'forced@example.com' })
+    // A request went out. With `refetch: true` in force, `submit()` would
+    // return without sending anything and `loading` would stay false.
+    expect(user.updateEmail.loading).toBe(true)
+    await submitted
+    expect(user.updateEmail.error).toBe(null)
+  })
+
+  it('clears the previous error when a new submit starts', async () => {
+    const user = useDoc<User>({
+      baseUrl,
+      doctype: 'User',
+      name: 'user1',
+      immediate: false,
+    })
+
+    await expect(
+      user.setValue.submit({ email: 'quick_fail' }),
+    ).rejects.toThrow('setValue user1 failed')
+    expect(user.setValue.error).toBeTruthy()
+
+    // A retry must not sit at `loading: true` with the old error still set —
+    // `useCall` clears `error` on every `execute()`, and this matches it.
+    let retry = user.setValue.submit({ email: 'slow@example.com' })
+    expect(user.setValue.loading).toBe(true)
+    expect(user.setValue.error).toBe(null)
+
+    await retry
+    expect(user.setValue.error).toBe(null)
+    expect(user.setValue.data?.email).toBe('slow@example.com')
+  })
+
+  it('runs two delete submits at once and gives each its own response', async () => {
+    await docStore.setDoc({ doctype: 'User', name: 'user1' }, LOCAL_WRITE)
+    const user = useDoc<User>({
+      baseUrl,
+      doctype: 'User',
+      name: 'user1',
+      immediate: false,
+    })
+
+    let [first, second] = await Promise.all([
+      user.delete.submit(),
+      user.delete.submit(),
+    ])
+
+    // With one shared request the second submit aborts the first, and the
+    // first caller resolves `null` instead of its own response.
+    expect(first).toBe('deleted user1')
+    expect(second).toBe('deleted user1')
+    expect(user.delete.error).toBe(null)
+    expect(user.delete.loading).toBe(false)
+    expect(docStore.getDoc('User', 'user1').value).toBe(null)
+  })
+
+  it('runs two submits of the same doc method at once without crossing responses', async () => {
+    interface UserMethods {
+      run: (params: { tag: string }) => any
+    }
+
+    const user = useDoc<User, UserMethods>({
+      baseUrl,
+      doctype: 'User',
+      name: 'user1',
+      immediate: false,
+      methods: { run: 'run' },
+    })
+
+    let [slow, quick] = await Promise.all([
+      user.run.submit({ tag: 'slow-first' }),
+      user.run.submit({ tag: 'quick-second' }),
+    ])
+
+    expect(slow).toMatchObject({ method: 'run', tag: 'slow-first' })
+    expect(quick).toMatchObject({ method: 'run', tag: 'quick-second' })
+    expect(user.run.error).toBe(null)
+    expect(user.run.loading).toBe(false)
   })
 })

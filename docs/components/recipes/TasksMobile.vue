@@ -33,8 +33,8 @@ const priorityIcon = {
   Low: 'lucide-signal-low',
 }
 const priorityColor = {
-  High: 'text-ink-red-7',
-  Medium: 'text-ink-amber-7',
+  High: 'text-ink-red-6',
+  Medium: 'text-ink-amber-6',
   Low: 'text-ink-gray-5',
 }
 
@@ -310,7 +310,7 @@ function addComment() {
     <!-- Screen 1: task list -->
     <template v-if="!selectedTask">
       <PageHeaderMobile title="My tasks">
-        <template #right>
+        <template #suffix>
           <Button variant="ghost" icon="lucide-plus" label="New task" />
         </template>
       </PageHeaderMobile>
@@ -319,8 +319,11 @@ function addComment() {
         <div class="mb-3 px-4">
           <TabButtons
             v-model="filterTab"
-            class="w-full"
-            :options="[{ label: 'Open' }, { label: 'All' }]"
+            fluid
+            :options="[
+              { label: 'Open', value: 'Open' },
+              { label: 'All', value: 'All' },
+            ]"
           />
         </div>
 
@@ -341,9 +344,7 @@ function addComment() {
             <ListCell>
               <div class="min-w-0 flex-1">
                 <!-- The sized text lives in an inner span so it keeps its own
-                     line-height. Putting `leading-none` on the same element as
-                     `truncate` (overflow-hidden) would shear off descenders
-                     like the tail of "g". -->
+                     line-height. -->
                 <div
                   class="truncate leading-snug"
                   :class="
@@ -406,7 +407,7 @@ function addComment() {
     <!-- Screen 2: task detail -->
     <template v-else>
       <PageHeaderMobile :title="`#${selectedTask.id}`">
-        <template #left>
+        <template #prefix>
           <Button
             variant="ghost"
             icon="lucide-chevron-left"

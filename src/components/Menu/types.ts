@@ -1,6 +1,7 @@
 import type { Component, VNodeChild } from 'vue'
-import type { RouteLocationRaw } from 'vue-router'
+import type { RouteDestination } from '../shared/route'
 import type { NormalizedMenuGroup } from './utils'
+import type { PortalTarget } from '../../composables/usePortalTarget'
 
 export type MenuTheme = 'gray' | 'red'
 
@@ -53,10 +54,10 @@ export interface MenuActionOption extends MenuBaseOption {
   label: string
 
   /** Router destination to navigate to when the item is clicked. */
-  route?: RouteLocationRaw
+  route?: RouteDestination
 
   /** Click handler invoked when the action item is selected. */
-  onClick?: (event: PointerEvent) => void
+  onClick?: (event: Event) => void
 
   submenu?: never
   switch?: never
@@ -96,22 +97,6 @@ export interface MenuSubmenuOption extends MenuBaseOption {
   component?: never
 }
 
-export interface MenuComponentOption extends MenuBaseOption {
-  /**
-   * Custom component rendered in place of the standard menu row.
-   * @deprecated use `slots.item` for the full-row escape hatch instead
-   */
-  component: any
-
-  /** Optional label used by custom renderers. */
-  label?: string
-
-  route?: never
-  submenu?: never
-  switch?: never
-  switchValue?: never
-}
-
 export interface MenuGroupOption {
   /** Stable key for the group wrapper. */
   key?: string | number
@@ -119,18 +104,12 @@ export interface MenuGroupOption {
   /** Label rendered above the grouped items. */
   group: string
 
-  /**
-   * Items rendered inside the group. Optional in the type so the
-   * deprecated `items` alias still typechecks; provide one of
-   * `options` or `items`.
-   */
-  options?: MenuOption[]
+  /** Items rendered inside the group. */
+  options: MenuOption[]
 
-  /**
-   * @deprecated use `options`. Accepted only as a back-compat alias for
-   * Dropdown's previous `{ group, items }` shape.
-   */
-  items?: MenuOption[]
+  // Removed `{ group, items }` shape. `never` keeps the old key a type
+  // error instead of a silently ignored extra field.
+  items?: never
 
   /** Hides the group heading while preserving grouping. */
   hideLabel?: boolean
@@ -139,11 +118,7 @@ export interface MenuGroupOption {
   theme?: MenuTheme
 }
 
-export type MenuOption =
-  | MenuActionOption
-  | MenuSwitchOption
-  | MenuSubmenuOption
-  | MenuComponentOption
+export type MenuOption = MenuActionOption | MenuSwitchOption | MenuSubmenuOption
 
 export type MenuItem = MenuOption | MenuGroupOption
 export type MenuOptions = Array<MenuItem>
@@ -169,10 +144,10 @@ export interface MenuProps {
   close: () => void
 
   /** Dynamic `item-*` slot implementations resolved by name. */
-  slotFns?: Record<string, ((props?: any) => any) | undefined>
+  slotFns?: MenuSlots
 
-  /** Portal target for submenu content. */
-  portalTo?: string | HTMLElement
+  /** Portal target for submenu content. Unset, an embedding host's target is used, else `body`. */
+  portalTo?: PortalTarget
 
   /** Reka-ui primitives supplied by the wrapping menu component. */
   primitives: MenuPrimitives
@@ -196,13 +171,7 @@ export interface MenuGroupSlotProps {
   group: MenuGroupOption
 }
 
-export interface MenuSlots {
-  /** Alternate trigger renderer. */
-  default?: (props: any) => any
-
-  /** Explicit trigger slot renderer. */
-  trigger?: (props: any) => any
-
+export interface MenuFixedSlots {
   /** Replaces the entire item row. */
   item?: (props: MenuItemSlotProps) => any
 
@@ -220,6 +189,11 @@ export interface MenuSlots {
 
   /** Fallback content rendered when no items are available. */
   empty?: () => any
-
-  [slotName: string]: ((props: any) => any) | undefined
 }
+
+export interface MenuDynamicSlots {
+  /** Per-item slot selected by an option's `slot` field. */
+  [slotName: `item-${string}`]: ((props: MenuItemSlotProps) => any) | undefined
+}
+
+export type MenuSlots = MenuFixedSlots & MenuDynamicSlots

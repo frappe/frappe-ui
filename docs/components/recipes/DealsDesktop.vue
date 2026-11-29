@@ -451,7 +451,7 @@ onBeforeUnmount(() => {
           />
 
           <ScrollArea class="min-h-0 flex-1" viewport-class="px-2 pt-0.5 pb-10">
-            <nav class="space-y-0.5">
+            <div class="space-y-0.5">
               <SidebarItem
                 v-for="item in nav"
                 :key="item.label"
@@ -470,12 +470,12 @@ onBeforeUnmount(() => {
                   />
                 </template>
               </SidebarItem>
-            </nav>
+            </div>
 
             <div class="mt-4 flex h-7 items-center">
               <SidebarLabel>Pinned views</SidebarLabel>
             </div>
-            <nav class="mt-0.5 space-y-0.5">
+            <div class="mt-0.5 space-y-0.5">
               <SidebarItem>
                 <template #prefix>
                   <span class="lucide-star size-4" aria-hidden="true" />
@@ -488,7 +488,7 @@ onBeforeUnmount(() => {
                 </template>
                 <span class="flex-1 truncate text-sm">Closing this month</span>
               </SidebarItem>
-            </nav>
+            </div>
           </ScrollArea>
 
           <div class="mt-auto px-2 pb-2">
@@ -502,7 +502,10 @@ onBeforeUnmount(() => {
         <div class="flex items-center gap-2">
           <TabButtons
             v-model="view"
-            :options="[{ label: 'Board' }, { label: 'List' }]"
+            :options="[
+              { label: 'Board', value: 'Board' },
+              { label: 'List', value: 'List' },
+            ]"
           />
           <Button label="Filter" icon-left="lucide-list-filter" />
           <Button label="Sort" icon-left="lucide-arrow-down-up" />
@@ -521,7 +524,7 @@ onBeforeUnmount(() => {
           <div
             v-for="(column, ci) in columns"
             :key="column.status"
-            class="flex min-h-0 w-72 shrink-0 flex-col rounded-lg bg-surface-gray-1 dark:bg-transparent dark:border"
+            class="flex min-h-0 w-72 shrink-0 flex-col rounded-6 bg-surface-gray-1 dark:bg-transparent dark:border"
           >
             <div class="flex items-center justify-between pl-3 pr-1 pt-1">
               <div class="flex items-center gap-2">
@@ -565,12 +568,12 @@ onBeforeUnmount(() => {
                        carries its content while it's lifted. -->
                   <div
                     v-if="deal === drag.deal"
-                    class="rounded-lg border-2 border-dashed border-outline-gray-2 bg-surface-gray-2"
+                    class="rounded-6 border-2 border-dashed border-outline-gray-2 bg-surface-gray-2"
                     :style="{ height: drag.height + 'px' }"
                   />
                   <div
                     v-else
-                    class="group cursor-grab rounded-lg border bg-surface-elevation-1 p-3 transition hover:shadow-sm"
+                    class="group cursor-grab rounded-6 border bg-surface-elevation-1 p-3 transition hover:shadow-sm"
                   >
                     <DealCard :deal="deal" :owners="owners" :logo="logo" />
                   </div>
@@ -597,7 +600,7 @@ onBeforeUnmount(() => {
         }"
       >
         <div
-          class="drag-ghost rounded-lg border bg-surface-elevation-1 p-3 transition-[transform,box-shadow] duration-150 ease-out"
+          class="drag-ghost rounded-6 border bg-surface-elevation-1 p-3 transition-[transform,box-shadow] duration-150 ease-out"
           :class="drag.settling ? '' : 'rotate-2 scale-[1.02] shadow-xl'"
         >
           <DealCard :deal="drag.deal" :owners="owners" :logo="logo" ghost />

@@ -25,8 +25,8 @@ const statusTheme = {
 // as pass/fail against the target, `pending` is still counting down, `none`
 // means no target applies (e.g. a paused ticket's resolution).
 const slaTextClass = {
-  met: 'text-ink-green-6',
-  breached: 'text-ink-red-6',
+  met: 'text-ink-green-5',
+  breached: 'text-ink-red-5',
   pending: 'text-ink-gray-5',
   none: 'text-ink-gray-4',
 }
@@ -207,7 +207,7 @@ const visibleTickets = computed(() => {
 <template>
   <MobileShell>
     <PageHeaderMobile title="Tickets">
-      <template #right>
+      <template #suffix>
         <Button
           variant="ghost"
           icon="lucide-list-filter"
@@ -220,8 +220,11 @@ const visibleTickets = computed(() => {
       <div class="mb-3 px-4">
         <TabButtons
           v-model="filterTab"
-          class="w-full"
-          :options="[{ label: 'Open' }, { label: 'All' }]"
+          fluid
+          :options="[
+            { label: 'Open', value: 'Open' },
+            { label: 'All', value: 'All' },
+          ]"
         />
       </div>
 
@@ -243,9 +246,7 @@ const visibleTickets = computed(() => {
           <ListCell class="self-start">
             <div class="min-w-0 flex-1">
               <!-- The sized text lives in an inner span so it keeps its own
-                   line-height. Putting `leading-none` on the same element as
-                   `truncate` (overflow-hidden) would shear off descenders like
-                   the tail of "g". -->
+                   line-height. -->
               <div class="truncate leading-none text-ink-gray-8">
                 <span class="text-lg">{{ ticket.subject }}</span>
               </div>

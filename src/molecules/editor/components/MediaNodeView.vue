@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, toRaw } from 'vue'
+import { ref, computed, watch, toRaw, onMounted, onBeforeUnmount } from 'vue'
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
 import Button from '#components/Button/Button.vue'
 import { ErrorMessage } from '#components/ErrorMessage'
@@ -10,10 +10,14 @@ import {
 } from '#molecules/editor/extensions/shared/media-upload-state'
 import { pickFiles } from '#molecules/editor/extensions/shared/file-picker'
 import { useNodeViewEditable } from '#molecules/editor/composables/useNodeViewEditable'
-import { useNodeViewResize } from '#molecules/editor/composables/useNodeViewResize'
+import {
+  useNodeViewResize,
+  type ResizeEdge,
+} from '#molecules/editor/composables/useNodeViewResize'
 import { safeGetPos } from '#molecules/editor/extensions/shared/node-view'
 import MediaToolbar from './MediaToolbar.vue'
-import MediaResizeHandles from './MediaResizeHandles.vue'
+import MediaResizeHandle from './MediaResizeHandle.vue'
+import MediaResizeGuide from './MediaResizeGuide.vue'
 import VideoControls from './VideoControls.vue'
 import UploadProgressIndicator from './UploadProgressIndicator.vue'
 import {
@@ -49,6 +53,33 @@ const containerRef = ref<HTMLDivElement | null>(null)
 const isEditable = useNodeViewEditable(editor)
 
 const isVideo = computed(() => props.node.type.name === 'video')
+
+/**
+ * Whether THIS media is fullscreen through either browser API.
+ *
+ * The browser stretches the fullscreen element to the viewport with UA
+ * `!important` rules, but everything inside it kept the committed pixel size:
+ * the video stayed small at the top, its playback bar pinned under it, with a
+ * black slab filling the rest of the screen. In fullscreen the media is
+ * centered in the black field and the controls run along the bottom of the
+ * screen. iPhone instead moves the video into its native player and leaves the
+ * in-page container alone. Editing chrome (toolbar, resize handles, caption)
+ * is not rendered in either mode, since none of it is actionable there.
+ */
+const isFullscreen = ref(false)
+const isStandardFullscreen = ref(false)
+
+function syncFullscreen(): void {
+  isStandardFullscreen.value =
+    containerRef.value !== null &&
+    document.fullscreenElement === containerRef.value
+  isFullscreen.value = isStandardFullscreen.value
+}
+
+onMounted(() => document.addEventListener('fullscreenchange', syncFullscreen))
+onBeforeUnmount(() =>
+  document.removeEventListener('fullscreenchange', syncFullscreen),
+)
 const isUploaded = computed(() => Boolean(props.node.attrs.src))
 const localEntry = computed(() => getLocalFile(props.node.attrs.uploadId))
 const fileContent = computed(() => localEntry.value?.b64)
@@ -59,24 +90,80 @@ const uploadProgress = computed(() =>
 const uploadPercent = computed(() => uploadProgress.value?.percent ?? 0)
 const hasError = computed(() => Boolean(props.node.attrs.error))
 
-const showCaption = ref(Boolean(props.node.attrs.alt))
-const caption = ref(props.node.attrs.alt || '')
+/**
+ * Stable identity of the media this view is showing.
+ *
+ * ProseMirror reuses ONE inline node view for a DIFFERENT node of the same
+ * type when two of them sit next to each other, and Vue keeps `setup()` state
+ * across that reuse — which is how one image's caption ended up under several
+ * images. `uploadId` survives the whole upload (it is never cleared on
+ * success) and is forced to `null` when parsing HTML, so it is stable within a
+ * session and `src` covers everything loaded from the document.
+ */
+const nodeKey = computed(() =>
+  String(props.node.attrs.uploadId ?? props.node.attrs.src ?? ''),
+)
 
-// Re-sync the caption input when the source attr changes elsewhere (collab,
-// undo, etc.) without clobbering local typing — commit happens on blur/Enter.
+/**
+ * A node carrying an `uploadId` was inserted during this editing session
+ * (`parseHTML` forces the attribute to `null`). Those get the caption field
+ * opened for them, so the affordance is visible right where a caption is
+ * normally written instead of hiding behind a toolbar icon.
+ */
+const isFreshInsert = ref(Boolean(props.node.attrs.uploadId))
+
+const caption = ref<string>(props.node.attrs.caption || '')
+
+/** User's explicit caption toggle. `null` means "not decided, use the default". */
+const captionToggle = ref<boolean | null>(null)
+
+const showCaption = computed(() => {
+  if (captionToggle.value !== null) return captionToggle.value
+  if (props.node.attrs.caption) return true
+  return isEditable.value && isFreshInsert.value
+})
+// The caption belongs to the document, not to the fullscreen viewer, and it
+// would otherwise sit under the video in the black field.
+const showCaptionText = computed(() =>
+  Boolean(
+    !isEditable.value &&
+    props.node.attrs.caption &&
+    !hasError.value &&
+    !isFullscreen.value,
+  ),
+)
+const showCaptionField = computed(
+  () =>
+    isEditable.value &&
+    !hasError.value &&
+    showCaption.value &&
+    !isFullscreen.value,
+)
+
+// Re-sync the input when the caption attr changes elsewhere (collab, undo, a
+// reused node view) without clobbering local typing — commit is on blur/Enter,
+// so the attr never moves while the user is mid-word.
 watch(
-  () => props.node.attrs.alt,
-  (alt) => {
-    const next = alt || ''
+  () => props.node.attrs.caption,
+  (value) => {
+    const next = value || ''
     if (next !== caption.value) caption.value = next
-    if (next) showCaption.value = true
   },
 )
 
-const { isResizing, startResize } = useNodeViewResize(editor, {
+// A reused node view starts over: local text AND the open/closed toggle, which
+// has no attribute to watch and would otherwise leak to the next image.
+watch(nodeKey, () => {
+  caption.value = props.node.attrs.caption || ''
+  captionToggle.value = null
+  isFreshInsert.value = Boolean(props.node.attrs.uploadId)
+})
+
+const { isResizing, guide, startResize } = useNodeViewResize(editor, {
   mediaEl: () => mediaRef.value,
   containerEl: () => containerRef.value,
   getAspectRatio: () => mediaIntrinsicAspect(),
+  getNaturalWidth: () => mediaNaturalWidth(),
   getPos: () => props.getPos(),
   onCommit: ({ width, height }) => props.updateAttributes({ width, height }),
 })
@@ -100,6 +187,12 @@ function mediaIntrinsicAspect(): number {
   return heightOverWidth(width, height)
 }
 
+function mediaNaturalWidth(): number {
+  const el = mediaRef.value
+  if (!el) return 0
+  return el instanceof HTMLVideoElement ? el.videoWidth : el.naturalWidth
+}
+
 function selectMedia() {
   selectMediaCmd(editor, () => props.getPos())
 }
@@ -119,7 +212,7 @@ function onMediaClick() {
   if (isEditable.value) selectMedia()
 }
 
-function startResizeFromHandle(event: PointerEvent, edge: 'left' | 'right') {
+function startResizeFromHandle(event: PointerEvent, edge: ResizeEdge) {
   selectMedia()
   startResize(event, edge)
 }
@@ -133,25 +226,30 @@ function resizeBy(delta: number) {
   props.updateAttributes({ width, height })
 }
 
+// Up/Down match what the corner handle now does with a vertical drag; the
+// media stays ratio-locked either way, so both axes drive the same width step.
 function onResizeKeydown(event: KeyboardEvent) {
-  if (event.key === 'ArrowLeft') {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
     event.preventDefault()
     resizeBy(-20)
-  } else if (event.key === 'ArrowRight') {
+  } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
     event.preventDefault()
     resizeBy(20)
   }
 }
 
 function commitCaption() {
-  props.updateAttributes({ alt: caption.value })
+  if ((props.node.attrs.caption || '') === caption.value) return
+  props.updateAttributes({ caption: caption.value || null })
 }
 
 function toggleCaptions() {
-  showCaption.value = !showCaption.value
-  if (!showCaption.value) {
+  const next = !showCaption.value
+  captionToggle.value = next
+  isFreshInsert.value = false
+  if (!next) {
     caption.value = ''
-    props.updateAttributes({ alt: '' })
+    if (props.node.attrs.caption) props.updateAttributes({ caption: null })
   }
 }
 
@@ -222,19 +320,27 @@ function setVideoOptions(options: {
   >
     <div
       ref="containerRef"
-      class="group relative isolate overflow-hidden not-prose rounded"
-      :class="containerClasses(node.attrs, selected)"
+      class="group relative isolate overflow-hidden not-prose rounded-4"
+      :class="
+        isStandardFullscreen
+          ? 'flex items-center justify-center bg-black'
+          : containerClasses(node.attrs, selected)
+      "
       :style="{ width: node.attrs.width ? `${node.attrs.width}px` : 'auto' }"
       data-video-fullscreen-root
     >
       <div
         v-if="isUploaded || fileContent || node.attrs.loading"
         class="relative"
+        :class="
+          isStandardFullscreen &&
+          'flex h-full w-full items-center justify-center'
+        "
       >
         <img
           v-if="!isVideo"
           ref="mediaRef"
-          class="rounded"
+          class="rounded-4"
           :class="!isUploaded && 'opacity-40'"
           :src="node.attrs.src || fileContent"
           :alt="node.attrs.alt || ''"
@@ -245,7 +351,7 @@ function setVideoOptions(options: {
         <img
           v-else-if="isVideo && !isUploaded && videoPoster"
           ref="mediaRef"
-          class="rounded"
+          class="rounded-4"
           :src="videoPoster"
           :alt="node.attrs.alt || 'Video preview'"
           :width="node.attrs.width"
@@ -255,8 +361,16 @@ function setVideoOptions(options: {
         <video
           v-else-if="isVideo"
           ref="mediaRef"
-          class="rounded"
-          :class="!isUploaded && 'opacity-40'"
+          class="rounded-4"
+          :class="[
+            !isUploaded && 'opacity-40',
+            // Fill the screen (aspect preserved) rather than staying at the
+            // committed size the width/height attributes carry. `!outline-none`
+            // drops the selected-node outline from `style.css`, which would
+            // otherwise frame the video mid-screen.
+            isStandardFullscreen &&
+              'size-full rounded-none object-contain !outline-none',
+          ]"
           :src="node.attrs.src || fileContent"
           :width="node.attrs.width"
           :height="node.attrs.height"
@@ -269,12 +383,14 @@ function setVideoOptions(options: {
 
         <VideoControls
           v-if="isVideo && isUploaded"
+          v-model:fullscreen="isFullscreen"
           :video-el="mediaRef as HTMLVideoElement | null"
           :hidden="isResizing"
+          :standard-fullscreen="isStandardFullscreen"
         />
 
         <MediaToolbar
-          v-if="isUploaded"
+          v-if="isUploaded && !isFullscreen"
           :node="node"
           :media-type="isVideo ? 'video' : 'image'"
           :is-editable="isEditable"
@@ -286,12 +402,16 @@ function setVideoOptions(options: {
           @set-video-options="setVideoOptions"
         />
 
-        <MediaResizeHandles
-          v-if="selected && isEditable && isUploaded"
+        <!-- A video's playback bar owns the bottom of the frame, so it keeps
+             the edge pills; everything else gets the corner grip. -->
+        <MediaResizeHandle
+          v-if="selected && isEditable && isUploaded && !isFullscreen"
           label="Resize media"
+          :placement="isVideo ? 'edges' : 'corner'"
           @resize-start="startResizeFromHandle"
           @resize-keydown="onResizeKeydown"
         />
+        <MediaResizeGuide :guide="() => guide" />
 
         <!-- Upload error over the staged preview: same overlay pattern as the
              gallery grid cell, kept inside the media box. -->
@@ -323,7 +443,7 @@ function setVideoOptions(options: {
 
       <div
         v-else
-        class="flex flex-col items-center justify-center gap-3 border rounded text-ink-gray-6 text-sm px-4 py-5 max-w-full"
+        class="flex flex-col items-center justify-center gap-3 border rounded-4 text-ink-gray-6 text-sm px-4 py-5 max-w-full"
         :class="{ 'border-none': selected }"
         :style="{
           width: node.attrs.width ? `${node.attrs.width}px` : undefined,
@@ -350,16 +470,43 @@ function setVideoOptions(options: {
         </div>
       </div>
 
-      <input
-        v-if="(node.attrs.alt || showCaption) && !hasError"
-        v-model="caption"
-        class="w-full text-center bg-transparent text-sm text-ink-gray-6 h-7 border-none focus:ring-0 placeholder-ink-gray-4"
-        placeholder="Add caption"
-        aria-label="Media caption"
-        :disabled="!isEditable"
-        @blur="commitCaption"
-        @keydown="onCaptionKeydown"
-      />
+      <!-- Read mode renders the caption as text. It used to be a disabled
+           <input>, which looks like a broken form field to everyone who cannot
+           edit the document. -->
+      <div
+        v-if="showCaptionText"
+        class="w-full px-1 pt-1 text-center text-sm text-ink-gray-6"
+      >
+        {{ node.attrs.caption }}
+      </div>
+
+      <!-- The field sits inside an inline, draggable, contenteditable=false
+           node view. Without `draggable="false"` the browser starts dragging
+           the image on pointerdown instead of focusing the field, and without
+           stopping drag/clipboard events here ProseMirror handles them against
+           the document rather than the input. -->
+      <div
+        v-else-if="showCaptionField"
+        data-media-text-field
+        draggable="false"
+        class="w-full"
+        @pointerdown.stop
+        @mousedown.stop
+        @dragstart.stop.prevent
+        @copy.stop
+        @cut.stop
+        @paste.stop
+      >
+        <input
+          v-model="caption"
+          draggable="false"
+          class="w-full text-center bg-transparent text-sm text-ink-gray-6 h-7 border-none focus:ring-0 placeholder-ink-gray-4"
+          placeholder="Add a caption"
+          aria-label="Caption"
+          @blur="commitCaption"
+          @keydown="onCaptionKeydown"
+        />
+      </div>
     </div>
   </NodeViewWrapper>
 </template>

@@ -4,6 +4,7 @@ import { useData, useRoute, withBase } from 'vitepress'
 import { Button, TextInput } from 'frappe-ui'
 import { isActiveLink, type SidebarSection } from './sidebarList'
 import { state } from '../../state'
+import Brand from '../Brand.vue'
 
 const route = useRoute()
 const { site, theme } = useData()
@@ -91,13 +92,19 @@ onUnmounted(() => {
   >
     <div
       v-if="state.mobsidebar"
-      class="lg:hidden fixed inset-x-0 bottom-0 z-50 h-[80dvh] bg-surface-base rounded-t-2xl shadow-2xl flex flex-col"
+      class="lg:hidden fixed inset-x-0 bottom-0 z-50 h-[80dvh] bg-surface-base rounded-t-8 shadow-2xl flex flex-col"
       role="dialog"
       aria-modal="true"
       aria-label="Navigation"
     >
       <div class="pt-2 pb-1 flex items-center justify-center shrink-0">
         <div class="h-1.5 w-10 rounded-full bg-surface-gray-3" />
+      </div>
+
+      <!-- The sheet stands in for the Sidebar below lg, so it carries the
+           brand too — the header never does. -->
+      <div class="flex h-12 shrink-0 items-center px-3">
+        <Brand />
       </div>
 
       <div class="px-3 pt-2 pb-1 shrink-0">
@@ -131,7 +138,7 @@ onUnmounted(() => {
               v-for="item in section.items"
               :key="item.text"
               :href="withBase(item.link)"
-              class="pl-2 flex h-11 items-center rounded-md text-md transition-colors"
+              class="pl-2 flex h-11 items-center rounded-5 text-md transition-colors"
               :class="
                 isActive(item.link)
                   ? 'bg-surface-gray-2 text-ink-gray-8'

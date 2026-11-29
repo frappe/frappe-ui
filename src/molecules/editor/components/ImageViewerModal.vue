@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="portalTarget ?? 'body'">
     <Transition
       enter-active-class="transition-opacity duration-150 ease-in-out"
       leave-active-class="transition-opacity duration-150 ease-in-out"
@@ -9,7 +9,7 @@
     >
       <div
         v-if="props.show && currentImage"
-        class="fixed top-0 left-0 w-full h-full bg-black sm:bg-black/90 z-[50] flex flex-col justify-center items-center overflow-hidden touch-none"
+        class="fixed top-0 start-0 w-full h-full bg-black sm:bg-black/90 z-[50] flex flex-col justify-center items-center overflow-hidden touch-none"
         ref="imageContainer"
         @mousemove="handleActivity"
         @touchstart="handleActivity"
@@ -41,7 +41,7 @@
         <!-- Caption -->
         <div
           v-if="currentImage.alt"
-          class="absolute bottom-4 p-2 text-center rounded-sm text-white text-sm bg-black/65 z-10 transition-opacity duration-300 ease-in-out"
+          class="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] p-2 text-center rounded-1 text-white text-sm bg-black/65 z-10 transition-opacity duration-300 ease-in-out"
           :class="{ 'opacity-0 pointer-events-none': !isControlsVisible }"
         >
           {{ currentImage.alt }}
@@ -72,6 +72,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, toRef, watch } from 'vue'
 import { useTouchHandler } from '#composables/useTouchHandler'
+import { documentDir } from '../../../utils/document'
+import { usePortalTarget } from '#composables/usePortalTarget'
 import { useImageNavigation } from '#composables/useImageNavigation'
 import { useZoomPan } from '#composables/useZoomPan'
 import { useControlsAutoHide } from '#molecules/editor/composables/useControlsAutoHide'
@@ -87,6 +89,8 @@ const props = defineProps<{
   images: ViewableImage[]
   initialIndex: number
 }>()
+
+const portalTarget = usePortalTarget()
 
 const emit = defineEmits<{
   'update:show': [value: boolean]
@@ -130,6 +134,12 @@ const { currentIndex, nextImage, previousImage } = useImageNavigation({
 
 const currentImage = computed(() => props.images[currentIndex.value])
 
+const isRtl = () => documentDir() === 'rtl'
+
+function swipeTo(navigate: () => void) {
+  if (zoomLevel.value <= 100) navigate()
+}
+
 const {
   isPanning: isTouchPanning,
   isPinching,
@@ -138,12 +148,9 @@ const {
   targetRef: imageContainer,
   zoomLevel: zoomLevel,
   panThreshold: 10,
-  onSwipeLeft: () => {
-    if (zoomLevel.value <= 100) nextImage()
-  },
-  onSwipeRight: () => {
-    if (zoomLevel.value <= 100) previousImage()
-  },
+  // A swipe pulls in the image from the reading end, the left on an RTL page.
+  onSwipeLeft: () => swipeTo(isRtl() ? previousImage : nextImage),
+  onSwipeRight: () => swipeTo(isRtl() ? nextImage : previousImage),
   onDoubleTap: (event) => {
     if (controlsBarEl.value?.contains(event.target as Node)) return
     if (zoomLevel.value > 100) {

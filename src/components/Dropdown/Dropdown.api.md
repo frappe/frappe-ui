@@ -29,14 +29,8 @@
     name: 'align',
     description: 'Alignment of the dropdown content along the trigger edge.',
     required: false,
-    type: 'DropdownAlign'
-  },
-  {
-    name: 'placement',
-    description: 'Placement of the dropdown relative to the trigger.',
-    required: false,
-    type: 'DropdownPlacement',
-    deprecated: 'use `align` instead; `placement` remains as a back-compat alias through v1.x'
+    type: 'DropdownAlign',
+    default: '"start"'
   },
   {
     name: 'side',
@@ -60,14 +54,43 @@
   },
   {
     name: 'portalTo',
-    description: 'Teleport target for dropdown portal content.',
+    description: 'Teleport target for dropdown portal content. Unset, an embedding host\'s target is used, else `body`.',
     required: false,
-    type: 'string | HTMLElement',
-    default: '"body"'
+    type: 'PortalTarget'
   }
 ]
 
   const slotsData = [
+  {
+    name: 'item',
+    description: 'Replaces the entire item row.',
+    type: 'MenuItemSlotProps'
+  },
+  {
+    name: 'item-prefix',
+    description: 'Content rendered before the standard item label.',
+    type: 'MenuItemSlotProps'
+  },
+  {
+    name: 'item-label',
+    description: 'Content rendered for the standard item label area.',
+    type: 'MenuItemSlotProps'
+  },
+  {
+    name: 'item-suffix',
+    description: 'Content rendered after the standard item label.',
+    type: 'MenuItemSlotProps'
+  },
+  {
+    name: 'group-label',
+    description: 'Custom renderer for group labels.',
+    type: 'MenuGroupSlotProps'
+  },
+  {
+    name: 'empty',
+    description: 'Fallback content rendered when no items are available.',
+    type: 'any'
+  },
   {
     name: 'default',
     description: 'Alternate trigger renderer.',
@@ -88,6 +111,7 @@
   }
 ]
 </script>
+
 ## API Reference
 
 <PropsTable name="Dropdown" :data="propsData"/>

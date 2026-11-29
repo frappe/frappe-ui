@@ -7,16 +7,33 @@
   const pageHeaderSlots = [
   {
     name: 'default',
-    description: '',
-    type: '{}'
+    description: 'The header\'s contents — title, breadcrumbs, actions.',
+    type: 'any'
   }
 ]
 
   const pageHeaderBaseSlots = [
   {
     name: 'default',
-    description: '',
-    type: '{}'
+    description: 'The header\'s contents.',
+    type: 'any'
+  }
+]
+
+  const pageHeaderTitleProps = [
+  {
+    name: 'title',
+    description: 'Title text. Overridden by the default slot.',
+    required: false,
+    type: 'string'
+  }
+]
+
+  const pageHeaderTitleSlots = [
+  {
+    name: 'default',
+    description: 'Overrides `title` with custom markup.',
+    type: 'any'
   }
 ]
 
@@ -31,19 +48,19 @@
 
   const pageHeaderMobileSlots = [
   {
-    name: 'left',
-    description: '',
-    type: '{}'
+    name: 'prefix',
+    description: 'A control leading the centered title — usually a `PageHeaderBackButton`.',
+    type: 'any'
   },
   {
     name: 'default',
-    description: '',
-    type: '{}'
+    description: 'The centered title. Overrides `title`; usually a `PageHeaderMobileTitle`.',
+    type: 'any'
   },
   {
-    name: 'right',
-    description: '',
-    type: '{}'
+    name: 'suffix',
+    description: 'A control trailing the centered title — usually an action button.',
+    type: 'any'
   }
 ]
 
@@ -58,23 +75,23 @@
 
   const pageHeaderMobileTitleSlots = [
   {
-    name: 'icon',
-    description: '',
-    type: '{}'
+    name: 'prefix',
+    description: 'A leading glyph next to the title text — keeps its natural size while the text truncates.',
+    type: 'any'
   },
   {
     name: 'default',
-    description: '',
-    type: '{}'
+    description: 'Overrides `title` with custom markup.',
+    type: 'any'
   }
 ]
 
   const pageHeaderBackButtonProps = [
   {
-    name: 'to',
-    description: 'Where to navigate on tap. Omit to fall back to browser history.',
+    name: 'fallbackRoute',
+    description: 'Fallback destination, used only when there is no in-app history to go back to\n(a cold load onto a deep link). Taps otherwise go back through history.',
     required: false,
-    type: 'string | kt | Tt'
+    type: 'RouteDestination'
   },
   {
     name: 'label',
@@ -85,6 +102,7 @@
   }
 ]
 </script>
+
 ## API Reference
 
 ### PageHeader
@@ -94,6 +112,12 @@
 ### PageHeaderBase
 
 <SlotsTable :data="pageHeaderBaseSlots"/>
+
+### PageHeaderTitle
+
+<PropsTable folder="PageHeader" name="PageHeaderTitle" :data="pageHeaderTitleProps"/>
+
+<SlotsTable :data="pageHeaderTitleSlots"/>
 
 ### PageHeaderMobile
 

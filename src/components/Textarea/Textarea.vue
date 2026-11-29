@@ -46,15 +46,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useAttrs, useSlots } from 'vue'
+import { computed, ref, useAttrs } from 'vue'
 import type { StyleValue } from 'vue'
 import debounce from '../../utils/debounce'
+import { resolvePropValue } from '../../utils/resolvePropValue'
 import { useInputLabeling } from '../../composables/useInputLabeling'
+import { useReactiveSlots } from '../../composables/useReactiveSlots'
 import InputLabel from '../InputLabeling/InputLabel.vue'
 import InputDescription from '../InputLabeling/InputDescription.vue'
 import InputError from '../InputLabeling/InputError.vue'
 import LabelingWrapper from '../InputLabeling/LabelingWrapper.vue'
+import type { InputSize } from '../../composables/inputTypes'
 import type { TextareaEmits, TextareaProps } from './types'
+import type { TextInputExposed } from '../TextInput/types'
 
 defineOptions({
   inheritAttrs: false,
@@ -66,12 +70,29 @@ const props = withDefaults(defineProps<TextareaProps>(), {
   rows: 3,
 })
 
+const SIZE_FALLBACK = 'sm'
+const SIZE_CONTEXT = { component: 'Textarea', prop: 'size' } as const
+
+const sizeClassMap: Record<InputSize, string> = {
+  xs: 'text-p-sm rounded-3 min-h-8',
+  sm: 'text-p-sm rounded-4 min-h-9',
+  md: 'text-p-sm rounded-4 min-h-10',
+  lg: 'text-p-sm rounded-5 min-h-11',
+}
+
+const paddingClassMap: Record<InputSize, string[]> = {
+  xs: ['py-1 px-1.5'],
+  sm: ['py-1.5 px-2'],
+  md: ['py-1.5 px-2.5'],
+  lg: ['py-1.5 px-3'],
+}
+
 const emit = defineEmits<TextareaEmits>()
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots<typeof declaredSlots>()
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
 
-defineSlots<{
+const declaredSlots = defineSlots<{
   /** Overrides the rendered label content. Receives `{ required }`. */
   label?: (props: { required: boolean }) => any
 
@@ -88,20 +109,19 @@ const {
   hasError,
   errorLines,
   showDescription,
+  rendersDescription,
   dataAttrs,
 } = useInputLabeling(props, {
   size: () => props.size,
   variant: () => props.variant,
   disabled: () => props.disabled,
+  hasLabelSlot: () => Boolean(slots.label),
+  hasDescriptionSlot: () => Boolean(slots.description),
 })
 
 const hasLabeling = computed(() => {
   return Boolean(
-    props.label ||
-    slots.label ||
-    showDescription.value ||
-    slots.description ||
-    hasError.value,
+    props.label || slots.label || rendersDescription.value || hasError.value,
   )
 })
 
@@ -112,19 +132,26 @@ const attrsWithoutClassStyle = computed(() => {
 })
 
 const inputClasses = computed(() => {
-  let sizeClasses = {
-    sm: 'text-base rounded',
-    md: 'text-lg rounded',
-    lg: 'text-2xl rounded-md',
-    xl: 'text-3xl rounded-md',
-  }[props.size]
+  // `size` moves spacing, radius and the minimum height — not the type. The
+  // text is a flat 13px (`text-p-sm`) at every size, matching the label and
+  // description; the single-line input heights do not prescribe a Textarea
+  // height, so a `lg` Textarea is a roomier box of the same 13px prose.
+  //
+  // Every min-height still fits one full line: 13px x 1.5 line-height, plus
+  // the size's vertical padding, plus 2px of border.
+  let sizeClasses = resolvePropValue(
+    sizeClassMap,
+    props.size,
+    SIZE_FALLBACK,
+    SIZE_CONTEXT,
+  )
 
-  let paddingClasses = {
-    sm: ['py-1.5 px-2'],
-    md: ['py-1.5 px-2.5'],
-    lg: ['py-1.5 px-3'],
-    xl: ['py-1.5 px-3'],
-  }[props.size]
+  let paddingClasses = resolvePropValue(
+    paddingClassMap,
+    props.size,
+    SIZE_FALLBACK,
+    SIZE_CONTEXT,
+  )
 
   let variant = props.disabled ? 'disabled' : props.variant
   let variantClasses = {
@@ -138,7 +165,7 @@ const inputClasses = computed(() => {
         ? 'border-outline-gray-2'
         : 'border-transparent',
     ],
-    ghost: 'border-0 focus:ring-0 focus-visible:outline-none',
+    ghost: 'border-0 bg-transparent focus:ring-0 focus-visible:outline-none',
   }[variant]
 
   return [
@@ -161,5 +188,17 @@ let handleChange = (e: Event) => {
   emitChange((e.target as HTMLInputElement).value)
 }
 
-defineExpose({ el: textareaRef })
+function focus(options?: FocusOptions) {
+  textareaRef.value?.focus(options)
+}
+
+// A getter rather than `computed(...)`: see TextInput.vue's defineExpose for
+// why — a ComputedRef doesn't structurally match the type's plain element.
+defineExpose<TextInputExposed<HTMLTextAreaElement>>({
+  /** Moves focus to the textarea. */
+  focus,
+  get inputElement() {
+    return textareaRef.value
+  },
+})
 </script>

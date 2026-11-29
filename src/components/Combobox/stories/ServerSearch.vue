@@ -127,11 +127,19 @@ const options = computed<Member[]>(() => {
 })
 
 function onOpen(isOpen: boolean) {
-  if (isOpen && results.value.length === 0) fetchMembers('')
+  if (!isOpen) return
+  // Binding `query` — or merely listening for `@update:query` — hands
+  // ownership over, so the open-time reset the combobox does for an unbound
+  // query is ours to do. Without it the committed label stays in the search
+  // box and the next keystroke appends to it.
+  query.value = ''
+  if (results.value.length === 0) fetchMembers('')
 }
 </script>
 
 <template>
+  <!-- The `as` casts on the two handlers below exist because these model
+       emits are declared twice; drop them when #1096 removes the duplicates. -->
   <Combobox
     v-model="value"
     v-model:query="query"
@@ -142,8 +150,8 @@ function onOpen(isOpen: boolean) {
     placeholder="Search members…"
     empty-text="No members found"
     class="w-80"
-    @update:query="onQueryChange"
-    @update:open="onOpen"
+    @update:query="(q) => onQueryChange(q as string)"
+    @update:open="(isOpen) => onOpen(isOpen as boolean)"
   >
     <template #item-prefix="{ item }">
       <Avatar :image="(item as Member).image" :label="item.label" size="sm" />

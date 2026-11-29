@@ -32,7 +32,8 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, inject, useSlots } from 'vue'
+import { computed, inject } from 'vue'
+import { useReactiveSlots } from '../../composables/useReactiveSlots'
 // See RadioGroup.vue — AcceptableValue omits `boolean` at the type level only.
 import { RadioGroupItem, type AcceptableValue } from 'reka-ui'
 import { useId } from '../../utils/useId'
@@ -43,9 +44,9 @@ const props = withDefaults(defineProps<RadioProps>(), {
   disabled: false,
 })
 
-const slots = useSlots()
+const slots = useReactiveSlots<typeof declaredSlots>()
 
-defineSlots<{
+const declaredSlots = defineSlots<{
   /** Overrides the rendered label content. */
   label?: () => any
   /** Overrides the rendered description content. */
@@ -78,7 +79,7 @@ const hasDescription = computed(() =>
 // any click forwarding. Padding just adds the surface.
 const rowClasses = computed(() => {
   const classes = [
-    'group flex items-start gap-2 rounded text-start transition-colors',
+    'group flex items-start gap-2 rounded-4 text-start transition-colors',
     'focus:outline-none focus-visible:focus-ring',
     isDisabled.value ? 'cursor-not-allowed' : 'cursor-pointer',
   ]

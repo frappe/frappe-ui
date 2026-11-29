@@ -3,9 +3,9 @@ import { Tooltip, Button } from 'frappe-ui'
 import type { Knob } from 'frappe-ui/vitepress'
 
 const knobs: Knob[] = [
-  { name: 'text', type: 'text', default: 'Save changes', width: '16rem' },
+  { name: 'text', type: 'text', default: 'Save changes' },
   {
-    name: 'placement',
+    name: 'side',
     type: 'tabs',
     default: 'top',
     options: [
@@ -15,15 +15,15 @@ const knobs: Knob[] = [
       { label: 'left', value: 'left' },
     ],
   },
-  { name: 'hoverDelay', type: 'text', default: '0.5', width: '4rem' },
+  { name: 'hoverDelay', type: 'number', default: 500, min: 0, step: 100 },
   { name: 'disabled', type: 'switch', default: false },
 ]
 
 function buildCode(v: Record<string, any>) {
   const attrs: string[] = [`text="${v.text}"`]
-  if (v.placement !== 'top') attrs.push(`placement="${v.placement}"`)
-  const hd = Number(v.hoverDelay)
-  if (!Number.isNaN(hd) && hd !== 0.5) attrs.push(`:hover-delay="${hd}"`)
+  if (v.side !== 'top') attrs.push(`side="${v.side}"`)
+  const hd = v.hoverDelay ?? 0
+  if (hd !== 500) attrs.push(`:hover-delay="${hd}"`)
   if (v.disabled) attrs.push('disabled')
   return [
     '<Tooltip',
@@ -40,8 +40,8 @@ function buildCode(v: Record<string, any>) {
     <template #preview="{ values }">
       <Tooltip
         :text="values.text"
-        :placement="values.placement"
-        :hover-delay="Number(values.hoverDelay) || 0"
+        :side="values.side"
+        :hover-delay="values.hoverDelay ?? 0"
         :disabled="values.disabled"
       >
         <Button label="Hover me" />

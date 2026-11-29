@@ -22,14 +22,13 @@
     name: 'slotFns',
     description: 'Dynamic `item-*` slot implementations resolved by name.',
     required: false,
-    type: 'Record<string, ((props?: any) => any)> | undefined'
+    type: 'MenuSlots'
   },
   {
     name: 'portalTo',
-    description: 'Portal target for submenu content.',
+    description: 'Portal target for submenu content. Unset, an embedding host\'s target is used, else `body`.',
     required: false,
-    type: 'string | HTMLElement',
-    default: '"body"'
+    type: 'PortalTarget'
   },
   {
     name: 'primitives',
@@ -39,7 +38,7 @@
   }
 ]
 </script>
+
 ## API Reference
 
-<PropsTable name="Menu" :data="propsData"/> 
-
+<PropsTable name="Menu" :data="propsData"/>

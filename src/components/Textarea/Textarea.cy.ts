@@ -1,6 +1,44 @@
 import Textarea from './Textarea.vue'
+import { defineComponent, h, ref } from 'vue'
 
 describe('Textarea', () => {
+  it('exposes focus() and inputElement', () => {
+    const Harness = defineComponent({
+      setup() {
+        const textareaRef = ref<InstanceType<typeof Textarea> | null>(null)
+
+        return () =>
+          h('div', [
+            h(Textarea, { ref: textareaRef }),
+            h(
+              'button',
+              {
+                'data-cy': 'focus',
+                onClick: () =>
+                  textareaRef.value?.focus({ preventScroll: true }),
+              },
+              'Focus',
+            ),
+            h(
+              'span',
+              { 'data-cy': 'is-textarea-element' },
+              String(
+                textareaRef.value?.inputElement instanceof HTMLTextAreaElement,
+              ),
+            ),
+          ])
+      },
+    })
+
+    cy.mount(Harness)
+
+    cy.get('[data-cy="is-textarea-element"]').should('have.text', 'true')
+    cy.get('textarea').should('not.have.attr', 'tabindex')
+    cy.get('textarea').should('not.have.focus')
+    cy.get('[data-cy="focus"]').click()
+    cy.get('textarea').should('have.focus')
+  })
+
   it('renders label, placeholder, and rows', () => {
     cy.mount(Textarea, {
       props: {
@@ -71,24 +109,58 @@ describe('Textarea', () => {
   })
 
   describe('sizes', () => {
+    // `size` moves spacing and the minimum height. The type does not move:
+    // Textarea text is a flat 13px at every size.
     const sizes = [
-      { size: 'sm', fontClass: 'text-base', px: 14 },
-      { size: 'md', fontClass: 'text-lg', px: 16 },
-      { size: 'lg', fontClass: 'text-2xl', px: 18 },
-      { size: 'xl', fontClass: 'text-3xl', px: 20 },
+      { size: 'xs', minHClass: 'min-h-8', minHeight: 32 },
+      { size: 'sm', minHClass: 'min-h-9', minHeight: 36 },
+      { size: 'md', minHClass: 'min-h-10', minHeight: 40 },
+      { size: 'lg', minHClass: 'min-h-11', minHeight: 44 },
     ] as const
 
-    sizes.forEach(({ size, fontClass, px }) => {
-      it(`size="${size}" applies ${fontClass} and renders at ${px}px`, () => {
+    sizes.forEach(({ size, minHClass, minHeight }) => {
+      it(`size="${size}" applies ${minHClass} and stays at 13px`, () => {
         cy.mount(Textarea, { props: { size } })
 
         cy.get('textarea')
-          .should('have.class', fontClass)
-          .and('have.css', 'font-size', `${px}px`)
+          .should('have.class', 'text-p-sm')
+          .and('have.class', minHClass)
+          .and('have.css', 'font-size', '13px')
+          .and('have.css', 'line-height', '19.5px')
+          .and('have.css', 'min-height', `${minHeight}px`)
+      })
+
+      it(`size="${size}" fits one full line inside ${minHClass}`, () => {
+        // The min-heights are sized to hold one line of 13px prose plus the
+        // size's own padding and border. If a padding row grows past its
+        // min-height the empty box gets taller than the token says.
+        cy.mount(Textarea, { props: { size, rows: 1 } })
+        cy.get('textarea').should(($el) => {
+          expect($el[0].getBoundingClientRect().height).to.equal(minHeight)
+        })
+      })
+
+      it(`size="${size}" keeps 13px across multiline content`, () => {
+        cy.mount(Textarea, {
+          props: {
+            size,
+            rows: 4,
+            modelValue: 'first line\nsecond line\nthird line',
+          },
+        })
+        cy.get('textarea')
+          .should('have.css', 'font-size', '13px')
+          .and('have.value', 'first line\nsecond line\nthird line')
+        // Four rows of 13px prose must be taller than the one-line minimum.
+        cy.get('textarea').should(($el) => {
+          expect($el[0].getBoundingClientRect().height).to.be.greaterThan(
+            minHeight,
+          )
+        })
       })
     })
 
-    it('increases font size monotonically across sizes', () => {
+    it('holds the type scale flat across every size', () => {
       const rendered: number[] = []
 
       sizes.forEach(({ size }) => {
@@ -99,10 +171,33 @@ describe('Textarea', () => {
       })
 
       cy.then(() => {
+        expect(rendered).to.deep.equal([13, 13, 13, 13])
+      })
+    })
+
+    it('grows the minimum height monotonically across sizes', () => {
+      const rendered: number[] = []
+
+      sizes.forEach(({ size }) => {
+        cy.mount(Textarea, { props: { size } })
+        cy.get('textarea').then(($el) => {
+          rendered.push(parseFloat(getComputedStyle($el[0]).minHeight))
+        })
+      })
+
+      cy.then(() => {
         rendered.slice(1).forEach((px, i) => {
           expect(px).to.be.greaterThan(rendered[i])
         })
       })
+    })
+
+    it('falls back to sm geometry for a size outside the union', () => {
+      cy.mount(Textarea, { props: { size: 'xl' as never } })
+      cy.get('textarea')
+        .should('have.class', 'min-h-9')
+        .and('have.class', 'text-p-sm')
+        .and('have.css', 'min-height', '36px')
     })
   })
 
@@ -138,7 +233,9 @@ describe('Textarea', () => {
 
     it('renders ghost variant', () => {
       cy.mount(Textarea, { props: { variant: 'ghost' } })
-      cy.get('textarea').should('have.class', 'border-0')
+      cy.get('textarea')
+        .should('have.class', 'border-0')
+        .and('have.class', 'bg-transparent')
     })
 
     it('renders the canonical data-* hooks on the control', () => {
@@ -165,6 +262,17 @@ describe('Textarea', () => {
     it('exposes data-disabled when disabled', () => {
       cy.mount(Textarea, { props: { disabled: true } })
       cy.get('textarea').should('have.attr', 'data-disabled', 'true')
+    })
+
+    it('renders #label and #description slots', () => {
+      cy.mount(Textarea, {
+        slots: {
+          label: '<span class="custom-label">Custom label</span>',
+          description: '<span class="custom-description">Custom help</span>',
+        },
+      })
+      cy.get('.custom-label').should('have.text', 'Custom label')
+      cy.get('.custom-description').should('have.text', 'Custom help')
     })
   })
 })

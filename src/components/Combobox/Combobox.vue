@@ -1,13 +1,5 @@
 <script setup lang="ts">
-import {
-  computed,
-  nextTick,
-  ref,
-  useAttrs,
-  useSlots,
-  useTemplateRef,
-  watch,
-} from 'vue'
+import { computed, nextTick, ref, useAttrs, useTemplateRef, watch } from 'vue'
 import {
   ComboboxAnchor,
   ComboboxContent,
@@ -21,8 +13,11 @@ import OptionIcon from '../shared/selection/OptionIcon.vue'
 import PopoverPanel from '../shared/popover/PopoverPanel.vue'
 import ComboboxResults from './ComboboxResults.vue'
 import { useInputLabeling } from '../../composables/useInputLabeling'
+import { useReactiveSlots } from '../../composables/useReactiveSlots'
+import { usePortalTarget } from '../../composables/usePortalTarget'
 import { useEmptyValueMapping } from '../shared/selection/useEmptyValueMapping'
 import { useFilteredGroups } from '../shared/selection/useFilteredGroups'
+import { rankMatch } from '../../utils/rankMatch'
 import { useIsModelBound } from '../shared/selection/useIsModelBound'
 import {
   InputDescription,
@@ -58,6 +53,7 @@ import type {
   NormalizedCustomOption,
   NormalizedGroup,
   NormalizedItem,
+  NormalizedSelectableOption,
 } from './utils'
 
 defineOptions({
@@ -76,19 +72,35 @@ const props = withDefaults(defineProps<ComboboxProps>(), {
   side: 'bottom',
   align: 'start',
   offset: 4,
-  portalTo: 'body',
   loading: false,
   emptyText: 'No results',
   hideSearch: false,
   filterable: true,
 })
 
+const portalTarget = usePortalTarget(() => props.portalTo)
+
 const emit = defineEmits<ComboboxEmits>()
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots<ComboboxSlots>()
 
-const model = defineModel<ComboboxOptionValue | null>({ default: null })
+// `ComboboxResults` dispatches on dynamic names (`item-${slot}`), which the
+// enumerated `ComboboxSlots` cannot express. Same object, so reads still go
+// through the proxy.
+const slotFns = slots as Record<string, ((props?: any) => any) | undefined>
+
+// No `default`. A `defineModel` default stays inside the component, so a
+// `v-model` holding `undefined` would leave the parent at `undefined` while
+// this component read `null`. `currentValue` reads both as the empty value,
+// `clear()` emits `null`, and nothing is emitted on mount (INP-Q2). Select
+// does the same.
+const model = defineModel<ComboboxOptionValue | null>()
+// Documented on `open` in `./types.ts`. A JSDoc block here would be appended
+// to that description by `propsgen`, not replace it.
 const open = defineModel<boolean>('open', { default: false })
+// Optional outside-in control of the search box. Unbound, `defineModel` keeps
+// the value local, so `v-model:query` is never required. Documented on `query`
+// in `./types.ts`.
 const query = defineModel<string>('query', { default: '' })
 // Bound, the query is the consumer's — the component never resets it on its
 // own (see `skipInitialDisplaySync` and the open watcher below).
@@ -114,6 +126,8 @@ const {
   size: () => props.size,
   variant: () => props.variant,
   disabled: () => props.disabled,
+  hasLabelSlot: () => Boolean(slots.label),
+  hasDescriptionSlot: () => Boolean(slots.description),
 })
 
 const hasLabeling = computed(() => {
@@ -151,32 +165,43 @@ const {
   toExternal: toExternalSelectableValue,
 } = useEmptyValueMapping(allSelectableOptions, EMPTY_SELECTABLE_VALUE_PREFIX)
 
+/** The model with `undefined` read as the empty value (INP-Q2). */
+const currentValue = computed<ComboboxOptionValue | null>(
+  () => model.value ?? null,
+)
+
 const internalModelValue = computed(() => {
-  if (model.value === null || model.value === undefined) return undefined
+  if (currentValue.value === null) return undefined
 
   const selectableOption = allSelectableOptions.value.find(
-    (option) => option.value === model.value,
+    (option) => option.value === currentValue.value,
   )
 
   return selectableOption
     ? getSelectableInternalValue(selectableOption)
-    : model.value
+    : currentValue.value
 })
 
 const selectedOption = computed<ComboboxSelectableOption | null>(() => {
-  if (model.value === null || model.value === undefined) return null
+  if (currentValue.value === null) return null
   return (
-    allSelectableOptions.value.find((option) => option.value === model.value) ??
-    null
+    allSelectableOptions.value.find(
+      (option) => option.value === currentValue.value,
+    ) ?? null
   )
 })
 
 const displayValue = computed(() => {
   if (selectedOption.value) return selectedOption.value.label
-  return model.value === null || model.value === undefined
-    ? ''
-    : String(model.value)
+  return currentValue.value === null ? '' : String(currentValue.value)
 })
+
+// The button trigger shows the placeholder when the model is `null`, or `''`
+// with no `''` option to name it. A value that is not in the loaded options
+// shows as text, the same as in input mode.
+const showsPlaceholder = computed(
+  () => !selectedOption.value && displayValue.value === '',
+)
 
 const triggerClasses = computed(() => [
   triggerBaseClasses,
@@ -217,6 +242,8 @@ const filteredGroups = useFilteredGroups<NormalizedItem, NormalizedGroup>({
     item.type === 'custom'
       ? matchesCustomOption(item, q)
       : matchesSelectableOption(item, q),
+  // custom action rows keep their place; options rank by how well they match
+  rank: (item, q) => (item.type === 'custom' ? null : rankMatch(item.label, q)),
   // `alwaysMatch` carries consumer-declared visibility: a custom row's
   // `condition` is authoritative and runs even before the user types, so it
   // is deliberately unaffected by `filterable`.
@@ -252,8 +279,12 @@ function handleTriggerClick() {
 }
 
 function setOpen(value: boolean) {
-  if (props.disabled) return
+  if (props.disabled && value) return
   open.value = value
+}
+
+function close() {
+  setOpen(false)
 }
 
 function setQuery(value: string) {
@@ -276,6 +307,7 @@ const controlSlotProps = computed<ComboboxControlSlotProps>(() => ({
   displayValue: displayValue.value,
   clear,
   setOpen,
+  close,
 }))
 
 const searchSlotProps = computed<ComboboxSearchSlotProps>(() => ({
@@ -285,13 +317,10 @@ const searchSlotProps = computed<ComboboxSearchSlotProps>(() => ({
   focus: focusSearch,
 }))
 
-function commitSelectableOption(value: ComboboxOptionValue) {
-  const option =
-    allSelectableOptions.value.find((item) => item.value === value) ?? null
-
-  model.value = value
+function commitSelectableOption(option: NormalizedSelectableOption) {
+  model.value = option.value
   emit('update:selectedOption', option)
-  query.value = option?.label ?? String(value)
+  query.value = option.label
   hasTypedSinceOpen.value = false
 }
 
@@ -309,7 +338,7 @@ function handleRootModelValueChange(
   )
 
   if (selectableOption) {
-    commitSelectableOption(selectableOption.value)
+    commitSelectableOption(selectableOption)
   }
 }
 
@@ -339,6 +368,17 @@ function handleCustomItemSelect(item: NormalizedCustomOption, event: Event) {
   item.onClick(buildCustomOptionContext(typedQuery.value))
 
   if (!item.keepOpen) open.value = false
+}
+
+// Commit before closing. Reka closes first and sends the value later, and
+// closing resets the query. Options derived from the query can then drop the
+// picked option before the value arrives.
+function handleOptionSelect(item: NormalizedSelectableOption, event: Event) {
+  event.preventDefault()
+  if (item.disabled || props.disabled) return
+
+  commitSelectableOption(item)
+  open.value = false
 }
 
 function handleFocusScopeMountAutoFocus(event: Event) {
@@ -432,7 +472,21 @@ if (isButtonMode.value && isQueryBound() && query.value !== '') {
   hasTypedSinceOpen.value = true
 }
 
-defineExpose<SelectionExposed>({ clear, focus })
+defineExpose<SelectionExposed>({
+  /**
+   * Clears the current selection (sets the model to `null`). In
+   * `trigger="button"` mode the typed search query stays. In
+   * `trigger="input"` mode the input empties, because there it shows the
+   * selected option's label.
+   */
+  clear,
+  /**
+   * Moves focus to the input in `trigger="input"` mode, and to the button in
+   * `trigger="button"` mode. While the popover's search input is showing, it
+   * focuses that instead.
+   */
+  focus,
+})
 defineSlots<ComboboxSlots>()
 </script>
 
@@ -566,15 +620,16 @@ defineSlots<ComboboxSlots>()
 
               <span
                 :class="[
-                  'min-w-0 flex-1 truncate text-left font-normal',
-                  !selectedOption && 'text-ink-gray-4',
+                  'min-w-0 flex-1 truncate text-start font-normal leading-tighter',
+                  showsPlaceholder && 'text-ink-gray-4',
                 ]"
               >
-                {{ selectedOption?.label ?? placeholder }}
+                {{ showsPlaceholder ? placeholder : displayValue }}
               </span>
 
               <slot name="suffix" v-bind="controlSlotProps">
                 <span
+                  data-slot="chevron"
                   :class="[
                     'lucide-chevron-down size-4 shrink-0 text-ink-gray-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
                     open && 'rotate-180',
@@ -646,7 +701,7 @@ defineSlots<ComboboxSlots>()
           </ComboboxAnchor>
         </template>
 
-        <ComboboxPortal :to="portalTo">
+        <ComboboxPortal :to="portalTarget">
           <ComboboxContent
             data-slot="content"
             data-selection
@@ -728,13 +783,14 @@ defineSlots<ComboboxSlots>()
                   :groups="filteredGroups"
                   :size="size"
                   :query="typedQuery"
-                  :model="model ?? null"
+                  :model="currentValue"
                   :loading="loading"
                   :empty-text="emptyText"
                   :show-empty="showEmpty"
-                  :slot-fns="slots"
+                  :slot-fns="slotFns"
                   :all-selectable-options="allSelectableOptions"
                   @select-custom="handleCustomItemSelect"
+                  @select-option="handleOptionSelect"
                 />
 
                 <div v-if="$slots.footer" data-slot="footer">

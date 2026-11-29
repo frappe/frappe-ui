@@ -2,7 +2,7 @@
   <!-- `custom` so this row's single click handler decides between toggle and
        navigate — with RouterLink's own handler in play, selection could not
        reliably preventDefault before it navigates. -->
-  <RouterLink v-if="to" :to="to" custom v-slot="{ href, navigate }">
+  <RouterLink v-if="route" :to="route" custom v-slot="{ href, navigate }">
     <ListRowBase
       tag="a"
       :href="href"
@@ -12,6 +12,15 @@
       <slot />
     </ListRowBase>
   </RouterLink>
+  <ListRowBase
+    v-else-if="href"
+    tag="a"
+    :href="safeHref(href)"
+    :value="value"
+    @click="onClick"
+  >
+    <slot />
+  </ListRowBase>
   <ListRowBase
     v-else
     :tag="isInteractive() ? 'button' : 'div'"
@@ -26,9 +35,15 @@
 import { RouterLink } from 'vue-router'
 import { useListContext } from './list-context'
 import ListRowBase from './ListRowBase.vue'
+import { safeHref } from '../../utils/url-safety'
 import type { ListRowProps } from './types'
 
 const props = defineProps<ListRowProps>()
+
+defineSlots<{
+  /** The row's cells — `<ListCell>` elements, or feed content directly. */
+  default?: () => unknown
+}>()
 
 const context = useListContext()
 

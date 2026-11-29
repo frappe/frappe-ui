@@ -1,14 +1,19 @@
 <template>
   <DropdownMenuRoot v-model:open="openModel" v-slot="{ open }">
-    <DropdownMenuTrigger as-child @pointerdown="openOnPointerDown">
+    <DropdownMenuTrigger
+      as-child
+      data-slot="trigger"
+      :disabled="triggerDisabled"
+      @pointerdown="openOnPointerDown"
+    >
       <slot
         v-if="$slots.trigger"
         name="trigger"
-        v-bind="{ ...attrs, open, close, disabled: triggerDisabled }"
+        v-bind="{ ...attrs, open, setOpen, close, disabled: triggerDisabled }"
       />
       <slot
         v-else-if="$slots.default"
-        v-bind="{ ...attrs, open, close, disabled: triggerDisabled }"
+        v-bind="{ ...attrs, open, setOpen, close, disabled: triggerDisabled }"
       />
       <!--
         No active/open prop: reka stamps `data-state="open"` on the trigger and
@@ -19,7 +24,7 @@
       </Button>
     </DropdownMenuTrigger>
 
-    <DropdownMenuPortal :to="portalTo">
+    <DropdownMenuPortal :to="portalTarget">
       <DropdownMenuContent
         data-slot="content"
         data-motion="instant"
@@ -28,7 +33,9 @@
         :align="align"
         :side-offset="offset"
         :style="{
-          width: matchTriggerWidth ? 'var(--reka-dropdown-menu-trigger-width)' : undefined,
+          width: matchTriggerWidth
+            ? 'var(--reka-dropdown-menu-trigger-width)'
+            : undefined,
         }"
       >
         <Menu
@@ -44,7 +51,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onScopeDispose, useAttrs, useSlots } from 'vue'
+import { computed, onScopeDispose, useAttrs } from 'vue'
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -59,7 +66,9 @@ import {
 import { Button } from '../Button'
 import Menu from '../Menu/Menu.vue'
 import type { DropdownProps, DropdownSlots } from './types'
-import { menuClasses, normalizeMenuOptions } from '../Menu/utils'
+import { menuClasses, normalizeMenuOptions, warnRemoved } from '../Menu/utils'
+import { usePortalTarget } from '../../composables/usePortalTarget'
+import { useReactiveSlots } from '../../composables/useReactiveSlots'
 
 defineOptions({
   inheritAttrs: false,
@@ -67,17 +76,24 @@ defineOptions({
 
 const openModel = defineModel<boolean>('open', { default: false })
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots<DropdownSlots>()
 
 const props = withDefaults(defineProps<DropdownProps>(), {
   options: () => [],
   side: 'bottom',
+  align: 'start',
   offset: 4,
-  portalTo: 'body',
 })
+
+const portalTarget = usePortalTarget(() => props.portalTo)
 
 function close() {
   openModel.value = false
+}
+
+function setOpen(value: boolean) {
+  if (triggerDisabled.value && value) return
+  openModel.value = value
 }
 
 const primitives = {
@@ -93,19 +109,18 @@ const groups = computed(() => {
   return normalizeMenuOptions(props.options)
 })
 
-const align = computed(() => {
-  if (props.align !== undefined) return props.align
-  if (props.placement === 'right') return 'end' as const
-  if (props.placement === 'center') return 'center' as const
-  return 'start' as const
-})
-
 const triggerDisabled = computed(() => {
   return (
     props.button?.disabled === true ||
     (attrs.disabled !== undefined && attrs.disabled !== false)
   )
 })
+
+if (import.meta.env.DEV && 'placement' in attrs) {
+  warnRemoved(
+    '[Dropdown] `placement` is removed and ignored; use `align` (`placement="right"` → `align="end"`, `placement="center"` → `align="center"`).',
+  )
+}
 
 /**
  * Workaround for reka-ui 2.9.9: `DropdownMenuTrigger` binds only `click`, so

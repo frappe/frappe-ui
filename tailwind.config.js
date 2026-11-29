@@ -1,12 +1,12 @@
 import preset from './tailwind/preset'
-import typography from './tailwind/generated/typography.json'
+import typography from './tailwind/tokens/typography.js'
 
 // The Typography docs page applies `text-<size>-<weight>` / `text-p-<size>-<weight>`
 // (and the bare regular `text-<size>`) via a computed class from its weight
 // switcher, so the JIT scanner never sees the literal names. Build the exact
 // set the plugin emits (WEIGHT_VARIANTS, only pairings present in the tracking
 // export) and safelist it. Mirrors buildTextStyleUtilities() in plugin.js.
-const WEIGHT_VARIANTS = ['medium', 'semibold', 'bold', 'black']
+const WEIGHT_VARIANTS = ['medium', 'semibold', 'bold']
 const typeSafelist = []
 for (const [group, prefix] of [
   ['text', 'text-'],
@@ -45,7 +45,6 @@ export default {
     // this, theme-only classes like `lg:grid-cols-[220px_1fr]` aren't emitted
     // and the docs layout collapses.
     './vitepress/**/*.{vue,js,ts,css}',
-    './frappe/**/*.{vue,js,ts,jsx,tsx}',
     './icons/**/*.{vue,js,ts,jsx,tsx}',
   ],
   theme: {

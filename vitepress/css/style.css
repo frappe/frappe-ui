@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Copy of the rule in src/style.css, which this stylesheet replaces rather
+   than imports — the docs theme is self-contained. `useColorScheme` stamps
+   `.no-transition` on <html> for the two frames around a light/dark swap, so
+   the transitioning surfaces don't all cross-fade at once. Keep both in sync. */
+.no-transition *,
+.no-transition *::before,
+.no-transition *::after {
+  transition: none !important;
+}
+
 /* Inter variable font, bundled so the docs theme is self-contained */
 @font-face {
   font-family: 'InterVar';
@@ -22,6 +32,10 @@
    heading under the 3rem sticky navbar. */
 html {
   scroll-padding-top: 5rem;
+  /* Width of the docs sidebar rail. */
+  --docs-sidebar-width: 220px;
+  /* Width of the "On this page" column pinned to the right edge. */
+  --docs-toc-width: 240px;
 }
 
 body {
@@ -46,7 +60,10 @@ code {
   @apply !text-xs;
 }
 
-[class*='language'] {
+/* Markdown code blocks, and the playground's generated code, which has the
+   same copy button but no language- class. */
+[class*='language'],
+.component-preview-code {
   position: relative;
 
   .lang {
@@ -71,7 +88,7 @@ code {
 }
 
 .shiki {
-  @apply max-h-[500px] w-full overflow-auto leading-relaxed rounded;
+  @apply max-h-[500px] w-full overflow-auto leading-relaxed rounded-4;
   @apply !p-3 !py-3 sm:!p-5 sm:!py-4 !bg-surface-gray-1 dark:!bg-transparent dark:border;
 
   font-family: monospace;
@@ -164,7 +181,7 @@ code {
 /* doc typography */
 .docs {
   code:not(pre code) {
-    @apply text-sm rounded-sm bg-surface-gray-3 dark:bg-surface-gray-2 p-0.5 px-1;
+    @apply text-sm rounded-1 bg-surface-gray-3 dark:bg-surface-gray-2 p-0.5 px-1;
   }
 }
 
@@ -201,4 +218,25 @@ code {
    to keep prose-v3). Restore prose-v3's zero paragraph margin inside the editor. */
 [data-slot='editor-content'] p {
   margin-bottom: 0;
+}
+
+/* Typography zeroes the top margin of whatever follows an h2. Component pages
+   open Examples and Behavior with an h3, which then touches its heading. */
+.prose h2 + h3 {
+  margin-top: 1.25em;
+}
+
+/* Numbered steps for install guides: wrap the steps in <div class="steps">
+   and each h3 inside gets its number in front. */
+.steps {
+  counter-reset: step;
+
+  h3 {
+    counter-increment: step;
+  }
+
+  h3::before {
+    content: counter(step) '.';
+    @apply mr-2 font-normal tabular-nums text-ink-gray-4;
+  }
 }

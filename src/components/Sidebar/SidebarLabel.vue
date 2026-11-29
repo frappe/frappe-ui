@@ -1,7 +1,7 @@
 <template>
-  <div data-slot="sidebar-label" class="relative flex h-7 items-center pl-2">
+  <div data-slot="sidebar-label" class="relative flex h-7 items-center ps-2">
     <h3
-      class="text-base text-ink-gray-5 transition-all duration-300 ease-in-out"
+      class="text-base leading-tighter text-ink-gray-5 transition-all duration-300 ease-in-out"
       :class="
         isCollapsed ? 'w-0 overflow-hidden opacity-0' : 'w-auto opacity-100'
       "
@@ -26,6 +26,11 @@ import { computed, inject } from 'vue'
 import { SidebarLabelProps, sidebarCollapsedKey } from './types'
 
 defineProps<SidebarLabelProps>()
+
+defineSlots<{
+  /** The label text. */
+  default?: () => any
+}>()
 
 const isCollapsed = inject(
   sidebarCollapsedKey,

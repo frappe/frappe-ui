@@ -1,7 +1,7 @@
 <template>
   <EditorPopover
     dialog-label="Edit link"
-    content-class="flex min-w-60 max-w-80 items-center gap-1 rounded-md p-1"
+    content-class="flex min-w-60 max-w-80 items-center gap-1 rounded-5 p-1"
     :autofocus="false"
   >
     <template v-if="edit">
@@ -38,11 +38,12 @@
 
     <template v-else>
       <span
-        class="lucide-globe ml-1.5 size-4 shrink-0 text-ink-gray-5"
+        class="lucide-globe ms-1.5 size-4 shrink-0 text-ink-gray-5"
         aria-hidden="true"
       />
-      <div class="pl-1.5 flex-1 min-w-0 flex">
+      <div class="ps-1.5 flex-1 min-w-0 flex">
         <a
+          dir="ltr"
           class="truncate text-sm text-ink-gray-9 border-b border-outline-gray-2 hover:border-outline-gray-3"
           :title="_href"
           :href="_href"
@@ -69,7 +70,7 @@ import { onBeforeUnmount, onMounted, ref, useTemplateRef, nextTick } from 'vue'
 import Button from '#components/Button/Button.vue'
 import TextInput from '#components/TextInput/TextInput.vue'
 import EditorPopover from '#molecules/editor/components/EditorPopover.vue'
-import { isSafeUrl } from '#molecules/editor/extensions/shared/url-safety'
+import { isSafeUrl } from '#utils/url-safety'
 
 const props = defineProps<{
   href: string
@@ -155,7 +156,7 @@ const copyLink = async () => {
 
 const focusInput = async () => {
   await nextTick()
-  const el = input.value?.el
+  const el = input.value?.inputElement
   if (!el) return
   // preventScroll: the popup is teleported to <body> and positioned async by
   // floating-ui, so at focus time the input may still be at the top of the
@@ -189,7 +190,7 @@ const maybePrefillFromClipboard = async () => {
   if (!isValidLinkHref(normalized)) return
   _href.value = normalized
   await nextTick()
-  input.value?.el?.select()
+  input.value?.inputElement?.select()
 }
 
 /**

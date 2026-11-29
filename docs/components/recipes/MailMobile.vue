@@ -495,7 +495,7 @@ function goToMail() {
     <!-- Screen 1 (landing): Mail list — category tabs + thread rows. -->
     <template v-if="screen === 'list'">
       <PageHeaderMobile :title="activeMailbox">
-        <template #left>
+        <template #prefix>
           <Button
             variant="ghost"
             icon="lucide-panel-left"
@@ -503,7 +503,7 @@ function goToMail() {
             @click="showMailboxes = true"
           />
         </template>
-        <template #right>
+        <template #suffix>
           <Button variant="ghost" icon="lucide-pen-line" label="Compose" />
         </template>
       </PageHeaderMobile>
@@ -515,7 +515,7 @@ function goToMail() {
       >
         <TabButtons
           v-model="activeTab"
-          :options="mailTabs.map((tab) => ({ label: tab }))"
+          :options="mailTabs.map((tab) => ({ label: tab, value: tab }))"
         />
       </div>
 
@@ -567,7 +567,7 @@ function goToMail() {
     <!-- Screen 2: Mail detail — threaded messages + a pinned reply bar. -->
     <template v-else>
       <PageHeaderMobile :title="readingSubject">
-        <template #left>
+        <template #prefix>
           <Button
             variant="ghost"
             icon="lucide-chevron-left"
@@ -575,7 +575,7 @@ function goToMail() {
             @click="screen = 'list'"
           />
         </template>
-        <template #right>
+        <template #suffix>
           <Dropdown :options="moreActions" align="end">
             <Button variant="ghost" icon="lucide-ellipsis" label="More" />
           </Dropdown>
@@ -628,7 +628,7 @@ function goToMail() {
         <button
           v-for="box in mailboxes"
           :key="box.label"
-          class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left transition"
+          class="flex w-full items-center gap-2 rounded-6 px-3 py-2.5 text-left transition"
           :class="
             box.label === activeMailbox
               ? 'bg-surface-gray-3'
@@ -653,7 +653,7 @@ function goToMail() {
         <button
           v-for="label in labels"
           :key="label"
-          class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left transition"
+          class="flex w-full items-center gap-2 rounded-6 px-3 py-2.5 text-left transition"
           :class="
             label === activeMailbox
               ? 'bg-surface-gray-3'

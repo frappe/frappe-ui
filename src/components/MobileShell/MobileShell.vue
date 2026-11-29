@@ -6,13 +6,14 @@
     <!-- Pages teleport their headers here. Extra top padding clears the notch /
          status bar when running as an installed PWA (display-mode: standalone). -->
     <PageHeaderTarget
+      ref="headerTarget"
       class="[@media(display-mode:standalone)]:pt-[env(safe-area-inset-top)]"
     />
 
     <!--
       Native momentum scroll (not ScrollArea's custom bar — a mobile surface
       wants the platform's own overscroll + inertia). Registered into the shared
-      scroll-container registry so `useScrollContainer()` resolves it.
+      scroll-container registry so `shellScrollContainer` resolves it.
     -->
     <div
       ref="scroll"
@@ -27,15 +28,45 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
-import PageHeaderTarget from '../PageHeader/PageHeaderTarget.vue'
 import {
-  registerScrollContainer,
-  unregisterScrollContainer,
-} from '../../composables/useScrollContainer'
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  provide,
+  ref,
+  useTemplateRef,
+} from 'vue'
+import PageHeaderTarget from '../PageHeader/PageHeaderTarget.vue'
+import { pageHeaderTargetKey } from '../PageHeader/target'
+import {
+  registerShellScrollContainer,
+  shellScrollElementKey,
+  unregisterShellScrollContainer,
+} from '../../composables/useShellScrolled'
+
+defineSlots<{
+  /** The routed page content, placed in the native-scrolling content area. */
+  default?: () => any
+  /** The bottom navigation — usually a `MobileNav`. */
+  nav?: () => any
+}>()
 
 const scroll = useTemplateRef<HTMLElement>('scroll')
+const headerTarget = ref<{ el: HTMLElement | null } | null>(null)
 
-onMounted(() => scroll.value && registerScrollContainer(scroll.value))
-onBeforeUnmount(() => scroll.value && unregisterScrollContainer(scroll.value))
+// SHELL-Q3: the shell owns both elements, so it hands them to its own subtree.
+// The module registries stay as the fallback for what `inject` cannot reach.
+provide(
+  shellScrollElementKey,
+  computed(() => scroll.value ?? null),
+)
+provide(
+  pageHeaderTargetKey,
+  computed(() => headerTarget.value?.el ?? null),
+)
+
+onMounted(() => scroll.value && registerShellScrollContainer(scroll.value))
+onBeforeUnmount(
+  () => scroll.value && unregisterShellScrollContainer(scroll.value),
+)
 </script>

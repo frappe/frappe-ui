@@ -21,6 +21,7 @@ import {
   OrderedList,
   type OrderedListOptions,
 } from '@tiptap/extension-list'
+import { ListJoin } from './extensions/list/list-join'
 import { Paragraph, type ParagraphOptions } from '@tiptap/extension-paragraph'
 import { Strike, type StrikeOptions } from '@tiptap/extension-strike'
 import { Text } from '@tiptap/extension-text'
@@ -77,7 +78,11 @@ import {
 } from './extensions/mention/mention-extension'
 import { TagComposite, type TagSuggestionItem } from './extensions/tag'
 import EmojiExtension from './extensions/emoji/emoji-extension'
-import { SlashCommands } from './extensions/slash-commands/slash-commands-extension'
+import {
+  SlashCommands,
+  type CommandItem,
+  type SlashCommandsOptions,
+} from './extensions/slash-commands/slash-commands-extension'
 import { TocNodeExtension } from './extensions/toc-node'
 import { ContentPasteExtension } from './extensions/content-paste'
 import StyleClipboardExtension from './extensions/copy-styles'
@@ -90,12 +95,17 @@ export type { MentionSuggestionItem, TagSuggestionItem }
 
 type StarterKitMember<O> = Partial<O> | false
 
+/**
+ * Options for the frappe StarterKit.
+ *
+ * `code`, `codeBlock`, and `link` are NOT members: the kit never registers
+ * TipTap's versions, because the frappe `Code`, `CodeBlock`, and `Link`
+ * extensions replace them and a duplicate name would collide.
+ */
 export interface StarterKitOptions {
   blockquote?: StarterKitMember<BlockquoteOptions>
   bold?: StarterKitMember<BoldOptions>
   bulletList?: StarterKitMember<BulletListOptions>
-  code?: false
-  codeBlock?: false
   document?: false
   dropcursor?: StarterKitMember<DropcursorOptions>
   gapcursor?: false
@@ -103,8 +113,8 @@ export interface StarterKitOptions {
   heading?: StarterKitMember<HeadingOptions>
   horizontalRule?: StarterKitMember<HorizontalRuleOptions>
   italic?: StarterKitMember<ItalicOptions>
-  link?: false
   listItem?: StarterKitMember<ListItemOptions>
+  listJoin?: false
   listKeymap?: StarterKitMember<ListKeymapOptions>
   orderedList?: StarterKitMember<OrderedListOptions>
   paragraph?: StarterKitMember<ParagraphOptions>
@@ -155,6 +165,10 @@ export const StarterKit = Extension.create<StarterKitOptions>({
     pushConfigured(list, ListItem, this.options.listItem)
     pushConfigured(list, ListKeymap, this.options.listKeymap)
     pushConfigured(list, OrderedList, this.options.orderedList)
+    // Re-merges lists that an edit split apart. Its own key rather than a
+    // bulletList/orderedList guard: it also covers task lists, which come from
+    // RichTextKit. Opt out to keep parsed HTML structurally untouched.
+    if (this.options.listJoin !== false) list.push(ListJoin)
     pushConfigured(list, Paragraph, this.options.paragraph)
     pushConfigured(list, Strike, this.options.strike)
     if (this.options.text !== false) list.push(Text)
@@ -217,6 +231,12 @@ export const Heading = HeadingExtension
  * Registered alongside `Heading` in the kits; `collectHeadings` reads its ids.
  */
 export const HeadingIds = HeadingIdsExtension
+/**
+ * Re-merges adjacent same-kind lists (bullet, ordered, task) that an edit split
+ * apart, so ordered-list numbering never restarts mid-list. In `StarterKit`;
+ * exported for anyone assembling extensions by hand.
+ */
+export { ListJoin }
 // frappe-ui's link: inline edit popup, Mod-k shortcut, smart paste handling, and
 // boundary clearing. Already defaults openOnClick:false / autolink:true.
 export const Link = LinkExtension
@@ -244,7 +264,9 @@ export const Table = TiptapTable.configure({ resizable: true }).extend({
             }),
           ]
         : []),
-      tableEditing({ allowTableNodeSelection: this.options.allowTableNodeSelection }),
+      tableEditing({
+        allowTableNodeSelection: this.options.allowTableNodeSelection,
+      }),
     ]
   },
 })
@@ -307,6 +329,7 @@ export const Tag = TagComposite
 
 export const Emoji = EmojiExtension
 export { SlashCommands }
+export type { CommandItem, SlashCommandsOptions }
 export const Toc = TocNodeExtension
 export const ContentPaste = ContentPasteExtension
 export const StyleClipboard = StyleClipboardExtension

@@ -1,11 +1,7 @@
+import { h } from 'vue'
 import Switch from './Switch.vue'
-import { _resetWarnDeprecated } from '../../utils/warnDeprecated'
 
 describe('Switch', () => {
-  beforeEach(() => {
-    _resetWarnDeprecated()
-  })
-
   it('renders the component', () => {
     cy.mount(Switch)
 
@@ -29,6 +25,23 @@ describe('Switch', () => {
     cy.get('[role="switch"]').should('have.attr', 'disabled')
   })
 
+  it('tells disabled on and disabled off apart by background', () => {
+    cy.mount(() =>
+      h('div', [
+        h(Switch, { disabled: true, modelValue: true, 'data-test': 'on' }),
+        h(Switch, { disabled: true, modelValue: false, 'data-test': 'off' }),
+      ]),
+    )
+
+    cy.get('[data-test="on"]').then(($on) => {
+      cy.get('[data-test="off"]').then(($off) => {
+        const background = (el: HTMLElement) =>
+          getComputedStyle(el).backgroundColor
+        expect(background($on[0])).to.not.equal(background($off[0]))
+      })
+    })
+  })
+
   it('dims the label and description when disabled', () => {
     cy.mount(Switch, {
       props: { label: 'abc', description: 'Helper text.', disabled: true },
@@ -38,28 +51,55 @@ describe('Switch', () => {
       .should('have.class', 'text-ink-gray-4')
       .and('not.have.class', 'text-ink-gray-7')
     cy.get('[data-slot="description"]')
-      .should('have.class', 'text-ink-gray-3')
-      .and('not.have.class', 'text-ink-gray-5')
+      .should('have.class', 'text-ink-gray-4')
+      .and('not.have.class', 'text-ink-gray-6')
   })
 
   it('v-model', () => {
     cy.mount(Switch, {
       props: {
         'onUpdate:modelValue': cy.spy().as('onUpdate'),
-        onChange: cy.spy().as('onChange'),
       },
     })
 
     cy.get('@onUpdate').should('not.be.called')
-    cy.get('@onChange').should('not.be.called')
 
     cy.get('[role="switch"]').click()
     cy.get('@onUpdate').should('be.calledWith', true)
-    cy.get('@onChange').should('be.calledWith', true)
     cy.get('[role="switch"]').click()
 
     cy.get('@onUpdate').should('be.calledWith', false)
-    cy.get('@onChange').should('be.calledWith', false)
+  })
+
+  it('toggles with the keyboard', () => {
+    cy.mount(Switch, {
+      props: {
+        label: 'Notifications',
+        'onUpdate:modelValue': cy.spy().as('onUpdate'),
+      },
+    })
+
+    // Enter is handled by reka's own keydown listener.
+    cy.get('[role="switch"]').focus().trigger('keydown', { key: 'Enter' })
+    cy.get('@onUpdate').should('have.been.calledWith', true)
+
+    // Space activation is native button behavior, which synthetic events
+    // can't drive — assert the control is a real <button> so the browser
+    // guarantees it.
+    cy.get('[role="switch"]').should('match', 'button')
+  })
+
+  it('renders the label and description slots', () => {
+    cy.mount(Switch, {
+      props: { label: 'prop label', description: 'prop description' },
+      slots: {
+        label: () => h('span', 'slot label'),
+        description: () => h('span', 'slot description'),
+      },
+    })
+
+    cy.contains('slot label').should('exist')
+    cy.contains('slot description').should('exist')
   })
 
   describe('shared labeling contract', () => {
@@ -79,31 +119,6 @@ describe('Switch', () => {
       })
       cy.get('[role="switch"]').should('have.attr', 'aria-invalid', 'true')
       cy.contains('Please select one.').should('exist')
-    })
-
-    it('warns once when @change is bound', () => {
-      cy.window().then((win) => {
-        cy.spy(win.console, 'warn').as('consoleWarn')
-      })
-      cy.mount(Switch, { attrs: { onChange: cy.spy().as('onChange') } })
-      cy.get('[role="switch"]').click()
-      cy.get('[role="switch"]').click()
-      cy.get('@consoleWarn')
-        .should('have.been.calledOnce')
-        .and('have.been.calledWithMatch', /Switch\.change is deprecated/)
-    })
-
-    it('warns once when labelClasses is set', () => {
-      cy.window().then((win) => {
-        cy.spy(win.console, 'warn').as('consoleWarn')
-      })
-      cy.mount(Switch, {
-        props: { label: 'abc', labelClasses: 'text-blue-500' },
-      })
-      cy.get('@consoleWarn').should(
-        'have.been.calledWithMatch',
-        /Switch\.labelClasses is deprecated/,
-      )
     })
 
     it('renders the canonical data-* hooks on the control', () => {
@@ -238,6 +253,42 @@ describe('Switch', () => {
     it('leads the label when control-position is start', () => {
       cy.mount(Switch, { props: { label: 'abc', controlPosition: 'start' } })
       expectSwitchAfterLabel(false)
+    })
+  })
+
+  // INP-Q5 / INP-Q6.
+  describe('template ref and attribute routing', () => {
+    it('exposes focus() which focuses the switch', () => {
+      cy.mount(Switch, { props: { label: 'abc' } }).then((mounted: any) => {
+        const vm = mounted.component ?? mounted.wrapper?.vm ?? mounted
+        vm?.focus?.()
+      })
+
+      cy.get('[data-slot="control"]').should('be.focused')
+    })
+
+    it('puts aria-label and data-* on the control, and only once', () => {
+      cy.mount(Switch, {
+        props: { label: 'abc' },
+        attrs: { 'aria-label': 'Notifications', 'data-test': 'notify' },
+      })
+
+      cy.get('[data-slot="control"]')
+        .should('have.attr', 'aria-label', 'Notifications')
+        .and('have.attr', 'data-test', 'notify')
+      cy.get('[data-test="notify"]').should('have.length', 1)
+    })
+
+    it('puts class and style on the layout wrapper', () => {
+      cy.mount(Switch, {
+        props: { label: 'abc' },
+        attrs: { class: 'my-wrapper', style: 'margin-top: 12px' },
+      })
+
+      cy.get('.my-wrapper')
+        .should('have.length', 1)
+        .and('have.css', 'margin-top', '12px')
+      cy.get('[data-slot="control"]').should('not.have.class', 'my-wrapper')
     })
   })
 })

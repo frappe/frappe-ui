@@ -1,16 +1,20 @@
 <template>
   <!--
-    Teleport to <body> in every detached mode so the panel escapes any host
-    layout's overflow/stacking contexts. `disabled` keeps it in-flow while
+    Teleport out of the host layout in every detached mode so the panel escapes
+    its overflow and stacking contexts. `disabled` keeps it in-flow while
     docked. Teleport moves the node without remounting, so content inside (an
     editor, a form) never loses focus or state.
+
+    The target is the host's, not `body`: layering here is body order, and an
+    overlay resolving a host target would otherwise land before the window and
+    paint under it.
   -->
-  <Teleport to="body" :disabled="isDocked">
+  <Teleport :to="portalTarget ?? 'body'" :disabled="isDocked">
     <div
       ref="panel"
       v-bind="$attrs"
       :data-state="mode"
-      class="floating-window relative flex flex-col rounded-lg border border-outline-gray-2 bg-surface-elevation-1"
+      class="floating-window relative flex flex-col rounded-6 bg-surface-elevation-1"
       :class="isDocked ? '' : 'shadow-2xl'"
       :style="style"
     >
@@ -55,7 +59,9 @@
                 tooltip="Expand"
                 @click="expandFromTray"
               >
-                <template #icon><LucideMaximize2 class="h-4 w-4" /></template>
+                <template #icon
+                  ><span class="lucide-maximize-2 h-4 w-4"
+                /></template>
               </Button>
               <Button
                 v-else
@@ -64,7 +70,7 @@
                 tooltip="Minimize"
                 @click="minimize"
               >
-                <template #icon><LucideMinus class="h-4 w-4" /></template>
+                <template #icon><span class="lucide-minus h-4 w-4" /></template>
               </Button>
             </template>
             <!-- Expand to a floating window when docked; close (dock back) once
@@ -76,9 +82,9 @@
               @click="isDocked ? float() : dock()"
             >
               <template #icon>
-                <component
-                  :is="isDocked ? LucideMaximize2 : LucideX"
+                <span
                   class="h-4 w-4"
+                  :class="isDocked ? 'lucide-maximize-2' : 'lucide-x'"
                 />
               </template>
             </Button>
@@ -114,7 +120,7 @@
           type="button"
           data-resize="se"
           aria-label="Resize window"
-          class="absolute -bottom-1 -right-1 z-10 size-4 cursor-nwse-resize rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+          class="absolute -bottom-1 -right-1 z-10 size-4 cursor-nwse-resize rounded-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
           @pointerdown.prevent="startResize($event, { x: 1, y: 1 })"
           @keydown="onResizeKey"
         />
@@ -125,10 +131,8 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import LucideX from '~icons/lucide/x'
-import LucideMinus from '~icons/lucide/minus'
-import LucideMaximize2 from '~icons/lucide/maximize-2'
 import { Button } from '#components/Button'
+import { usePortalTarget } from '#composables/usePortalTarget'
 import { useFloatingWindow } from './useFloatingWindow'
 import type { ResizeDir, WindowMode } from './types'
 
@@ -189,6 +193,8 @@ defineSlots<{
     minimize: () => void
   }) => any
 }>()
+
+const portalTarget = usePortalTarget()
 
 const panel = ref<HTMLElement | null>(null)
 const handle = ref<HTMLElement | null>(null)
@@ -285,19 +291,3 @@ function onResizeKey(event: KeyboardEvent) {
 watch(mode, (value) => (modeModel.value = value), { immediate: true })
 watch(modeModel, (value) => value !== mode.value && setMode(value))
 </script>
-
-<!--
-  Global, intentionally unscoped. While a window is detached it's fixed at
-  z-index 50; reka-ui teleports popovers (dropdowns, autocompletes, menus) to
-  <body> and copies their content z-index (which is `auto` for most
-  components) onto the positioning wrapper, so they render *behind* the window
-  and become unclickable. Lift the popover layer to the app's popover z (100,
-  matching NestedPopover). `!important` is required to beat reka's inline
-  `z-index: auto`. Scoped to `.has-floating-window` so it only applies while a
-  window is open; docked windows are in normal flow and need no override.
--->
-<style>
-body.has-floating-window [data-reka-popper-content-wrapper] {
-  z-index: 100 !important;
-}
-</style>

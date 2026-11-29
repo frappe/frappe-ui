@@ -1,7 +1,8 @@
 <template>
   <div
     class="flex flex-col"
-    :class="containerClasses"
+    :class="[containerClasses, attrs.class as any]"
+    :style="attrs.style as any"
     @click="onContainerClick"
   >
     <div :class="switchGroupClasses">
@@ -34,6 +35,7 @@
         </div>
       </div>
       <SwitchRoot
+        ref="switchRef"
         :id="inputId"
         v-model="model"
         :class="switchClasses"
@@ -43,7 +45,7 @@
         :aria-errormessage="hasError ? errorMessageId : undefined"
         :aria-describedby="describedBy"
         data-slot="control"
-        v-bind="dataAttrs"
+        v-bind="{ ...dataAttrs, ...controlAttrs }"
       >
         <SwitchThumb :class="switchCircleClasses" />
       </SwitchRoot>
@@ -66,52 +68,51 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, useAttrs, useSlots, watch, watchEffect } from 'vue'
+import { computed, ref, useAttrs } from 'vue'
 import { SwitchRoot, SwitchThumb } from 'reka-ui'
 import { useInputLabeling } from '../../composables/useInputLabeling'
-import { warnDeprecated } from '../../utils/warnDeprecated'
+import { useReactiveSlots } from '../../composables/useReactiveSlots'
 import InputLabel from '../InputLabeling/InputLabel.vue'
 import InputDescription from '../InputLabeling/InputDescription.vue'
 import InputError from '../InputLabeling/InputError.vue'
 import type { SwitchProps } from './types'
+import type { InputExposed } from '../../composables/inputTypes'
+
+// INP-Q6: `class` and `style` stay on the layout wrapper; every other attribute
+// and listener goes once to the switch itself, which is the interactive element.
+defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<SwitchProps>(), {
   size: 'sm',
   padded: false,
   disabled: false,
-  labelClasses: '',
 })
 
 const model = defineModel<boolean>({ default: false })
 const attrs = useAttrs()
-const slots = useSlots()
+// reka-ui's SwitchRoot is a generic function component, so `InstanceType` does
+// not apply. The ref only needs `$el`, the rendered `<button>`.
+const switchRef = ref<{ $el: HTMLElement } | null>(null)
 
-defineSlots<{
+const controlAttrs = computed(() =>
+  Object.fromEntries(
+    Object.entries(attrs).filter(([key]) => key !== 'class' && key !== 'style'),
+  ),
+)
+
+defineExpose<InputExposed>({
+  /** Moves focus to the switch. */
+  focus: (options?: FocusOptions) =>
+    switchRef.value?.$el?.focus(options),
+})
+const slots = useReactiveSlots<typeof declaredSlots>()
+
+const declaredSlots = defineSlots<{
   /** Overrides the rendered label content. Receives `{ required }`. */
   label?: (props: { required: boolean }) => any
   /** Overrides the rendered description content. */
   description?: () => any
 }>()
-
-watch(model, (val) => {
-  const onChange = attrs.onChange as
-    | ((value: boolean) => void)
-    | ((value: boolean) => void)[]
-    | undefined
-  if (!onChange) return
-  warnDeprecated('Switch.change', 'update:modelValue / v-model')
-  if (Array.isArray(onChange)) {
-    onChange.forEach((h) => h(val))
-  } else {
-    onChange(val)
-  }
-})
-
-watchEffect(() => {
-  if (props.labelClasses) {
-    warnDeprecated('Switch.labelClasses', 'data-* styling hooks')
-  }
-})
 
 const {
   inputId,
@@ -122,11 +123,14 @@ const {
   hasError,
   errorLines,
   showDescription,
+  rendersDescription,
   dataAttrs,
 } = useInputLabeling(props, {
   size: () => props.size,
   disabled: () => props.disabled,
   state: () => (model.value ? 'checked' : 'unchecked'),
+  hasLabelSlot: () => Boolean(slots.label),
+  hasDescriptionSlot: () => Boolean(slots.description),
 })
 
 const switchClasses = computed(() => {
@@ -135,10 +139,10 @@ const switchClasses = computed(() => {
     // The focus ring is applied globally via :focus-visible. In the padded
     // padded rows it is shown on the row instead, so suppress it on the control.
     props.padded ? 'focus:outline-none focus:ring-0' : '',
-    'disabled:cursor-not-allowed disabled:bg-surface-gray-3',
+    'disabled:cursor-not-allowed',
     model.value
-      ? 'bg-surface-gray-10 enabled:hover:bg-surface-gray-9 active:bg-surface-gray-8 group-hover:enabled:bg-surface-gray-9'
-      : 'bg-surface-gray-4 enabled:hover:bg-surface-gray-5 active:bg-surface-gray-6 group-hover:enabled:bg-surface-gray-5',
+      ? 'bg-surface-gray-10 enabled:hover:bg-surface-gray-9 active:bg-surface-gray-8 group-hover:enabled:bg-surface-gray-9 disabled:bg-surface-gray-7'
+      : 'bg-surface-gray-4 enabled:hover:bg-surface-gray-5 active:bg-surface-gray-6 group-hover:enabled:bg-surface-gray-5 disabled:bg-surface-gray-3',
     props.size === 'md'
       ? 'h-5 w-8 border-[3px]'
       : props.size === 'sm'
@@ -186,7 +190,10 @@ const controlPosition = computed(() => props.controlPosition ?? 'end')
 const switchGroupClasses = computed(() => {
   const hasLabel = props.label || slots.label
   const hasDescription = props.description || slots.description
-  if (!hasLabel && !hasDescription) return undefined
+  // A bare switch still gets `flex`: in a plain block the inline-flex control
+  // sits on a text line, and that line takes its height from the parent's
+  // line-height. In a 28px menu row that made the row 29px.
+  if (!hasLabel && !hasDescription) return 'flex'
 
   // `flex-row-reverse` / `justify-*` are inline-axis aware, so this flips
   // correctly under RTL without any physical left/right values.
@@ -209,7 +216,7 @@ const switchGroupClasses = computed(() => {
       : 'justify-between gap-x-3',
   ]
   if (!props.padded) {
-    classes.push('py-1.5 cursor-pointer rounded')
+    classes.push('py-1.5 cursor-pointer rounded-4')
     if (props.disabled) classes.push('cursor-not-allowed')
   }
   return classes
@@ -248,8 +255,7 @@ const containerClasses = computed(() => {
   // area — including the corners — drives the control's hover state too.
   // A description or error makes the surface multi-line, so it grows with
   // vertical padding instead of the fixed compact height used for label-only rows.
-  const hasDetail =
-    showDescription.value || hasError.value || !!slots.description
+  const hasDetail = rendersDescription.value || hasError.value
   const sizeClass = hasDetail
     ? props.size === 'md'
       ? 'px-3 py-2'
@@ -261,7 +267,7 @@ const containerClasses = computed(() => {
       : props.size === 'sm'
         ? 'h-7 px-2'
         : 'h-6 px-1.5'
-  const classes = ['group rounded transition-colors', sizeClass]
+  const classes = ['group rounded-4 transition-colors', sizeClass]
   if (!hasDetail) classes.push('justify-center')
   // With the switch at the start the row hugs its content; at the end it spans
   // the full width so `justify-between` can push the switch to the right edge.

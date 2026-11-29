@@ -1,4 +1,4 @@
-import { h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import Radio from './Radio.vue'
 import RadioGroup from './RadioGroup.vue'
 
@@ -272,6 +272,56 @@ describe('Radio', () => {
     })
   })
 
+  describe('shared labeling contract', () => {
+    it('tracks a #description slot that toggles', () => {
+      // `useSlots()` returns an object Vue mutates in place and does not
+      // track, so a `computed` reading it caches. Without an invalidation the
+      // reference is wrong in both directions: added, the paragraph renders
+      // and nothing points at it; removed, the reference outlives it.
+      cy.mount(
+        defineComponent({
+          setup() {
+            return { show: ref(false) }
+          },
+          render() {
+            return [
+              h(
+                'button',
+                {
+                  'data-cy': 'toggle',
+                  onClick: () => (this.show = !this.show),
+                },
+                'toggle',
+              ),
+              h(
+                RadioGroup,
+                { label: 'Plan', options: [{ value: 'a', label: 'A' }] },
+                this.show
+                  ? { description: () => h('span', 'Helper text.') }
+                  : {},
+              ),
+            ]
+          },
+        }),
+      )
+
+      cy.get('[role="radiogroup"]').should('not.have.attr', 'aria-describedby')
+
+      cy.get('[data-cy=toggle]').click()
+      cy.get('[role="radiogroup"]')
+        .invoke('attr', 'aria-describedby')
+        .then((id) => {
+          expect(id, 'slot added, reference set').to.be.a('string')
+          cy.get(`#${id}`).should('contain.text', 'Helper text.')
+        })
+
+      cy.get('[data-cy=toggle]').click()
+      // The dangling half: a reference kept past its element fails
+      // `aria-valid-attr-value`.
+      cy.get('[role="radiogroup"]').should('not.have.attr', 'aria-describedby')
+    })
+  })
+
   describe('orientation', () => {
     it('lays options out in a row when horizontal', () => {
       mountGroup({ orientation: 'horizontal' })
@@ -281,6 +331,58 @@ describe('Radio', () => {
         'data-orientation',
         'horizontal',
       )
+    })
+  })
+
+  // INP-Q5 / INP-Q6.
+  describe('template ref and attribute routing', () => {
+    it('exposes focus() which focuses the selected option', () => {
+      mountGroup({ modelValue: 'b' }).then((mounted: any) => {
+        const vm = mounted.component ?? mounted.wrapper?.vm ?? mounted
+        vm?.focus?.()
+      })
+
+      cy.get('[role="radio"]').eq(1).should('be.focused')
+    })
+
+    it('focuses the first option when nothing is selected', () => {
+      mountGroup().then((mounted: any) => {
+        const vm = mounted.component ?? mounted.wrapper?.vm ?? mounted
+        vm?.focus?.()
+      })
+
+      cy.get('[role="radio"]').eq(0).should('be.focused')
+    })
+
+    it('puts aria-label and data-* on the group, and only once', () => {
+      cy.mount(RadioGroup, {
+        attrs: { 'aria-label': 'Plan', 'data-test': 'plan' },
+        slots: {
+          default: () => [
+            h(Radio, { value: 'a', label: 'Option A' }),
+            h(Radio, { value: 'b', label: 'Option B' }),
+          ],
+        },
+      })
+
+      cy.get('[role="radiogroup"]')
+        .should('have.attr', 'aria-label', 'Plan')
+        .and('have.attr', 'data-test', 'plan')
+      cy.get('[data-test="plan"]').should('have.length', 1)
+    })
+
+    it('puts class and style on the layout wrapper', () => {
+      cy.mount(RadioGroup, {
+        attrs: { class: 'my-wrapper', style: 'margin-top: 12px' },
+        slots: {
+          default: () => [h(Radio, { value: 'a', label: 'Option A' })],
+        },
+      })
+
+      cy.get('.my-wrapper')
+        .should('have.length', 1)
+        .and('have.css', 'margin-top', '12px')
+      cy.get('[role="radiogroup"]').should('not.have.class', 'my-wrapper')
     })
   })
 })

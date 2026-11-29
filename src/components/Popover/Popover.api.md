@@ -3,14 +3,14 @@
   import PropsTable from '@/components/Docs/PropsTable.vue'
   import SlotsTable from '@/components/Docs/SlotsTable.vue'
   import EmitsTable from '@/components/Docs/EmitsTable.vue'
+  import ExposedTable from '@/components/Docs/ExposedTable.vue'
 
   const propsData = [
   {
     name: 'open',
     description: 'Controls visibility (v-model:open).',
     required: false,
-    type: 'boolean',
-    default: 'undefined'
+    type: 'boolean'
   },
   {
     name: 'side',
@@ -35,10 +35,9 @@
   },
   {
     name: 'portalTo',
-    description: 'Where to portal the content.',
+    description: 'Where to portal the content. Unset, an embedding host\'s target is used, else `body`.',
     required: false,
-    type: 'string | HTMLElement',
-    default: '"body"'
+    type: 'PortalTarget'
   },
   {
     name: 'collisionPadding',
@@ -53,6 +52,26 @@
     required: false,
     type: 'boolean',
     default: 'true'
+  },
+  {
+    name: 'autoFocus',
+    description: 'Whether the content takes focus when it opens. Set to `false` when typing\nin the trigger drives the panel, so the caret stays in the input.\nDefault: `true`.',
+    required: false,
+    type: 'boolean',
+    default: 'true'
+  },
+  {
+    name: 'trigger',
+    description: 'What opens the popover. `click` toggles it from the trigger element.\n`manual` does nothing on click; only `v-model:open` opens and closes it.\nIn `manual` mode the trigger gets no `aria-expanded` or `aria-controls`.\nDefault: `click`.',
+    required: false,
+    type: '"click" | "manual"',
+    default: '"click"'
+  },
+  {
+    name: 'reference',
+    description: 'Element to position the content against, instead of the trigger. Use it\nwhen the trigger is a labelled field, so the panel sits under the input row\nrather than under the description.',
+    required: false,
+    type: 'Element'
   },
   {
     name: 'matchTriggerWidth',
@@ -74,78 +93,6 @@
     required: false,
     type: 'boolean',
     default: 'false'
-  },
-  {
-    name: 'show',
-    description: '',
-    required: false,
-    type: 'boolean',
-    default: 'undefined',
-    deprecated: 'Use `open` / `v-model:open`.'
-  },
-  {
-    name: 'trigger',
-    description: '',
-    required: false,
-    type: '"click" | "hover"',
-    default: '"click"',
-    deprecated: 'Use `<HoverCard>` for hover behavior.'
-  },
-  {
-    name: 'hoverDelay',
-    description: '',
-    required: false,
-    type: 'number',
-    default: '0',
-    deprecated: 'Use `<HoverCard>` (`hoverDelay`, in seconds).'
-  },
-  {
-    name: 'leaveDelay',
-    description: '',
-    required: false,
-    type: 'number',
-    default: '0.5',
-    deprecated: 'Use `<HoverCard>` (`leaveDelay`, in seconds).'
-  },
-  {
-    name: 'placement',
-    description: '',
-    required: false,
-    type: 'PopoverPlacement',
-    default: 'undefined',
-    deprecated: 'Use `side` + `align`.'
-  },
-  {
-    name: 'popoverClass',
-    description: '',
-    required: false,
-    type: 'string | object | (string | object)[]',
-    default: 'undefined',
-    deprecated: 'Use the `data-slot` CSS hooks (no-op).'
-  },
-  {
-    name: 'transition',
-    description: '',
-    required: false,
-    type: '"default" | null',
-    default: 'undefined',
-    deprecated: 'Motion is now built in (no-op).'
-  },
-  {
-    name: 'hideOnBlur',
-    description: '',
-    required: false,
-    type: 'boolean',
-    default: 'undefined',
-    deprecated: 'Use `dismissible`.'
-  },
-  {
-    name: 'matchTargetWidth',
-    description: '',
-    required: false,
-    type: 'boolean',
-    default: 'undefined',
-    deprecated: 'Use `matchTriggerWidth`.'
   }
 ]
 
@@ -157,26 +104,8 @@
   },
   {
     name: 'default',
-    description: 'Popover content, rendered inside the shared panel shell.',
+    description: 'Popover content, rendered inside the shared panel shell unless `bare`.',
     type: 'PopoverSlotProps'
-  },
-  {
-    name: 'target',
-    description: '',
-    type: 'PopoverLegacySlotProps',
-    deprecated: 'Use `#trigger`. Rendered via reka PopoverAnchor (manual wiring).'
-  },
-  {
-    name: 'body',
-    description: '',
-    type: 'PopoverLegacySlotProps',
-    deprecated: 'Use `#default`. Full body override (no default chrome).'
-  },
-  {
-    name: 'body-main',
-    description: '',
-    type: 'PopoverLegacySlotProps',
-    deprecated: 'Use `#default`. Inner content inside the default container.'
   }
 ]
 
@@ -195,14 +124,28 @@
     name: 'close',
     description: 'Fired when the component closes.',
     type: '[]'
+  }
+]
+
+  const exposedData = [
+  {
+    name: 'open',
+    description: 'Opens the popover. Does nothing when it is already open.',
+    type: '() => void'
   },
   {
-    name: 'update:show',
-    description: 'Fired when the show changes.',
-    type: '[value: boolean]'
+    name: 'close',
+    description: 'Closes the popover. Does nothing when it is already closed.',
+    type: '() => void'
+  },
+  {
+    name: 'contentEl',
+    description: 'The content element. `null` while the popover is closed.',
+    type: 'HTMLElement | null'
   }
 ]
 </script>
+
 ## API Reference
 
 <PropsTable name="Popover" :data="propsData"/>
@@ -210,3 +153,5 @@
 <SlotsTable :data="slotsData"/>
 
 <EmitsTable :data="emitsData"/>
+
+<ExposedTable :data="exposedData"/>

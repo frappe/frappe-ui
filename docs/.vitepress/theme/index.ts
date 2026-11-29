@@ -2,12 +2,17 @@ import type { Theme } from 'vitepress'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { h } from 'vue'
 import { theme as DocsTheme } from 'frappe-ui/vitepress'
+// Apps get these tokens from the `frappe-ui/charts` barrel. The docs alias
+// `frappe-ui` at src and render some charts without importing the barrel, so
+// pull the stylesheet in by path here.
+import 'frappe-ui/charts/style.css'
 import Layout from './Layout.vue'
 
 // VitePress runs its own routing, but frappe-ui components like Breadcrumbs,
-// Sidebar and Rail render `<router-link>` and call `useRouter()`. Recipes are
-// standalone app screens, so give the app a real (in-memory) vue-router: links
-// resolve to `<a>` and no injection warnings fire. It never drives the URL.
+// Sidebar and SidebarRail render `<router-link>` and call `useRouter()`.
+// Recipes are standalone app screens, so give the app a real (in-memory)
+// vue-router: links resolve to `<a>` and no injection warnings fire. It never
+// drives the URL.
 const router = createRouter({
   history: createMemoryHistory(),
   routes: [{ path: '/:pathMatch(.*)*', component: { render: () => h('div') } }],

@@ -7,11 +7,7 @@ import {
   type SidebarSection,
 } from 'frappe-ui/vitepress'
 import { meta } from './meta'
-import {
-  getComponentItems,
-  getExperimentalItems,
-  getFrappeItems,
-} from './utils'
+import { getComponentItems, getExperimentalItems } from './utils'
 
 const configDir = path.dirname(fileURLToPath(import.meta.url))
 // rootDir is the docs dir (defineDocsConfig sets srcDir: 'content' under it).
@@ -24,8 +20,9 @@ const repoRoot = path.resolve(rootDir, '..')
 const sourceRoots = [
   path.resolve(repoRoot, 'src/components'),
   path.resolve(repoRoot, 'src/molecules'),
-  path.resolve(repoRoot, 'frappe'),
   path.resolve(repoRoot, 'experimental'),
+  // `src` itself, for families that sit directly under it (src/charts).
+  path.resolve(repoRoot, 'src'),
 ]
 
 // frappe-ui's information architecture. The shared Sidebar is data-driven —
@@ -37,17 +34,7 @@ function buildSidebar(): SidebarSection[] {
       text: name,
       link: `/docs/components/${name.toLowerCase()}`,
     })),
-    { text: 'Legacy components', link: '/docs/components/legacy' },
   ]
-
-  const frappeItems = getFrappeItems().map((name) => ({
-    text: name,
-    link: `/docs/frappe/${name.toLowerCase()}`,
-  }))
-
-  const frappeSection: SidebarSection[] = frappeItems.length
-    ? [{ text: 'Frappe Controls', items: frappeItems }]
-    : []
 
   const experimentalItems = [
     { text: 'Overview', link: '/docs/experimental' },
@@ -62,32 +49,78 @@ function buildSidebar(): SidebarSection[] {
       text: 'Getting Started',
       items: [
         { text: 'Introduction', link: '/docs/introduction' },
-        { text: 'Getting Started', link: '/docs/getting-started' },
+        { text: 'Installation', link: '/docs/getting-started' },
+        {
+          text: 'Frappe app',
+          link: '/docs/getting-started/frappe',
+        },
+        {
+          text: 'Standalone app',
+          link: '/docs/getting-started/standalone',
+        },
+        { text: 'Tailwind Setup', link: '/docs/getting-started/tailwind' },
         { text: 'Migration from v0', link: '/docs/migration' },
+        { text: 'Changelog', link: '/docs/changelog/v1' },
       ],
     },
     {
       text: 'Foundations',
       items: [
-        { text: 'Base Colors', link: '/docs/foundations/colors/base' },
-        { text: 'Semantic Colors', link: '/docs/foundations/colors/semantic' },
+        { text: 'Colors', link: '/docs/foundations/colors' },
         { text: 'Typography', link: '/docs/foundations/typography' },
         { text: 'Radius', link: '/docs/foundations/radius' },
-        { text: 'Elevation', link: '/docs/foundations/elevation' },
-        { text: 'Focus Ring', link: '/docs/foundations/focus-ring' },
+        { text: 'Shadows', link: '/docs/foundations/shadows' },
+        { text: 'Focus ring', link: '/docs/foundations/focus-ring' },
       ],
     },
     { text: 'Components', items: componentItems },
-    ...frappeSection,
+    {
+      text: 'Charts',
+      items: [
+        { text: 'Overview', link: '/docs/charts/overview' },
+        { text: 'Colors', link: '/docs/charts/colors' },
+        { text: 'BarChart', link: '/docs/charts/barchart' },
+        { text: 'LineChart', link: '/docs/charts/linechart' },
+        { text: 'AreaChart', link: '/docs/charts/areachart' },
+        { text: 'DonutChart', link: '/docs/charts/donutchart' },
+        { text: 'PercentageBarChart', link: '/docs/charts/percentagebarchart' },
+        { text: 'FunnelChart', link: '/docs/charts/funnelchart' },
+        { text: 'HeatmapChart', link: '/docs/charts/heatmapchart' },
+        {
+          text: 'CalendarHeatmapChart',
+          link: '/docs/charts/calendarheatmapchart',
+        },
+        { text: 'ScatterChart', link: '/docs/charts/scatterchart' },
+        { text: 'SankeyChart', link: '/docs/charts/sankeychart' },
+        { text: 'NumberCard', link: '/docs/charts/numbercard' },
+        { text: 'ChartCard', link: '/docs/charts/chartcard' },
+        { text: 'ChartContainer', link: '/docs/charts/chartcontainer' },
+        { text: 'ChartLegend', link: '/docs/charts/chartlegend' },
+        { text: 'ChartTooltip', link: '/docs/charts/charttooltip' },
+        { text: 'States', link: '/docs/charts/states' },
+        { text: 'Dashboard', link: '/docs/charts/dashboard' },
+      ],
+    },
     {
       text: 'Molecules',
       items: [
         { text: 'Editor', link: '/docs/molecules/editor' },
+        { text: 'CodeEditor', link: '/docs/molecules/code-editor' },
         { text: 'List', link: '/docs/molecules/list' },
       ],
     },
     {
       text: 'Data Fetching',
+      items: [
+        { text: 'useCall', link: '/docs/data-fetching/use-call' },
+        { text: 'useDoc', link: '/docs/data-fetching/use-doc' },
+        { text: 'useList', link: '/docs/data-fetching/use-list' },
+        { text: 'useDoctype', link: '/docs/data-fetching/use-doctype' },
+        { text: 'useNewDoc', link: '/docs/data-fetching/use-new-doc' },
+      ],
+    },
+    {
+      text: 'Resources',
       items: [
         { text: 'Resource', link: '/docs/data-fetching/resource' },
         { text: 'List Resource', link: '/docs/data-fetching/list-resource' },
@@ -97,15 +130,18 @@ function buildSidebar(): SidebarSection[] {
         },
       ],
     },
-    { text: 'Experimental', items: experimentalItems },
     {
       text: 'Other',
       items: [
         { text: 'Icons', link: '/docs/other/icons' },
         { text: 'Utilities', link: '/docs/other/utilities' },
+        { text: 'Composables', link: '/docs/other/composables' },
         { text: 'Directives', link: '/docs/other/directives' },
+        { text: 'Vite Plugin', link: '/docs/other/vite' },
+        { text: 'VitePress theme', link: '/docs/other/vitepress-theme' },
       ],
     },
+    { text: 'Experimental', items: experimentalItems },
   ]
 }
 
@@ -135,15 +171,16 @@ const colocatedRoots = [
     sourceDir: path.resolve(repoRoot, 'src/molecules'),
     proxyDir: path.resolve(rootDir, 'content/docs/molecules'),
   },
-  {
-    sourceDir: path.resolve(repoRoot, 'frappe'),
-    proxyDir: path.resolve(rootDir, 'content/docs/frappe'),
-  },
   // Experimental exports with a colocated page get one under /docs/experimental,
   // next to the hand-written overview page.
   {
     sourceDir: path.resolve(repoRoot, 'experimental'),
     proxyDir: path.resolve(rootDir, 'content/docs/experimental'),
+  },
+  // Charts keep one page per component under `src/charts/docs`.
+  {
+    sourceDir: path.resolve(repoRoot, 'src/charts'),
+    proxyDir: path.resolve(rootDir, 'content/docs/charts'),
   },
 ]
 
@@ -182,14 +219,19 @@ const config = defineDocsConfig({
       },
     ],
     // Bootstrap data-theme before paint (VitePress only toggles the dark class).
+    // `system` is a stored preference, not a paintable value: stamping it raw
+    // matches no `[data-theme]` rule, so the page paints light while anything
+    // reading the OS setting sees dark. Resolve it here and store nothing: a
+    // first visit that wrote back the resolved value would pin the reader to
+    // that scheme, and this runs on every load anyway.
     [
       'script',
       {},
       `;(() => {
       const preferredTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-      const theme = localStorage.getItem('theme') || preferredTheme
+      const stored = localStorage.getItem('theme')
+      const theme = stored === 'light' || stored === 'dark' ? stored : preferredTheme
       document.documentElement.setAttribute('data-theme', theme)
-      localStorage.theme = theme
     })()`,
     ],
     // Open Graph / Twitter image + canonical URL.
@@ -208,17 +250,16 @@ const config = defineDocsConfig({
   // more-specific `frappe-ui/vitepress` alias is injected by defineDocsConfig
   // ahead of this `...alias` spread, so it still wins over `frappe-ui`.
   alias: {
-    'frappe-ui/frappe': path.resolve(repoRoot, 'frappe'),
     '@components': path.resolve(repoRoot, 'src/components'),
     '@molecules': path.resolve(repoRoot, 'src/molecules'),
     '@utils': path.resolve(repoRoot, 'src/utils'),
     '@composables': path.resolve(repoRoot, 'src/composables'),
     'frappe-ui/editor': path.resolve(repoRoot, 'src/molecules/editor'),
-    'frappe-ui/list': path.resolve(repoRoot, 'src/molecules/list'),
     'frappe-ui/code-editor': path.resolve(
       repoRoot,
-      'src/components/CodeEditor',
+      'src/molecules/code-editor',
     ),
+    'frappe-ui/list': path.resolve(repoRoot, 'src/molecules/list'),
     'frappe-ui': path.resolve(repoRoot, 'src'),
     'dayjs/esm': 'dayjs',
   },

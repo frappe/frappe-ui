@@ -1,58 +1,43 @@
 <template>
   <PopoverRoot v-model:open="isOpen">
     <!--
-      New API: #trigger is rendered through reka's PopoverTrigger as-child, so
-      click / keyboard / aria are auto-wired. The legacy #target slot keeps
-      using PopoverAnchor with manual wiring (and hover timers) so existing
-      callers do not double-toggle.
+      The content is positioned against the anchor: `reference` if given, else
+      the trigger element. In `click` mode reka's PopoverTrigger adds click,
+      keyboard and aria wiring to the trigger. In `manual` mode a bare Primitive
+      adds nothing.
     -->
-    <PopoverTrigger
-      v-if="useNewTrigger"
-      ref="triggerRef"
-      as-child
-      data-slot="trigger"
-    >
-      <slot name="trigger" v-bind="newSlotProps" />
-    </PopoverTrigger>
-    <PopoverAnchor v-else as-child>
-      <div
-        ref="anchorRef"
-        v-bind="$attrs"
-        class="flex"
-        @mouseover="onMouseover"
-        @mouseleave="onMouseleave"
+    <PopoverAnchor :reference="reference" as-child>
+      <component
+        :is="trigger === 'manual' ? Primitive : PopoverTrigger"
+        ref="triggerRef"
+        as-child
+        data-slot="trigger"
       >
-        <slot name="target" v-bind="legacySlotProps" />
-      </div>
+        <slot name="trigger" v-bind="slotProps" />
+      </component>
     </PopoverAnchor>
 
-    <PopoverPortal :to="portalTo">
+    <PopoverPortal :to="portalTarget">
       <PopoverContent
+        ref="contentRef"
         data-slot="content"
         class="z-[100]"
-        :side="resolvedSide"
-        :align="resolvedAlign"
+        :side="side"
+        :align="align"
         :side-offset="offset"
         :collision-padding="collisionPadding"
         :style="{
-          minWidth: resolvedMatchTriggerWidth
+          minWidth: matchTriggerWidth
             ? 'var(--reka-popover-trigger-width)'
             : undefined,
         }"
-        @mouseover="onContentMouseover"
-        @mouseleave="onMouseleave"
         @interact-outside="onInteractOutside"
+        @escape-key-down="onEscapeKeyDown"
+        @open-auto-focus="onOpenAutoFocus"
       >
-        <!--
-          Bare content renders without the shell: the `bare` prop on #default,
-          or the legacy #body slot (a full body override that never had default
-          chrome). Everything else renders inside the shared PopoverPanel shell.
-        -->
-        <slot v-if="hasBareBody" name="body" v-bind="legacySlotProps" />
-        <slot v-else-if="hasNewContent && bare" v-bind="newSlotProps" />
+        <slot v-if="bare" v-bind="slotProps" />
         <PopoverPanel v-else>
-          <slot v-if="hasNewContent" v-bind="newSlotProps" />
-          <slot v-else name="body-main" v-bind="legacySlotProps" />
+          <slot v-bind="slotProps" />
         </PopoverPanel>
         <PopoverArrow
           v-if="arrow"
@@ -65,7 +50,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref, useSlots, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   PopoverAnchor,
   PopoverArrow,
@@ -73,15 +58,11 @@ import {
   PopoverPortal,
   PopoverRoot,
   PopoverTrigger,
+  Primitive,
 } from 'reka-ui'
 import PopoverPanel from '../shared/popover/PopoverPanel.vue'
-import { warnDeprecated } from '../../utils/warnDeprecated'
-import type {
-  PopoverEmits,
-  PopoverLegacySlotProps,
-  PopoverProps,
-  PopoverSlotProps,
-} from './types'
+import { usePortalTarget } from '../../composables/usePortalTarget'
+import type { PopoverEmits, PopoverProps, PopoverSlotProps } from './types'
 
 defineOptions({
   inheritAttrs: false,
@@ -92,157 +73,55 @@ const props = withDefaults(defineProps<PopoverProps>(), {
   side: 'bottom',
   align: 'start',
   offset: 4,
-  portalTo: 'body',
   collisionPadding: 10,
   dismissible: true,
+  autoFocus: true,
+  trigger: 'click',
   matchTriggerWidth: false,
   bare: false,
   arrow: false,
-  // Deprecated defaults preserved for the legacy paths.
-  show: undefined,
-  trigger: 'click',
-  hoverDelay: 0,
-  leaveDelay: 0.5,
-  placement: undefined,
-  popoverClass: undefined,
-  transition: undefined,
-  hideOnBlur: undefined,
-  matchTargetWidth: undefined,
 })
+
+const portalTarget = usePortalTarget(() => props.portalTo)
 
 const emit = defineEmits<PopoverEmits>()
 
-const slots = useSlots()
-
-// -----------------------------------------------------------------------------
-// Slot selection — new contract on #trigger/#default, legacy on #target/#body.
-// -----------------------------------------------------------------------------
-const useNewTrigger = computed(() => Boolean(slots.trigger))
-const hasNewContent = computed(
-  () => Boolean(slots.default) && !slots.body && !slots['body-main'],
-)
-// Legacy #body was a full body override with no default chrome. It must render
-// OUTSIDE PopoverPanel so consumers that bring their own surface (e.g. gameplan
-// EmojiPicker) don't get a panel-in-a-panel. #body-main still renders inside.
-const hasBareBody = computed(() => !hasNewContent.value && Boolean(slots.body))
-
-// -----------------------------------------------------------------------------
-// Back-compat: precedence is "new prop wins", with a one-time dev warning when
-// BOTH the old and the new prop are bound and a silent mapping when only the old
-// one is bound.
-// -----------------------------------------------------------------------------
-function bound(value: unknown): boolean {
-  return value !== undefined
-}
-
-// show / v-model:show -> open / v-model:open
-const showControlled = computed(() => bound(props.open) || bound(props.show))
-function readDeprecatedOpen(): boolean | undefined {
-  if (bound(props.open) && bound(props.show)) {
-    warnDeprecated('Popover prop "show"', '"open" / v-model:open')
-  }
-  if (bound(props.open)) return props.open
-  return props.show
-}
-
-// placement -> side + align
-const resolvedSide = computed(() => {
-  if (bound(props.placement)) {
-    if (props.side !== 'bottom') {
-      warnDeprecated('Popover prop "placement"', '"side" + "align"')
-      return props.side
-    }
-    return props.placement!.split('-')[0] as PopoverProps['side']
-  }
-  return props.side
-})
-const resolvedAlign = computed(() => {
-  if (bound(props.placement)) {
-    if (props.align !== 'start') {
-      warnDeprecated('Popover prop "placement"', '"side" + "align"')
-      return props.align
-    }
-    const [, align] = props.placement!.split('-')
-    return (align ?? 'center') as PopoverProps['align']
-  }
-  return props.align
-})
-
-// hideOnBlur -> dismissible
-const resolvedDismissible = computed(() => {
-  if (bound(props.hideOnBlur)) {
-    if (props.dismissible !== true) {
-      warnDeprecated('Popover prop "hideOnBlur"', '"dismissible"')
-      return props.dismissible
-    }
-    return props.hideOnBlur as boolean
-  }
-  return props.dismissible
-})
-
-// matchTargetWidth -> matchTriggerWidth
-const resolvedMatchTriggerWidth = computed(() => {
-  if (bound(props.matchTargetWidth)) {
-    if (props.matchTriggerWidth !== false) {
-      warnDeprecated('Popover prop "matchTargetWidth"', '"matchTriggerWidth"')
-      return props.matchTriggerWidth
-    }
-    return props.matchTargetWidth as boolean
-  }
-  return props.matchTriggerWidth
-})
-
-// One-time warnings for no-op / split-out deprecated surfaces.
-watch(
-  () => props.trigger,
-  (value) => {
-    if (value === 'hover') {
-      warnDeprecated(
-        'Popover prop trigger="hover"',
-        'the <HoverCard> component',
-      )
-    }
-  },
-  { immediate: true },
-)
-if (bound(props.popoverClass) && props.popoverClass !== '') {
-  warnDeprecated('Popover prop "popoverClass"', 'the data-slot CSS hooks')
-}
-if (props.transition === 'default') {
-  warnDeprecated('Popover prop transition="default"', 'the built-in motion')
-}
-if (slots.target) {
-  warnDeprecated('Popover slot "#target"', 'the "#trigger" slot')
-}
-if (slots.body || slots['body-main']) {
-  warnDeprecated(
-    'Popover slots "#body"/"#body-main"',
-    'the "#default" slot (use the `bare` prop in place of "#body")',
-  )
-}
-
-// -----------------------------------------------------------------------------
-// Open state (controlled via open/show, otherwise uncontrolled).
-// -----------------------------------------------------------------------------
-const _isOpen = ref(false)
-const anchorRef = ref<HTMLElement | null>(null)
+// Controlled when the parent binds `open`, uncontrolled otherwise.
+const controlled = computed(() => props.open !== undefined)
+const uncontrolledOpen = ref(false)
 // reka's PopoverTrigger, exposes the trigger DOM node via `$el`.
 const triggerRef = ref<{ $el: Element } | null>(null)
+const contentRef = ref<{ $el: Element } | null>(null)
 
 const isOpen = computed<boolean>({
-  get: () =>
-    showControlled.value ? Boolean(readDeprecatedOpen()) : _isOpen.value,
+  get: () => (controlled.value ? Boolean(props.open) : uncontrolledOpen.value),
   set: (value: boolean) => {
-    if (!showControlled.value) {
-      _isOpen.value = value
+    if (!controlled.value) {
+      uncontrolledOpen.value = value
     }
     emit('update:open', value)
-    // Deprecated mirror — keep firing for callers still listening on it.
-    emit('update:show', value)
-    if (value) emit('open')
-    else emit('close')
   },
 })
+
+// `open` and `close` report the state the popover actually reached, not the one
+// reka asked for. A controlled parent may decline the request — binding `:open`
+// and honouring `update:open` only on the way down is how a consumer delays or
+// suppresses opening — and a popover that never opened must not announce that it
+// did, or whatever `@open` set up is never taken down by the `@close` that never
+// comes. `update:open` above stays on the request: that IS the request.
+//
+// The default `pre` flush runs before the content renders and keeps the pair in
+// its old order, after `update:open`.
+watch(isOpen, (value) => (value ? emit('open') : emit('close')))
+
+// PopoverContent keeps its template ref while its DOM mounts and unmounts, so
+// the element is read on demand, not cached. `$el` is reka's positioning
+// wrapper; the content root is the `data-slot` element inside it.
+function getContentEl(): HTMLElement | null {
+  const wrapper = contentRef.value?.$el
+  if (!(wrapper instanceof HTMLElement)) return null
+  return wrapper.querySelector<HTMLElement>('[data-slot="content"]')
+}
 
 function open() {
   if (isOpen.value) return
@@ -254,121 +133,62 @@ function close() {
   isOpen.value = false
 }
 
-function togglePopover(flag?: boolean | Event) {
-  if (flag instanceof Event) flag = undefined
-  if (flag == null) flag = !isOpen.value
-  if (Boolean(flag)) open()
+function setOpen(value: boolean) {
+  if (value) open()
   else close()
 }
 
-function updatePosition() {
-  // No-op — reka handles positioning. Kept for legacy #target callers.
-}
-
-defineExpose({ open, close })
-
-// -----------------------------------------------------------------------------
-// Slot props.
-// -----------------------------------------------------------------------------
-const newSlotProps = computed<PopoverSlotProps>(() => ({
+defineExpose({
+  /** Opens the popover. Does nothing when it is already open. */
   open,
+  /** Closes the popover. Does nothing when it is already closed. */
   close,
-  toggle: togglePopover,
-  isOpen: isOpen.value,
-}))
-const legacySlotProps = computed<PopoverLegacySlotProps>(() => ({
-  togglePopover,
-  updatePosition,
-  open,
+  /** The content element. `null` while the popover is closed. */
+  get contentEl() {
+    return getContentEl()
+  },
+})
+
+// `open` is the state, not a method. It matches the other trigger slots.
+const slotProps = computed<PopoverSlotProps>(() => ({
+  open: isOpen.value,
+  setOpen,
   close,
-  toggle: togglePopover,
-  isOpen: isOpen.value,
 }))
 
-// -----------------------------------------------------------------------------
-// Legacy hover behavior (trigger="hover") — preserved verbatim for v1.x.
-// Moves to <HoverCard> in a future release; warning fires above.
-// -----------------------------------------------------------------------------
-const pointerOverTargetOrPopup = ref(false)
-const hoverTimer = ref<number | null>(null)
-const leaveTimer = ref<number | null>(null)
-
-function onMouseover() {
-  pointerOverTargetOrPopup.value = true
-  if (leaveTimer.value) {
-    clearTimeout(leaveTimer.value)
-    leaveTimer.value = null
-  }
-  if (props.trigger !== 'hover') return
-  if (props.hoverDelay) {
-    hoverTimer.value = setTimeout(
-      () => {
-        if (pointerOverTargetOrPopup.value) open()
-      },
-      Number(props.hoverDelay) * 1000,
-    ) as unknown as number
-  } else {
-    open()
-  }
+// reka focuses the content on open. A panel driven by typing must leave the
+// caret in the input, so `autoFocus: false` cancels that.
+function onOpenAutoFocus(event: Event) {
+  if (!props.autoFocus) event.preventDefault()
 }
 
-function onContentMouseover() {
-  pointerOverTargetOrPopup.value = true
-}
-
-function onMouseleave() {
-  pointerOverTargetOrPopup.value = false
-  if (hoverTimer.value) {
-    clearTimeout(hoverTimer.value)
-    hoverTimer.value = null
-  }
-  if (props.trigger !== 'hover') return
-  if (leaveTimer.value) clearTimeout(leaveTimer.value)
-  if (props.leaveDelay) {
-    leaveTimer.value = setTimeout(
-      () => {
-        if (!pointerOverTargetOrPopup.value) close()
-      },
-      Number(props.leaveDelay) * 1000,
-    ) as unknown as number
-  } else if (!pointerOverTargetOrPopup.value) {
-    close()
-  }
+// `dismissible` covers both user-initiated dismiss channels, per CONTEXT.md —
+// outside click and Escape. Wiring only the first left `:dismissible="false"`
+// closing on Escape anyway.
+function onEscapeKeyDown(event: Event) {
+  if (!props.dismissible) event.preventDefault()
 }
 
 function onInteractOutside(event: Event) {
-  if (!resolvedDismissible.value) {
+  if (!props.dismissible) {
     event.preventDefault()
     return
   }
-  // Prevent close-then-reopen flicker when clicking the trigger itself.
-  // The trigger's own click already toggles the popover (legacy #target via
-  // `togglePopover`, new #trigger via reka's `onOpenToggle`). Letting the
-  // dismissable layer also close it would race that toggle, so we suppress the
-  // outside-close and let the toggle decide the final state.
+  // Prevent close-then-reopen flicker when clicking the trigger itself. The
+  // trigger's own click already toggles the popover via reka's `onOpenToggle`,
+  // so letting the dismissable layer close it too would race that toggle. We
+  // suppress the outside-close and let the toggle decide the final state.
   const target = event.target as Element
-  const triggerEl = triggerRef.value?.$el ?? anchorRef.value
+  const triggerEl = triggerRef.value?.$el
   if (triggerEl && (triggerEl.contains(target) || triggerEl === target)) {
     event.preventDefault()
   }
 }
 
-onUnmounted(() => {
-  if (hoverTimer.value) clearTimeout(hoverTimer.value)
-  if (leaveTimer.value) clearTimeout(leaveTimer.value)
-})
-
 defineSlots<{
   /** Trigger element. Rendered via reka PopoverTrigger as-child. */
   trigger?: (props: PopoverSlotProps) => any
-  /** Popover content, rendered inside the shared panel shell. */
+  /** Popover content, rendered inside the shared panel shell unless `bare`. */
   default?: (props: PopoverSlotProps) => any
-
-  /** @deprecated Use `#trigger`. Rendered via reka PopoverAnchor (manual wiring). */
-  target?: (props: PopoverLegacySlotProps) => any
-  /** @deprecated Use `#default`. Full body override (no default chrome). */
-  body?: (props: PopoverLegacySlotProps) => any
-  /** @deprecated Use `#default`. Inner content inside the default container. */
-  'body-main'?: (props: PopoverLegacySlotProps) => any
 }>()
 </script>

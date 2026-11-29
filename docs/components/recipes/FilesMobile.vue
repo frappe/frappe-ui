@@ -540,8 +540,8 @@ function goHome() {
 <template>
   <MobileShell>
     <PageHeaderMobile :title="screenTitle">
-      <template #left>
-        <!-- One level deep, the left slot is a back button; at the root it opens
+      <template #prefix>
+        <!-- One level deep, the prefix slot is a back button; at the root it opens
              the nav sheet (the desktop sidebar). -->
         <Button
           v-if="currentFolder"
@@ -558,7 +558,7 @@ function goHome() {
           @click="showNav = true"
         />
       </template>
-      <template #right>
+      <template #suffix>
         <Dropdown :options="newActions" align="end">
           <Button variant="ghost" icon="lucide-plus" label="New" />
         </Dropdown>
@@ -589,11 +589,16 @@ function goHome() {
       <!-- One flat, date-sorted list — no time-bucket group headers on mobile.
            Folders and files interleave, newest first. -->
       <List class="list-row-px-4">
+        <!-- A row is one interactive element, so a tappable row can't nest
+             the actions button (invalid HTML). The row stays static: the
+             content cell stretches an "open" button over it (rows are
+             `position: relative`) and the actions button layers above with
+             `relative`. `active:` restores the tap feedback a static row
+             doesn't get for free. -->
         <ListRow
           v-for="item in visibleItems"
           :key="item.id"
-          class="h-17"
-          @click="onRowClick(item)"
+          class="h-17 active:bg-surface-gray-2"
         >
           <ListCell>
             <!-- Leading type glyph — the row's `icon` is a lucide class
@@ -608,10 +613,16 @@ function goHome() {
             </div>
           </ListCell>
           <ListCell>
+            <!-- No radius here: this row is square (`h-17`, no `rounded-*`),
+                 so the focus outline should be square too. -->
+            <button
+              type="button"
+              class="absolute inset-0"
+              :aria-label="`Open ${item.name}`"
+              @click="onRowClick(item)"
+            />
             <div class="min-w-0 flex-1">
-              <!-- Sized text in an inner span keeps its own line-height:
-                   `leading-snug` + `truncate` on one element would shear off
-                   descenders like the tail of "g". -->
+              <!-- Sized text in an inner span keeps its own line-height. -->
               <div class="truncate leading-snug text-ink-gray-8">
                 <span class="text-lg">{{ item.name }}</span>
               </div>
@@ -623,15 +634,17 @@ function goHome() {
             </div>
           </ListCell>
           <ListCell class="justify-end">
-            <!-- `@click.stop` so opening the action sheet doesn't also drill
-                 into the folder / trigger the row tap. -->
+            <!-- `relative` lifts the button above the stretched open target;
+                 being its sibling (not child), a tap here opens the sheet
+                 without drilling into the item — no stopPropagation needed. -->
             <Button
+              class="relative"
               variant="ghost"
               icon="lucide-ellipsis"
               :label="
                 item.type === 'folder' ? 'Folder actions' : 'File actions'
               "
-              @click.stop="openActions(item)"
+              @click="openActions(item)"
             />
           </ListCell>
         </ListRow>
@@ -666,7 +679,7 @@ function goHome() {
         <button
           v-for="item in nav"
           :key="item.label"
-          class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left transition"
+          class="flex w-full items-center gap-2 rounded-6 px-3 py-2.5 text-left transition"
           :class="
             item.label === activeNav
               ? 'bg-surface-gray-3'
@@ -698,7 +711,7 @@ function goHome() {
         <button
           v-for="action in activeItemActions"
           :key="action.label"
-          class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left transition hover:bg-surface-gray-2"
+          class="flex w-full items-center gap-2 rounded-6 px-3 py-2.5 text-left transition hover:bg-surface-gray-2"
           @click="runAction(action)"
         >
           <span
