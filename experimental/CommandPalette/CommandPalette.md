@@ -115,6 +115,14 @@ function select(value, event) {
 }
 ```
 
+Once the rows change, the keyboard lands on the same row when its value is still
+listed, else on the first row.
+
+On close, the focus returns to whatever opened the palette, unless a picked
+command moved it. Move it after the palette closes, in `nextTick` or a
+post-flush watcher, because the dialog still traps the focus while the `select`
+handler runs.
+
 ## Styling hooks
 
 Every part stamps `data-slot`. An item adds `data-state="active"` while the
