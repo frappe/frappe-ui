@@ -27,8 +27,12 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import { Toaster } from 'vue-sonner'
 import { documentDir } from '../../utils/document'
+import { showEarlyToasts } from './toast'
+
+onMounted(showEarlyToasts)
 </script>
 
 <style>
