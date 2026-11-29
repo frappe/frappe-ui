@@ -190,8 +190,9 @@ watch(
 // re-renders the list. Reka keeps its highlight on a row that has left the
 // document, and Enter finds no target. Put it back on the same value when that
 // row is still listed (reka compares values deeply), else on the first row.
+// Visibility too: a mounted item can stop matching and drop its row.
 watch(
-  items,
+  () => Array.from(items.value.values(), (item) => item.visible.value),
   () => {
     if (!open.value || empty.value || !listbox.value) return
     if (listbox.value.highlightedElement?.isConnected) return

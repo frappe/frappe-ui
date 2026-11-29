@@ -711,7 +711,8 @@ describe('CommandPalette', () => {
               CommandPalette,
               {
                 open: open.value,
-                filterable: false,
+                query: options.query,
+                filterable: options.filterable ?? false,
                 'onUpdate:open': (value: boolean) => (open.value = value),
                 onSelect: options.onSelect,
               },
@@ -778,6 +779,27 @@ describe('CommandPalette', () => {
       await flush()
       expect(labels()).toEqual(['Late result', 'Set status', 'Assign'])
       expect(items()[2].getAttribute('data-state')).toBe('active')
+    })
+
+    it('moves the highlight off a row that stops matching the query', async () => {
+      const { rows } = mountRows(
+        [
+          { id: 'status', title: 'Set status' },
+          { id: 'priority', title: 'Set priority' },
+        ],
+        { filterable: true, query: 'set' },
+      )
+      await flush()
+      expect(items()[0].getAttribute('data-state')).toBe('active')
+
+      // Same keys, so the items stay mounted and only the first one hides.
+      rows.value = [
+        { id: 'status', title: 'Assign' },
+        { id: 'priority', title: 'Set priority' },
+      ]
+      await flush()
+      expect(labels()).toEqual(['Set priority'])
+      expect(items()[0].getAttribute('data-state')).toBe('active')
     })
 
     it('puts the highlight back when the pointer leaves the palette', async () => {
