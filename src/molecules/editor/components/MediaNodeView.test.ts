@@ -103,9 +103,17 @@ describe('media node view caption field', () => {
     )
     await settle()
 
-    // Legacy alt does not open the caption field, so open it as a user would.
-    const toggle = ctx.root.querySelector(
-      'button[aria-pressed="false"][aria-label*="caption"]',
+    // Legacy alt does not open the caption field, so open it as a user would:
+    // through the media menu, which portals out of the editor root.
+    const trigger = ctx.root.querySelector(
+      'button[aria-label="Media options"]',
+    ) as HTMLButtonElement
+    trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    trigger.click()
+    await settle()
+
+    const toggle = document.body.querySelector(
+      'button[role="switch"]',
     ) as HTMLButtonElement
     toggle.click()
     await settle()
@@ -146,6 +154,36 @@ describe('media node view in read mode', () => {
 
     expect(captionInputs(ctx.root)).toHaveLength(0)
     expect(ctx.root.textContent).not.toContain('Screenshot 2020-05-09')
+    ctx.app.unmount()
+  })
+})
+
+describe('media node view native video fullscreen', () => {
+  it('hides editing chrome without restyling the inline container', async () => {
+    const ctx = mount(
+      '<p><video src="/files/clip.mp4" data-caption="Release demo"></video></p>',
+    )
+    await settle()
+
+    const video = ctx.root.querySelector('video') as HTMLVideoElement
+    const container = video.closest(
+      '[data-video-fullscreen-root]',
+    ) as HTMLElement
+    expect(captionInputs(ctx.root)).toHaveLength(1)
+
+    video.dispatchEvent(new Event('webkitbeginfullscreen'))
+    await settle()
+
+    expect(captionInputs(ctx.root)).toHaveLength(0)
+    expect(container.classList).not.toContain('bg-black')
+    expect(video.classList).toContain('rounded-4')
+    expect(video.classList).not.toContain('rounded-none')
+    expect(video.classList).not.toContain('size-full')
+
+    video.dispatchEvent(new Event('webkitendfullscreen'))
+    await settle()
+    expect(captionInputs(ctx.root)).toHaveLength(1)
+
     ctx.app.unmount()
   })
 })

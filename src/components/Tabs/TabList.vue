@@ -3,6 +3,7 @@ import { computed, inject, provide } from 'vue'
 import { TabsIndicator, TabsList } from 'reka-ui'
 import {
   browserTabCardClasses,
+  tabIndicatorClipClasses,
   tabIndicatorInsetClasses,
   tabIndicatorMotionClasses,
   tabIndicatorSurfaceClasses,
@@ -15,7 +16,7 @@ import type { TabListProps } from './types'
 const props = withDefaults(defineProps<TabListProps>(), {
   variant: 'underline',
   size: 'sm',
-  side: 'left',
+  edge: 'start',
 })
 
 const root = inject(tabsRootKey, null)
@@ -25,7 +26,7 @@ const orientation = computed(() => root?.orientation.value ?? 'horizontal')
 provide(tabListKey, {
   variant: computed(() => props.variant),
   size: computed(() => props.size),
-  side: computed(() => props.side),
+  edge: computed(() => props.edge),
 })
 
 const pillTrack = computed(
@@ -52,7 +53,7 @@ const listClasses = computed(() => {
       variant: props.variant,
       size: props.size,
       orientation: orientation.value,
-      side: props.side,
+      edge: props.edge,
     }),
   ]
 })
@@ -63,6 +64,11 @@ const indicatorClasses = computed(() =>
   orientation.value === 'vertical'
     ? 'end-0 top-0 w-px h-[--reka-tabs-indicator-size] translate-y-[--reka-tabs-indicator-position] translate-x-px rtl:-translate-x-px transition-[height,transform]'
     : 'left-0 bottom-0 h-px w-[--reka-tabs-indicator-size] translate-x-[--reka-tabs-indicator-position] translate-y-px transition-[width,transform]',
+)
+
+// Layer that clips the pill indicator's shadow to the track's rounded box.
+const indicatorClipClasses = computed(() =>
+  tabIndicatorClipClasses(props.variant, props.size),
 )
 
 // Sliding active-pill surface for subtle/ghost: rides behind the triggers,
@@ -86,7 +92,7 @@ const pillIndicatorClasses = computed(() => [
 // open edge in the rail moves continuously mid-flight.
 const browserIndicatorClasses = computed(() => {
   const vertical = orientation.value === 'vertical'
-  const base = vertical ? props.side : 'default'
+  const base = vertical ? props.edge : 'default'
   return [
     tabRadiusClasses('browser-tab', props.size, base),
     browserTabCardClasses(base),
@@ -118,13 +124,16 @@ defineSlots<{
       <div class="size-full bg-[var(--outline-gray-8)]" />
     </TabsIndicator>
 
-    <TabsIndicator
-      v-if="pillTrack"
-      aria-hidden="true"
-      data-slot="tab-indicator"
-      class="pointer-events-none absolute -z-10 motion-reduce:transition-none"
-      :class="[pillIndicatorClasses, tabIndicatorMotionClasses]"
-    />
+    <!-- Presentational clip layer, deliberately without a `data-slot`: it
+         carries no contract, it only stops the indicator's shadow at the
+         track edge. -->
+    <div v-if="pillTrack" aria-hidden="true" :class="indicatorClipClasses">
+      <TabsIndicator
+        data-slot="tab-indicator"
+        class="pointer-events-none absolute -z-10 motion-reduce:transition-none"
+        :class="[pillIndicatorClasses, tabIndicatorMotionClasses]"
+      />
+    </div>
 
     <TabsIndicator
       v-if="browserTrack"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, toRaw } from 'vue'
+import { ref, computed, watch, toRaw, onMounted, onBeforeUnmount } from 'vue'
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
 import Button from '#components/Button/Button.vue'
 import { ErrorMessage } from '#components/ErrorMessage'
@@ -10,10 +10,14 @@ import {
 } from '#molecules/editor/extensions/shared/media-upload-state'
 import { pickFiles } from '#molecules/editor/extensions/shared/file-picker'
 import { useNodeViewEditable } from '#molecules/editor/composables/useNodeViewEditable'
-import { useNodeViewResize } from '#molecules/editor/composables/useNodeViewResize'
+import {
+  useNodeViewResize,
+  type ResizeEdge,
+} from '#molecules/editor/composables/useNodeViewResize'
 import { safeGetPos } from '#molecules/editor/extensions/shared/node-view'
 import MediaToolbar from './MediaToolbar.vue'
-import MediaResizeHandles from './MediaResizeHandles.vue'
+import MediaResizeHandle from './MediaResizeHandle.vue'
+import MediaResizeGuide from './MediaResizeGuide.vue'
 import VideoControls from './VideoControls.vue'
 import UploadProgressIndicator from './UploadProgressIndicator.vue'
 import {
@@ -49,6 +53,33 @@ const containerRef = ref<HTMLDivElement | null>(null)
 const isEditable = useNodeViewEditable(editor)
 
 const isVideo = computed(() => props.node.type.name === 'video')
+
+/**
+ * Whether THIS media is fullscreen through either browser API.
+ *
+ * The browser stretches the fullscreen element to the viewport with UA
+ * `!important` rules, but everything inside it kept the committed pixel size:
+ * the video stayed small at the top, its playback bar pinned under it, with a
+ * black slab filling the rest of the screen. In fullscreen the media is
+ * centered in the black field and the controls run along the bottom of the
+ * screen. iPhone instead moves the video into its native player and leaves the
+ * in-page container alone. Editing chrome (toolbar, resize handles, caption)
+ * is not rendered in either mode, since none of it is actionable there.
+ */
+const isFullscreen = ref(false)
+const isStandardFullscreen = ref(false)
+
+function syncFullscreen(): void {
+  isStandardFullscreen.value =
+    containerRef.value !== null &&
+    document.fullscreenElement === containerRef.value
+  isFullscreen.value = isStandardFullscreen.value
+}
+
+onMounted(() => document.addEventListener('fullscreenchange', syncFullscreen))
+onBeforeUnmount(() =>
+  document.removeEventListener('fullscreenchange', syncFullscreen),
+)
 const isUploaded = computed(() => Boolean(props.node.attrs.src))
 const localEntry = computed(() => getLocalFile(props.node.attrs.uploadId))
 const fileContent = computed(() => localEntry.value?.b64)
@@ -91,11 +122,22 @@ const showCaption = computed(() => {
   if (props.node.attrs.caption) return true
   return isEditable.value && isFreshInsert.value
 })
+// The caption belongs to the document, not to the fullscreen viewer, and it
+// would otherwise sit under the video in the black field.
 const showCaptionText = computed(() =>
-  Boolean(!isEditable.value && props.node.attrs.caption && !hasError.value),
+  Boolean(
+    !isEditable.value &&
+    props.node.attrs.caption &&
+    !hasError.value &&
+    !isFullscreen.value,
+  ),
 )
 const showCaptionField = computed(
-  () => isEditable.value && !hasError.value && showCaption.value,
+  () =>
+    isEditable.value &&
+    !hasError.value &&
+    showCaption.value &&
+    !isFullscreen.value,
 )
 
 // Re-sync the input when the caption attr changes elsewhere (collab, undo, a
@@ -117,10 +159,11 @@ watch(nodeKey, () => {
   isFreshInsert.value = Boolean(props.node.attrs.uploadId)
 })
 
-const { isResizing, startResize } = useNodeViewResize(editor, {
+const { isResizing, guide, startResize } = useNodeViewResize(editor, {
   mediaEl: () => mediaRef.value,
   containerEl: () => containerRef.value,
   getAspectRatio: () => mediaIntrinsicAspect(),
+  getNaturalWidth: () => mediaNaturalWidth(),
   getPos: () => props.getPos(),
   onCommit: ({ width, height }) => props.updateAttributes({ width, height }),
 })
@@ -144,6 +187,12 @@ function mediaIntrinsicAspect(): number {
   return heightOverWidth(width, height)
 }
 
+function mediaNaturalWidth(): number {
+  const el = mediaRef.value
+  if (!el) return 0
+  return el instanceof HTMLVideoElement ? el.videoWidth : el.naturalWidth
+}
+
 function selectMedia() {
   selectMediaCmd(editor, () => props.getPos())
 }
@@ -163,7 +212,7 @@ function onMediaClick() {
   if (isEditable.value) selectMedia()
 }
 
-function startResizeFromHandle(event: PointerEvent, edge: 'left' | 'right') {
+function startResizeFromHandle(event: PointerEvent, edge: ResizeEdge) {
   selectMedia()
   startResize(event, edge)
 }
@@ -177,11 +226,13 @@ function resizeBy(delta: number) {
   props.updateAttributes({ width, height })
 }
 
+// Up/Down match what the corner handle now does with a vertical drag; the
+// media stays ratio-locked either way, so both axes drive the same width step.
 function onResizeKeydown(event: KeyboardEvent) {
-  if (event.key === 'ArrowLeft') {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
     event.preventDefault()
     resizeBy(-20)
-  } else if (event.key === 'ArrowRight') {
+  } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
     event.preventDefault()
     resizeBy(20)
   }
@@ -270,13 +321,21 @@ function setVideoOptions(options: {
     <div
       ref="containerRef"
       class="group relative isolate overflow-hidden not-prose rounded-4"
-      :class="containerClasses(node.attrs, selected)"
+      :class="
+        isStandardFullscreen
+          ? 'flex items-center justify-center bg-black'
+          : containerClasses(node.attrs, selected)
+      "
       :style="{ width: node.attrs.width ? `${node.attrs.width}px` : 'auto' }"
       data-video-fullscreen-root
     >
       <div
         v-if="isUploaded || fileContent || node.attrs.loading"
         class="relative"
+        :class="
+          isStandardFullscreen &&
+          'flex h-full w-full items-center justify-center'
+        "
       >
         <img
           v-if="!isVideo"
@@ -303,7 +362,15 @@ function setVideoOptions(options: {
           v-else-if="isVideo"
           ref="mediaRef"
           class="rounded-4"
-          :class="!isUploaded && 'opacity-40'"
+          :class="[
+            !isUploaded && 'opacity-40',
+            // Fill the screen (aspect preserved) rather than staying at the
+            // committed size the width/height attributes carry. `!outline-none`
+            // drops the selected-node outline from `style.css`, which would
+            // otherwise frame the video mid-screen.
+            isStandardFullscreen &&
+              'size-full rounded-none object-contain !outline-none',
+          ]"
           :src="node.attrs.src || fileContent"
           :width="node.attrs.width"
           :height="node.attrs.height"
@@ -316,12 +383,14 @@ function setVideoOptions(options: {
 
         <VideoControls
           v-if="isVideo && isUploaded"
+          v-model:fullscreen="isFullscreen"
           :video-el="mediaRef as HTMLVideoElement | null"
           :hidden="isResizing"
+          :standard-fullscreen="isStandardFullscreen"
         />
 
         <MediaToolbar
-          v-if="isUploaded"
+          v-if="isUploaded && !isFullscreen"
           :node="node"
           :media-type="isVideo ? 'video' : 'image'"
           :is-editable="isEditable"
@@ -333,12 +402,16 @@ function setVideoOptions(options: {
           @set-video-options="setVideoOptions"
         />
 
-        <MediaResizeHandles
-          v-if="selected && isEditable && isUploaded"
+        <!-- A video's playback bar owns the bottom of the frame, so it keeps
+             the edge pills; everything else gets the corner grip. -->
+        <MediaResizeHandle
+          v-if="selected && isEditable && isUploaded && !isFullscreen"
           label="Resize media"
+          :placement="isVideo ? 'edges' : 'corner'"
           @resize-start="startResizeFromHandle"
           @resize-keydown="onResizeKeydown"
         />
+        <MediaResizeGuide :guide="() => guide" />
 
         <!-- Upload error over the staged preview: same overlay pattern as the
              gallery grid cell, kept inside the media box. -->

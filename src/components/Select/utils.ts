@@ -1,6 +1,8 @@
 import type { SelectionSize, SelectionVariant } from '../shared/selection/utils'
+import { resolvePropValue } from '../../utils/resolvePropValue'
 
 export {
+  checkedItemClasses,
   inputFontSizeClasses,
   itemClasses,
   itemRootSizeClasses,
@@ -16,13 +18,18 @@ export const EMPTY_VALUE_PREFIX = '__frappe_ui_select_empty__'
  * `triggerSizeClasses` and is used to align the absolutely-positioned
  * `SelectValue` measurement overlay with the rest of the trigger content.
  */
+const triggerContentPaddingMap: Record<SelectionSize, string> = {
+  xs: 'px-1.5',
+  sm: 'px-2',
+  md: 'px-2.5',
+  lg: 'px-3',
+}
+
 export function triggerContentPaddingClasses(size: SelectionSize) {
-  return {
-    sm: 'px-2',
-    md: 'px-2.5',
-    lg: 'px-3',
-    xl: 'px-3',
-  }[size]
+  return resolvePropValue(triggerContentPaddingMap, size, 'sm', {
+    component: 'Select',
+    prop: 'size',
+  })
 }
 
 /**
@@ -63,4 +70,4 @@ export function triggerVariantClasses(
  * which is why Select doesn't reuse the shared base string.
  */
 export const triggerBaseClasses =
-  'relative inline-flex items-center gap-2 text-left transition-[background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-[state=open]:outline-none text-ink-gray-7 data-[placeholder]:text-ink-gray-4 data-[disabled]:text-ink-gray-4'
+  'relative inline-flex items-center gap-2 text-start transition-[background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-[state=open]:outline-none text-ink-gray-7 data-[placeholder]:text-ink-gray-4 data-[disabled]:text-ink-gray-4'

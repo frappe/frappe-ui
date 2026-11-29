@@ -1,15 +1,17 @@
 import type { EChartsCoreOption } from 'echarts/core'
 import {
   AXIS_LABEL_FONT_SIZE,
+  AXIS_LABEL_MARGIN,
   DATA_LABEL_FONT_SIZE,
   toNumber,
 } from './axisChartCommon'
 import { hexToOklch, interpolateRamp, oklchToHex } from './colorMath'
 import { formatValue } from './format'
 import { CHART_FONT_FAMILY } from './measureText'
-import { chartColors, insideLabelColor, type ChartTokens } from './tokens'
+import { insideLabelColor, rampStops, type ChartTokens } from './tokens'
 import { mergeDeep } from './utils'
 import type {
+  ChartCategoryFormatter,
   ChartPaletteName,
   ChartValueFormatter,
   HeatmapCell,
@@ -20,10 +22,18 @@ import type {
 // Plot, tooltip and the ramp scale in the chrome all read the same
 // `HeatmapMatrix`, so the scale in the corner can't disagree with the fills.
 
+/**
+ * Formatters travel beside the config rather than inside it, as they do for the
+ * axis charts (see `AxisChartFormatters`): the builder takes plain data.
+ */
 export type HeatmapOptionContext = {
   tokens: ChartTokens
   /** Prints the value inside a cell. Defaults to a shortened number. */
   format?: ChartValueFormatter
+  /** Prints the columns of the grid. Left out, echarts prints the category. */
+  xFormat?: ChartCategoryFormatter
+  /** Prints the rows of the grid. */
+  yFormat?: ChartCategoryFormatter
 }
 
 /**
@@ -36,9 +46,12 @@ export const HEATMAP_RAMP_SAMPLES = 32
 
 const HEATMAP_PALETTE: ChartPaletteName = 'sequential'
 
+/** What the color scale reads off a config. The calendar heatmap shares it. */
+type HeatmapScaleConfig = Pick<HeatmapChartConfig, 'palette' | 'min' | 'max'>
+
 /** Gap between two cells, in px. Split either side of the shared edge. */
-const CELL_BORDER_WIDTH = 2
-const CELL_RADIUS = 2
+export const CELL_BORDER_WIDTH = 2
+export const CELL_RADIUS = 2
 
 const BLANK_CATEGORY = '(Blank)'
 
@@ -83,23 +96,8 @@ export function buildHeatmapMatrix(
   { tokens }: HeatmapOptionContext,
 ): HeatmapMatrix {
   const rows = config.data ?? []
-  const xCategories: string[] = []
-  const yCategories: string[] = []
-  const xIndexes = new Map<string, number>()
-  const yIndexes = new Map<string, number>()
-
-  const index = (
-    label: string,
-    categories: string[],
-    indexes: Map<string, number>,
-  ) => {
-    const existing = indexes.get(label)
-    if (existing !== undefined) return existing
-    const next = categories.length
-    categories.push(label)
-    indexes.set(label, next)
-    return next
-  }
+  const x = categoryAxis()
+  const y = categoryAxis()
 
   // Keyed by coordinate, so two rows landing on the same cell leave one cell
   // rather than two stacked ones. The later row wins: a caller that pre-
@@ -108,12 +106,12 @@ export function buildHeatmapMatrix(
   const placed = new Map<string, Omit<HeatmapCell, 'color'>>()
 
   for (const row of rows) {
-    const x = categoryLabel(row[config.xColumn])
-    const y = categoryLabel(row[config.yColumn])
     // Categories are registered even when the value is missing: an hour with no
     // orders is still an hour, and dropping its column would close the gap.
-    const xIndex = index(x, xCategories, xIndexes)
-    const yIndex = index(y, yCategories, yIndexes)
+    const xIndex = x.register(row[config.xColumn])
+    const yIndex = y.register(row[config.yColumn])
+    const xLabel = x.labels[xIndex]
+    const yLabel = y.labels[yIndex]
 
     const value = toNumber(row[config.valueColumn])
     if (value === null) continue
@@ -121,10 +119,10 @@ export function buildHeatmapMatrix(
     const key = `${xIndex}:${yIndex}`
     if (import.meta.env.DEV && placed.has(key)) {
       console.warn(
-        `[frappe-ui] Two rows land on the heatmap cell x="${x}", y="${y}". The last one is drawn; pre-aggregate the data to choose yourself.`,
+        `[frappe-ui] Two rows land on the heatmap cell x="${xLabel}", y="${yLabel}". The last one is drawn; pre-aggregate the data to choose yourself.`,
       )
     }
-    placed.set(key, { x, y, xIndex, yIndex, value, row })
+    placed.set(key, { x: xLabel, y: yLabel, xIndex, yIndex, value, row })
   }
 
   const unsized = [...placed.values()]
@@ -139,16 +137,53 @@ export function buildHeatmapMatrix(
     color: rampColor(stops, span > 0 ? (cell.value - min) / span : 1),
   }))
 
-  return { xCategories, yCategories, cells, min, max, stops }
+  return {
+    xCategories: x.labels,
+    yCategories: y.labels,
+    xValues: x.values,
+    yValues: y.values,
+    cells,
+    min,
+    max,
+    stops,
+  }
 }
 
 /**
- * The ends of the color scale. Config wins; the rest comes from the data,
- * except on a diverging ramp, where an unset end is mirrored from the larger
- * side so -4 in a -4..+12 series reads as deep as +4 does the other way.
+ * One cut of the grid, collected as the rows are read.
+ *
+ * Values are keyed by label rather than held in a parallel array: the label is
+ * all an echarts axis-label formatter is handed. Its index counts from the
+ * visible extent, so a `dataZoom` would slide a positional lookup by one.
  */
-function resolveScale(
-  config: HeatmapChartConfig,
+function categoryAxis() {
+  const labels: string[] = []
+  const values = new Map<string, any>()
+  const indexes = new Map<string, number>()
+
+  return {
+    labels,
+    values,
+    register(value: any) {
+      const label = categoryLabel(value)
+      const existing = indexes.get(label)
+      if (existing !== undefined) return existing
+      indexes.set(label, labels.length)
+      values.set(label, value)
+      return labels.push(label) - 1
+    },
+  }
+}
+
+/**
+ * The ends of the color scale. Config wins; the rest comes from the data. An
+ * unset `min` is 0 unless a value is negative, as a count is read: a smallest
+ * value at the foot of the ramp would draw as pale as a cell with no value. On
+ * a diverging ramp an unset end is mirrored from the larger side so -4 in a
+ * -4..+12 series reads as deep as +4 does the other way.
+ */
+export function resolveScale(
+  config: HeatmapScaleConfig,
   cells: { value: number }[],
 ): { min: number; max: number } {
   const values = cells.map((cell) => cell.value)
@@ -163,7 +198,7 @@ function resolveScale(
     }
   }
 
-  return { min: config.min ?? dataMin, max: config.max ?? dataMax }
+  return { min: config.min ?? Math.min(dataMin, 0), max: config.max ?? dataMax }
 }
 
 /**
@@ -173,14 +208,16 @@ function resolveScale(
  * runs cool to warm, i.e. negative to positive.
  */
 export function heatmapRampStops(
-  config: HeatmapChartConfig,
+  config: HeatmapScaleConfig,
   tokens: ChartTokens,
 ): string[] {
-  return chartColors(config.palette, tokens, {
-    fallback: HEATMAP_PALETTE,
-    count: 'ramp',
-    deepEnd: 'last',
-  })
+  const stops = rampStops(config.palette, tokens, HEATMAP_PALETTE)
+  // The sequential ramp is authored deep to pale, and only it has a deep end to
+  // place: a caller's own list is drawn as written and diverging already runs
+  // cool to warm.
+  return (config.palette ?? HEATMAP_PALETTE) === 'sequential'
+    ? stops.slice().reverse()
+    : stops
 }
 
 /**
@@ -202,7 +239,7 @@ export function sampleRamp(
   }
 }
 
-function rampColor(stops: string[], t: number): string {
+export function rampColor(stops: string[], t: number): string {
   if (!stops.length) return ''
   try {
     return interpolateRamp(stops, t)
@@ -217,14 +254,45 @@ function categoryLabel(value: any) {
     : String(value)
 }
 
+/**
+ * How one category reads. The formatter is handed the value the row carried,
+ * because the label the category is keyed by has already lost a Date.
+ *
+ * A blank category prints as the blank marker whatever the formatter does with
+ * it: `(Blank)` says the rows named no category, and a formatter reading a date
+ * out of `undefined` would say something worse.
+ */
+export function heatmapCategoryLabel(
+  format: ChartCategoryFormatter | undefined,
+  values: Map<string, any>,
+  label: string,
+): string {
+  if (!format || label === BLANK_CATEGORY) return label
+  return format(values.get(label))
+}
+
+/**
+ * The `axisLabel` keys that print a category, or none when no formatter was
+ * given — echarts then prints the category itself.
+ */
+function categoryLabelFormatter(
+  format: ChartCategoryFormatter | undefined,
+  values: Map<string, any>,
+) {
+  if (!format) return {}
+  return {
+    formatter: (label: string) => heatmapCategoryLabel(format, values, label),
+  }
+}
+
 export function buildHeatmapOption(
   config: HeatmapChartConfig,
   context: HeatmapOptionContext,
 ): EChartsCoreOption {
-  const { tokens, format } = context
+  const { tokens, format, xFormat, yFormat } = context
   const isRTL = config.dir === 'rtl'
   const matrix = buildHeatmapMatrix(config, context)
-  const showValues = Boolean(config.showValues)
+  const showDataLabels = Boolean(config.showDataLabels)
 
   const option = {
     animation: true,
@@ -238,7 +306,10 @@ export function buildHeatmapOption(
       bottom: 0,
       left: 0,
       right: 4,
-      containLabel: true,
+      // See `buildAxisGrid`: echarts reserves the room the labels and the axis
+      // names need, on both dimensions, inside the rect above.
+      outerBoundsMode: 'same',
+      outerBoundsContain: 'all',
     },
     xAxis: {
       type: 'category',
@@ -254,9 +325,10 @@ export function buildHeatmapOption(
       axisTick: { show: false },
       axisLabel: {
         hideOverlap: true,
-        margin: 8,
+        margin: AXIS_LABEL_MARGIN,
         color: tokens.axisLabel,
         fontSize: AXIS_LABEL_FONT_SIZE,
+        ...categoryLabelFormatter(xFormat, matrix.xValues),
       },
     },
     yAxis: {
@@ -272,9 +344,10 @@ export function buildHeatmapOption(
       axisTick: { show: false },
       axisLabel: {
         hideOverlap: true,
-        margin: 8,
+        margin: AXIS_LABEL_MARGIN,
         color: tokens.axisLabel,
         fontSize: AXIS_LABEL_FONT_SIZE,
+        ...categoryLabelFormatter(yFormat, matrix.yValues),
       },
     },
     // Hidden: the ramp is explained by an HTML scale next to the plot. This one
@@ -297,7 +370,7 @@ export function buildHeatmapOption(
         itemStyle: {
           borderRadius: CELL_RADIUS,
           borderWidth: CELL_BORDER_WIDTH,
-          borderColor: tokens.cellGap,
+          borderColor: tokens.backdrop,
         },
         // Hover only lightens the fill (per cell, below). The border stays the
         // resting one and the shadow is turned off: a heatmap is read by
@@ -306,21 +379,21 @@ export function buildHeatmapOption(
         emphasis: {
           focus: 'none',
           itemStyle: {
-            borderColor: tokens.cellGap,
+            borderColor: tokens.backdrop,
             borderWidth: CELL_BORDER_WIDTH,
             shadowBlur: 0,
             shadowColor: 'transparent',
           },
         },
         label: {
-          show: showValues,
+          show: showDataLabels,
           fontSize: DATA_LABEL_FONT_SIZE,
           formatter: (params: any) => {
             const value = cellValue(params)
             return format ? format(value) : formatValue(value, 1, true)
           },
         },
-        // What makes `showValues` mean "when they fit": a label with no room
+        // What makes `showDataLabels` mean "when they fit": a label with no room
         // collides with its neighbour, and the loser is dropped rather than
         // printed over the cell next door.
         labelLayout: { hideOverlap: true },
@@ -333,7 +406,7 @@ export function buildHeatmapOption(
           emphasis: { itemStyle: { color: hoverCellColor(cell.color) } },
           // Ink per cell, because the fill under it is per cell: the pale end of
           // the ramp needs the dark ink the deep end would disappear into.
-          ...(showValues
+          ...(showDataLabels
             ? {
                 label: {
                   color: insideLabelColor(cell.color, tokens.insideLabel),
@@ -354,8 +427,8 @@ export function buildHeatmapOption(
  * all of them at the top of the ramp, the same place `buildHeatmapMatrix` puts
  * them.
  */
-function visualMapMin(matrix: HeatmapMatrix) {
-  return matrix.max > matrix.min ? matrix.min : matrix.max - 1
+export function visualMapMin(scale: { min: number; max: number }) {
+  return scale.max > scale.min ? scale.min : scale.max - 1
 }
 
 function cellValue(params: any): number {

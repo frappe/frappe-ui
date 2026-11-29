@@ -8,6 +8,9 @@
     :dir="dir"
   >
     <template v-if="$slots.actions" #actions><slot name="actions" /></template>
+    <template v-if="$slots['title-suffix']" #title-suffix>
+      <slot name="title-suffix" />
+    </template>
 
     <!-- The container owns the three states, so an app that wants a retry
          button beside the message or a skeleton of its own reaches them here
@@ -19,14 +22,30 @@
     <template v-if="$slots.empty" #empty><slot name="empty" /></template>
 
     <template #default>
-      <div
-        ref="plotEl"
-        class="h-full w-full rounded-2 focus-visible:focus-ring"
-        dir="ltr"
-        role="img"
-        :aria-label="chartAriaLabel(title, subtitle)"
-        v-bind="plotAttrs"
-      />
+      <!-- Beside the plot, not under it: a continuous ramp is a scale, and it
+           reads down the side the way an axis chart's value axis does. The
+           container's `dir` puts it on the far side either way, so nothing is
+           reversed here. The plot's own `dir="ltr"` governs only its contents. -->
+      <div class="flex h-full w-full">
+        <div
+          ref="plotEl"
+          class="min-w-0 flex-1 rounded-2 focus-visible:focus-ring"
+          dir="ltr"
+          role="img"
+          :aria-label="chartAriaLabel(title, subtitle)"
+          v-bind="plotAttrs"
+        />
+
+        <ChartScale
+          class="ms-2 shrink-0"
+          vertical
+          :min="matrix.min"
+          :max="matrix.max"
+          :stops="matrix.stops"
+          :format="format"
+          :label-row-height="xLabelRowHeight"
+        />
+      </div>
 
       <!-- The tooltip hangs off the pointer, which a reader walking the grid
            with the arrow keys has not got. The same reading in text. -->
@@ -38,29 +57,13 @@
         :y="tooltip.y"
         :label="tooltip.label"
         :items="tooltip.items"
+        :rows="tooltip.rows"
         :dir="dir"
       >
         <template v-if="$slots.tooltip" #default="slotProps">
           <slot name="tooltip" v-bind="slotProps" />
         </template>
       </ChartTooltip>
-    </template>
-
-    <!-- A continuous ramp has no entries to switch on and off, so the scale
-         itself stands in for the legend. -->
-    <template #legend>
-      <div class="flex items-center justify-end gap-2">
-        <span class="text-p-xs tabular-nums text-ink-gray-5">
-          {{ scale.min }}
-        </span>
-        <span
-          class="h-2 w-20 rounded-1"
-          :style="{ backgroundImage: scale.gradient }"
-        />
-        <span class="text-p-xs tabular-nums text-ink-gray-5">
-          {{ scale.max }}
-        </span>
-      </div>
     </template>
   </ChartContainer>
 </template>
@@ -72,18 +75,23 @@ import { GridComponent, VisualMapContinuousComponent } from 'echarts/components'
 import { LabelLayout } from 'echarts/features'
 import { registerChartModules, useChart } from './core/useChart'
 import { usePlotKeyboard } from './core/usePlotKeyboard'
+import { clearHover } from './core/clearHover'
+import { clientPoint } from './core/clientPoint'
+import { useTooltipDismiss } from './core/useTooltipDismiss'
 import {
   buildHeatmapMatrix,
   buildHeatmapOption,
-  sampleRamp,
+  heatmapCategoryLabel,
 } from './heatmapOptions'
 import { formatLabel, formatValue } from './format'
-import { useChartTokens } from './tokens'
-import { chartAriaLabel, documentDir, plotReading } from './utils'
+import { useChartTokens, useResolvedConfig } from './tokens'
+import { chartAriaLabel, plotReading } from './utils'
+import { documentDir } from '../utils/document'
 import ChartContainer from './components/ChartContainer.vue'
+import ChartScale from './components/ChartScale.vue'
 import ChartTooltip from './components/ChartTooltip.vue'
 import type {
-  ChartExposed,
+  ChartExposedRefs,
   ChartTooltipItem,
   HeatmapChartConfig,
   HeatmapChartEmits,
@@ -110,18 +118,21 @@ const plotEl = ref<HTMLElement>()
 
 const dir = computed(() => props.dir ?? documentDir())
 
-const config = computed<HeatmapChartConfig>(() => ({
-  data: props.data,
-  xColumn: props.x,
-  yColumn: props.y,
-  valueColumn: props.value,
-  min: props.min,
-  max: props.max,
-  showValues: props.showValues,
-  palette: props.palette,
-  dir: dir.value,
-  echartOptions: props.echartOptions,
-}))
+const config = useResolvedConfig<HeatmapChartConfig>(
+  () => ({
+    data: props.data,
+    xColumn: props.x,
+    yColumn: props.y,
+    valueColumn: props.value,
+    min: props.min,
+    max: props.max,
+    showDataLabels: props.showDataLabels,
+    palette: props.palette,
+    dir: dir.value,
+    echartOptions: props.echartOptions,
+  }),
+  plotEl,
+)
 
 const { tokens } = useChartTokens(plotEl)
 
@@ -138,6 +149,8 @@ const built = computed(() => {
       option: buildHeatmapOption(config.value, {
         tokens: tokens.value,
         format: props.format,
+        xFormat: props.xAxis?.format,
+        yFormat: props.yAxis?.format,
       }),
       error: null as string | null,
     }
@@ -161,12 +174,52 @@ const tooltip = reactive({
   y: 0,
   label: undefined as string | undefined,
   items: [] as ChartTooltipItem[],
+  rows: [] as Record<string, any>[],
 })
+
+useTooltipDismiss({
+  plot: plotEl,
+  data: () => matrix.value.cells,
+  close: () => {
+    tooltip.open = false
+  },
+  clearHover: () => clearHover(chart.value),
+})
+
+/**
+ * How much of the plot box sits below the axis line: the row echarts reserved
+ * for the x-axis labels, in px.
+ *
+ * DOM beside a canvas grid, so the number that ties the two together has to be
+ * read off the laid-out chart. echarts sizes that row from the labels, which
+ * change with the text, the font and the width — hence a read per render.
+ *
+ * The grid rect is echarts internals: read through `any`, and given up on when
+ * missing. A version that moves it leaves `min` a few px out, not a dead chart.
+ */
+const xLabelRowHeight = ref(0)
+
+function measureXLabelRow() {
+  const grid = (chart.value as any)
+    ?.getModel?.()
+    ?.getComponent?.('grid', 0)
+    ?.coordinateSystem?.getRect?.()
+  if (!grid || !chart.value) return
+
+  const below = chart.value.getHeight() - (grid.y + grid.height)
+  // Sub-pixel churn across resizes would otherwise rewrite this every frame.
+  if (Number.isFinite(below) && Math.abs(below - xLabelRowHeight.value) > 0.5) {
+    xLabelRowHeight.value = below
+  }
+}
 
 const { chart, dispatch } = useChart({
   container: plotEl,
   option: () => built.value.option,
   events: {
+    // Fires once the plot has finished laying out, which is the first moment
+    // the grid rect means anything, and again after every resize and re-render.
+    finished: () => measureXLabelRow(),
     mouseover: (params: any) => showTooltip(params.dataIndex),
     mouseout: () => (tooltip.open = false),
     click: (params: any) => {
@@ -182,8 +235,9 @@ const { chart, dispatch } = useChart({
   },
   onZrEvents: {
     mousemove: (e: any) => {
-      pointer.x = e.event?.clientX ?? pointer.x
-      pointer.y = e.event?.clientY ?? pointer.y
+      const at = clientPoint(e.event)
+      pointer.x = at?.x ?? pointer.x
+      pointer.y = at?.y ?? pointer.y
       if (tooltip.open) {
         tooltip.x = pointer.x
         tooltip.y = pointer.y
@@ -193,6 +247,15 @@ const { chart, dispatch } = useChart({
   },
 })
 
+/** One category as its own axis prints it. */
+function printX(label: string) {
+  return heatmapCategoryLabel(props.xAxis?.format, matrix.value.xValues, label)
+}
+
+function printY(label: string) {
+  return heatmapCategoryLabel(props.yAxis?.format, matrix.value.yValues, label)
+}
+
 function showTooltip(dataIndex: number) {
   const cell = matrix.value.cells[dataIndex]
   if (!cell) {
@@ -201,8 +264,9 @@ function showTooltip(dataIndex: number) {
   }
 
   // The two categories head the tooltip, the way the x value heads an axis
-  // chart's; the measure is the one line under it.
-  tooltip.label = `${cell.y} · ${cell.x}`
+  // chart's. The measure is the one line under it. Printed the way the axes
+  // print them, or a reader meets two spellings of one category.
+  tooltip.label = `${printY(cell.y)} · ${printX(cell.x)}`
   tooltip.items = [
     {
       name: `${cell.yIndex}:${cell.xIndex}`,
@@ -212,8 +276,10 @@ function showTooltip(dataIndex: number) {
       formattedValue: props.format
         ? props.format(cell.value)
         : formatValue(cell.value),
+      kind: 'series',
     },
   ]
+  tooltip.rows = [cell.row]
   tooltip.x = pointer.x
   tooltip.y = pointer.y
   tooltip.open = true
@@ -270,8 +336,10 @@ function downplayCell(index: number | null) {
 const keyboard = usePlotKeyboard({
   marks: () => matrix.value.cells,
   // The pair of categories names the cell, whatever order the grid ends up in
-  // and whichever refetch built the rows.
-  key: (cell) => `${cell.y} ${cell.x}`,
+  // and whichever refetch built the rows. NUL joins them because no category
+  // can hold one, so no pair of values can collide on the seam. Written as an
+  // escape: a literal NUL makes every text tool read this file as binary.
+  key: (cell) => `${cell.y}\u0000${cell.x}`,
   move: (index, previous) => {
     downplayCell(previous)
     readCell(index)
@@ -308,24 +376,5 @@ const keyboard = usePlotKeyboard({
 
 const plotAttrs = keyboard.attrs
 
-/** The ramp scale in the chrome, painted from the stops the cells came from. */
-const scale = computed(() => {
-  const { min, max, stops } = matrix.value
-  const sampled = sampleRamp(stops)
-  // The labels swap sides with the flex row in RTL, so the ramp has to swap
-  // with them — otherwise the low end would sit against the high label.
-  const towards = dir.value === 'rtl' ? 'left' : 'right'
-  return {
-    min: shorten(min),
-    max: shorten(max),
-    gradient: `linear-gradient(to ${towards}, ${sampled.join(', ')})`,
-  }
-})
-
-/** The scale endpoints sit in a narrow strip, so they read shortened. */
-function shorten(value: number) {
-  return props.format ? props.format(value) : formatValue(value, 1, true)
-}
-
-defineExpose<ChartExposed>({ chart: computed(() => chart.value) })
+defineExpose<ChartExposedRefs>({ chart: computed(() => chart.value) })
 </script>

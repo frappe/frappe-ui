@@ -2,7 +2,7 @@
   <Button
     variant="ghost"
     size="md"
-    icon="lucide-chevron-left"
+    icon="lucide-chevron-left rtl:rotate-180"
     :label="label"
     @click="onClick"
   />
@@ -21,6 +21,6 @@ const props = withDefaults(defineProps<PageHeaderBackButtonProps>(), {
 const router = useRouter()
 
 function onClick() {
-  navigateBack(router, props.to)
+  navigateBack(router, props.fallbackRoute)
 }
 </script>

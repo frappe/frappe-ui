@@ -29,7 +29,14 @@ export const handlers = [
   }),
 
   http.post(url('/api/v2/method/post'), async ({ request }) => {
-    const body = await request.json()
+    const body = await readBody(request)
+    // Same rules as the document handlers below: a body value starting with
+    // `slow` delays the response and one ending in `fail` fails it, so a test
+    // can pick the timing and the outcome from the params it submits.
+    await delayIfSlow(...Object.values(body).map(String))
+    if (Object.values(body).some((value) => String(value).endsWith('fail'))) {
+      return methodError('post')
+    }
     return HttpResponse.json({
       data: { success: true, received: body },
     })
@@ -202,14 +209,27 @@ function methodError(method: string) {
   )
 }
 
-async function delayIfSlow(...names: Array<string | readonly string[]>) {
+async function delayIfSlow(
+  // msw path params are `string | readonly string[] | undefined`.
+  ...names: Array<string | readonly string[] | undefined>
+) {
   let isSlow = names.some((name) => String(name).startsWith('slow'))
   if (isSlow) {
     await delay(60)
   }
 }
 
-function getUsers(listParams) {
+interface ListParams {
+  start?: number
+  limit?: number
+  filters?: Record<string, [string, string]>
+  fields?: string[]
+  group_by?: string
+  order_by?: string
+  parent?: string
+}
+
+function getUsers(listParams: ListParams) {
   let { start = 0, limit = 20, filters = {} } = listParams
 
   return Array.from({ length: limit }, (_, i) => {
@@ -227,8 +247,8 @@ function getUsers(listParams) {
   })
 }
 
-function parseListParams(searchParams) {
-  let out = {}
+function parseListParams(searchParams: URLSearchParams): ListParams {
+  let out: Record<string, any> = {}
   for (let [key, value] of searchParams) {
     if (key === 'fields' || key === 'filters') {
       out[key] = JSON.parse(value)

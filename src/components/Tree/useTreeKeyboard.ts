@@ -1,4 +1,5 @@
 import type { Ref } from 'vue'
+import { documentDir } from '../../utils/document'
 import type { TreeKey, TreeNode } from './types'
 
 /** One visible (un-collapsed) row, in render order. */
@@ -62,9 +63,18 @@ export function useTreeKeyboard(options: KeyboardOptions) {
   }
 
   function onKeydown(e: KeyboardEvent): void {
+    // Let the browser handle modified keys (Alt/Cmd/Ctrl+Arrow, Ctrl+Home/End, etc.)
+    if (e.altKey || e.metaKey || e.ctrlKey) return
+
     const index = indexOfFocused()
     const current = flat.value[index]
     if (!current && !['Home', 'End'].includes(e.key)) return
+
+    // Rows open toward the reading direction, which is leftward on an RTL page.
+    const [openKey, closeKey] =
+      documentDir() === 'rtl'
+        ? ['ArrowLeft', 'ArrowRight']
+        : ['ArrowRight', 'ArrowLeft']
 
     switch (e.key) {
       case 'ArrowDown':
@@ -75,12 +85,12 @@ export function useTreeKeyboard(options: KeyboardOptions) {
         e.preventDefault()
         focusAt(Math.max(index - 1, 0))
         break
-      case 'ArrowRight':
+      case openKey:
         e.preventDefault()
         if (current.hasChildren && !current.expanded) expand(current.node)
         else if (current.hasChildren && current.expanded) focusAt(index + 1)
         break
-      case 'ArrowLeft':
+      case closeKey:
         e.preventDefault()
         if (current.hasChildren && current.expanded) collapse(current.node)
         else moveToParent(current)
@@ -99,7 +109,7 @@ export function useTreeKeyboard(options: KeyboardOptions) {
         toggle(current.node)
         break
       default:
-        if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (e.key.length === 1) {
           typeaheadSearch(e.key)
         }
     }

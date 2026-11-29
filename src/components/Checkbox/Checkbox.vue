@@ -1,7 +1,12 @@
 <template>
   <div
     class="flex-col"
-    :class="[props.padded ? 'flex' : 'inline-flex', containerClasses]"
+    :class="[
+      props.padded ? 'flex' : 'inline-flex',
+      containerClasses,
+      attrs.class as any,
+    ]"
+    :style="attrs.style as any"
     @click="onContainerClick"
   >
     <div class="inline-flex items-center gap-2 rounded-4 transition">
@@ -20,7 +25,7 @@
         :aria-errormessage="hasError ? errorMessageId : undefined"
         :aria-describedby="describedBy"
         data-slot="control"
-        v-bind="{ ...dataAttrs, ...attrs }"
+        v-bind="{ ...dataAttrs, ...controlAttrs }"
         @change="onChange"
       />
       <InputLabel
@@ -38,7 +43,10 @@
         </template>
       </InputLabel>
     </div>
-    <div v-if="showDescription || hasError" class="ps-[1.35rem] mt-1">
+    <div
+      v-if="showDescription || hasError || $slots.description"
+      class="ps-[1.35rem] mt-1"
+    >
       <InputDescription
         v-if="showDescription || $slots.description"
         :id="descriptionId"
@@ -55,10 +63,18 @@
 <script lang="ts" setup>
 import { computed, ref, useAttrs, watchEffect } from 'vue'
 import { useInputLabeling } from '../../composables/useInputLabeling'
+import { useReactiveSlots } from '../../composables/useReactiveSlots'
 import InputLabel from '../InputLabeling/InputLabel.vue'
 import InputDescription from '../InputLabeling/InputDescription.vue'
 import InputError from '../InputLabeling/InputError.vue'
 import type { CheckboxBaseProps } from './types'
+import type { InputExposed } from '../../composables/inputTypes'
+
+// INP-Q6: `class` and `style` go on the layout wrapper, every other attribute
+// and listener goes once to the `<input>`. Without this, Vue applied the whole
+// set to the wrapper as well, so `aria-label` named a `<div>` and a `@click`
+// listener ran twice.
+defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<CheckboxBaseProps>(), {
   size: 'sm',
@@ -68,6 +84,12 @@ const props = withDefaults(defineProps<CheckboxBaseProps>(), {
 
 const model = defineModel<boolean | 1 | 0>()
 const attrs = useAttrs()
+
+const controlAttrs = computed(() =>
+  Object.fromEntries(
+    Object.entries(attrs).filter(([key]) => key !== 'class' && key !== 'style'),
+  ),
+)
 
 const checked = computed(() => Boolean(model.value))
 
@@ -83,12 +105,19 @@ function onChange(e: Event) {
   model.value = (e.target as HTMLInputElement).checked
 }
 
-defineSlots<{
+defineExpose<InputExposed>({
+  /** Moves focus to the checkbox. */
+  focus: (options?: FocusOptions) => inputRef.value?.focus(options),
+})
+
+const declaredSlots = defineSlots<{
   /** Overrides the rendered label content. Receives `{ required }`. */
   label?: (props: { required: boolean }) => any
   /** Overrides the rendered description content. */
   description?: () => any
 }>()
+
+const slots = useReactiveSlots<typeof declaredSlots>()
 
 const {
   inputId,
@@ -99,6 +128,7 @@ const {
   hasError,
   errorLines,
   showDescription,
+  rendersDescription,
   dataAttrs,
 } = useInputLabeling(props, {
   size: () => props.size,
@@ -109,6 +139,8 @@ const {
       : checked.value
         ? 'checked'
         : 'unchecked',
+  hasLabelSlot: () => Boolean(slots.label),
+  hasDescriptionSlot: () => Boolean(slots.description),
 })
 
 const labelClasses = computed(() => {
@@ -125,7 +157,7 @@ const containerClasses = computed(() => {
   if (!props.padded) return undefined
   // A description or error makes the surface multi-line, so it grows with
   // vertical padding instead of the fixed compact height used for label-only rows.
-  const hasDetail = showDescription.value || hasError.value
+  const hasDetail = rendersDescription.value || hasError.value
   const sizeClass = hasDetail
     ? props.size === 'md'
       ? 'px-3 py-2'
@@ -176,7 +208,7 @@ const inputClasses = computed(() => {
       sizeClasses,
       'cursor-not-allowed bg-surface-base border-outline-gray-3',
       'text-[color:var(--surface-gray-5)]',
-      'hover:shadow-none focus:ring-0 focus:ring-offset-0',
+      'focus:ring-0 focus:ring-offset-0',
     ]
   }
 
@@ -187,15 +219,19 @@ const inputClasses = computed(() => {
     'cursor-pointer transition focus:ring-0 focus:ring-offset-0',
     // Unchecked — surface-base fill, outline scale: default 4 / hover 5 / active 6.
     'bg-surface-base border-outline-gray-4',
-    // Checked fill (via currentColor): default 10 / hover 9 / active 8.
+    // Checked / indeterminate fill (via currentColor): default 10, hover 9,
+    // active 8 (non-padded only). The hover and active tokens in the branch
+    // below have no `checked:` variant, because `:checked` does not match an
+    // indeterminate box. The colour paints a fill only when the box is checked
+    // or indeterminate.
     'text-[color:var(--surface-gray-10)]',
     // Non-padded shows the global espresso ring on keyboard focus. forms sets a
     // transparent `:focus` outline that outranks the global `:focus-visible` rule,
     // so re-assert it with the themed `focus-ring` utility. (Padded shows the ring
     // on the row instead, via `[&:has(:focus-visible)]` on the container.)
     padded
-      ? 'group-hover:border-outline-gray-5 checked:group-hover:text-[color:var(--surface-gray-9)]'
-      : 'hover:border-outline-gray-5 hover:shadow-sm active:border-outline-gray-6 focus-visible:focus-ring checked:hover:text-[color:var(--surface-gray-9)] checked:active:text-[color:var(--surface-gray-8)]',
+      ? 'group-hover:border-outline-gray-5 group-hover:text-[color:var(--surface-gray-9)]'
+      : 'hover:border-outline-gray-5 active:border-outline-gray-6 hover:text-[color:var(--surface-gray-9)] active:text-[color:var(--surface-gray-8)] focus-visible:focus-ring',
   ]
 })
 </script>
