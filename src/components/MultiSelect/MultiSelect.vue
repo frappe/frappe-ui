@@ -256,6 +256,19 @@ function selectAll() {
   )
 }
 
+// A label click is forwarded to the trigger. When the list was open, the
+// label's pointerdown already closed it as an outside press, and the forwarded
+// click would open it again, so the label click is cancelled then (#715).
+let openOnLabelPress = false
+
+function handleLabelPointerdown() {
+  openOnLabelPress = open.value
+}
+
+function handleLabelClick(event: MouseEvent) {
+  if (openOnLabelPress) event.preventDefault()
+}
+
 function handleTriggerClick() {
   setOpen(!open.value)
 }
@@ -398,6 +411,8 @@ defineSlots<MultiSelectSlots>()
       :for-id="inputId"
       :label="label"
       :required="required"
+      @pointerdown="handleLabelPointerdown"
+      @click="handleLabelClick"
     >
       <template v-if="$slots.label" #default="slotProps">
         <slot name="label" v-bind="slotProps" />
@@ -413,7 +428,7 @@ defineSlots<MultiSelectSlots>()
       @update:open="handleRootOpenChange"
       @highlight="highlightedValue = $event?.value"
     >
-      <ComboboxAnchor as-child @pointerdown="handleTriggerClick">
+      <ComboboxAnchor as-child @click="handleTriggerClick">
         <slot v-if="$slots.trigger" name="trigger" v-bind="slotProps" />
 
         <!--
