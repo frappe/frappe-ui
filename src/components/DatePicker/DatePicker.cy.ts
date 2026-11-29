@@ -56,6 +56,17 @@ describe('DatePicker', () => {
     cy.get('[role=dialog]').should('exist')
   })
 
+  it('puts aria-label and aria-labelledby on the input, not its wrapper', () => {
+    cy.mount(DatePicker, {
+      attrs: { 'aria-label': 'Due date', 'aria-labelledby': 'due-label' },
+    })
+    cy.get('input')
+      .should('have.attr', 'aria-label', 'Due date')
+      .and('have.attr', 'aria-labelledby', 'due-label')
+    cy.get('[aria-label="Due date"]').should('have.length', 1)
+    cy.get('[aria-labelledby="due-label"]').should('have.length', 1)
+  })
+
   it('action btns', () => {
     cy.mount(DatePicker)
     cy.get('input').dblclick()
