@@ -10,6 +10,7 @@ import {
   ComboboxViewport,
 } from 'reka-ui'
 import { computed, onMounted, ref, watch } from 'vue'
+import { usePortalTarget } from '#composables/usePortalTarget'
 import Icon from './Icon.vue'
 
 export interface IconPickerProps {
@@ -31,6 +32,8 @@ const props = withDefaults(defineProps<IconPickerProps>(), {
 })
 
 const emit = defineEmits(['update:modelValue', 'focus', 'blur', 'input'])
+
+const portalTarget = usePortalTarget()
 
 const searchTerm = ref(getLabel(props.modelValue || ''))
 const internalModelValue = ref(props.modelValue)
@@ -164,6 +167,7 @@ defineExpose({
           <Icon
             :name="internalModelValue || 'circle-dashed'"
             class="w-4 h-4 flex-shrink-0"
+            :class="internalModelValue ? 'text-ink-gray-8' : 'text-ink-gray-4'"
           />
           <ComboboxInput
             :value="searchTerm"
@@ -180,9 +184,9 @@ defineExpose({
           <Icon name="chevron-down" class="h-4 w-4 text-ink-gray-5" />
         </ComboboxTrigger>
       </ComboboxAnchor>
-      <ComboboxPortal>
+      <ComboboxPortal :to="portalTarget">
         <ComboboxContent
-          class="z-10 w-60 mt-1 bg-surface-elevation-2 overflow-hidden rounded-6 shadow-2xl"
+          class="z-[100] w-60 mt-1 bg-surface-elevation-2 overflow-hidden rounded-6 shadow-2xl"
           position="popper"
           @openAutoFocus.prevent
           @closeAutoFocus.prevent
@@ -204,7 +208,7 @@ defineExpose({
                 :key="iconName"
                 @click="handleIconClick(iconName)"
                 type="button"
-                class="w-8 h-8 flex items-center justify-center rounded-4 hover:bg-surface-gray-3 transition-colors"
+                class="w-8 h-8 flex items-center justify-center rounded-4 text-ink-gray-7 hover:bg-surface-gray-3 transition-colors"
                 :class="{
                   'bg-surface-gray-3': internalModelValue === iconName,
                 }"

@@ -52,13 +52,13 @@ export const recipeGroups: RecipeGroup[] = [
     title: 'Discussions',
     components: [
       'DesktopShell',
-      'Rail',
+      'SidebarRail',
       'Sidebar',
       'ScrollArea',
       'List',
       'PageHeader',
       'SettingsDialog',
-      'KeyboardShortcutsModal',
+      'KeyboardShortcutsDialog',
     ],
     desktop: desktop(
       'discussions-desktop',

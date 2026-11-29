@@ -9,7 +9,7 @@
     name: 'theme',
     description: 'Visual color theme of the badge',
     required: false,
-    type: '"gray" | "blue" | "green" | "amber" | "red" | "violet" | "orange"',
+    type: '"gray" | "blue" | "green" | "amber" | "red" | "violet"',
     default: '"gray"'
   },
   {
@@ -30,7 +30,7 @@
     name: 'label',
     description: 'Content displayed inside the badge',
     required: false,
-    type: 'Label | string | number'
+    type: 'string | number'
   }
 ]
 

@@ -21,10 +21,10 @@ describe('Toast v1 — vue-sonner integration', () => {
     expect(ToastProvider).to.not.be.undefined
   })
 
-  it('legacy APIs (toast.create / toast.remove / toast.removeAll) are kept as deprecated shims', () => {
-    expect(typeof (toast as any).create).to.equal('function')
-    expect(typeof (toast as any).remove).to.equal('function')
-    expect(typeof (toast as any).removeAll).to.equal('function')
+  it('the legacy shims are gone (create / remove / removeAll)', () => {
+    expect((toast as any).create).to.equal(undefined)
+    expect((toast as any).remove).to.equal(undefined)
+    expect((toast as any).removeAll).to.equal(undefined)
   })
 
   // ---- FrappeUIProvider mounts a Toaster ------------------------------------
@@ -78,6 +78,18 @@ describe('Toast v1 — vue-sonner integration', () => {
       toast.message('Plain message')
     })
     cy.contains('Plain message').should('exist')
+  })
+
+  it('centers the action button label', () => {
+    cy.mount(FrappeUIProvider)
+    cy.then(() => {
+      toast.success('Post archived', {
+        action: { label: 'Undo', onClick: () => {} },
+      })
+    })
+    cy.contains('[data-sonner-toast] [data-button]', 'Undo')
+      .should('have.css', 'align-items', 'center')
+      .and('have.css', 'justify-content', 'center')
   })
 
   // ---- toasts fired while the app subtree is still mounting ------------------

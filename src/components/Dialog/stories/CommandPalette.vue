@@ -31,13 +31,13 @@ const commands: Command[] = [
     label: 'Search documents',
     hint: 'Find',
     icon: 'lucide-file-search',
-    combo: 'Mod+/',
+    combo: 'Mod+Slash',
   },
   {
     label: 'Open settings',
     hint: 'Workspace',
     icon: 'lucide-settings',
-    combo: 'Mod+,',
+    combo: 'Mod+Comma',
   },
   { label: 'Switch theme', hint: 'Preferences', icon: 'lucide-moon-star' },
   { label: 'Log out', hint: 'Account', icon: 'lucide-log-out' },
@@ -126,7 +126,11 @@ function onEnter() {
           />
           <span class="flex-1 truncate">{{ cmd.label }}</span>
           <span class="text-p-xs text-ink-gray-5">{{ cmd.hint }}</span>
-          <KeyboardShortcut v-if="cmd.combo" :combo="cmd.combo" bg />
+          <KeyboardShortcut
+            v-if="cmd.combo"
+            :combo="cmd.combo"
+            bg
+          />
         </li>
       </ul>
 

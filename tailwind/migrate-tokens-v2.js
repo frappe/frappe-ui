@@ -142,7 +142,7 @@ const OUTLINE_ALPHA_RENAMES = {
 
 // `tiny` and `13xl`-`16xl` were removed as unused vocabulary in #940 — no
 // utility ships for them anymore. Must stay in sync with `DROPPED_SIZES` in
-// `figma-tokens-to-theme.js`. Filtered out of the shift tables below so the
+// `tokens/build.js`. Filtered out of the shift tables below so the
 // codemod can never *rename a class onto one of these dead sizes*; see the
 // "no destination" handling further down for reporting pre-existing usage.
 const DEAD_SIZES = ['tiny', '13xl', '14xl', '15xl', '16xl']
@@ -666,7 +666,7 @@ const EXTENSIONS = new Set([
   '.vue', '.ts', '.tsx', '.js', '.jsx', '.md', '.css', '.scss', '.html',
 ])
 const SKIP_DIRS = new Set([
-  'node_modules', '.git', 'dist', 'cache', 'generated', 'espresso-v2-design-tokens',
+  'node_modules', '.git', 'dist', 'cache', 'generated',
 ])
 
 // Symlinks — directories and files alike — are followed only while their real
@@ -782,15 +782,23 @@ function main() {
       inkShiftMarkerDirs
         .map((d) => findInkShiftMarkerBelow(d, { roots: inkShiftMarkerDirs }))
         .find(Boolean)
+    // Both branches print this. Keep one source and let each pass its writer;
+    // two copies drift.
+    const printVendoredHint = (write) => {
+      write('   If the marker sits in a vendored copy outside node_modules, targeting')
+      write(`   any ancestor of it finds it again — target directories that do not contain ${marker}.\n`)
+    }
     if (marker && !dryRun) {
       console.error(`\n✗  ${marker} found: --ink-shift already ran on this target.`)
       console.error('   A second run would double-shift every chromatic ink token.')
-      console.error('   Delete the marker only to re-run the shift on purpose.\n')
+      console.error('   Delete the marker only to re-run the shift on purpose.')
+      printVendoredHint(console.error)
       process.exit(1)
     }
     if (marker) {
       console.warn(`\n⚠  ${marker} found: --ink-shift already ran on this target.`)
-      console.warn('   A real run would double-shift and will refuse to start.\n')
+      console.warn('   A real run would double-shift and will refuse to start.')
+      printVendoredHint(console.warn)
     } else {
       console.warn('\n⚠  Ink scale shift (#1016): this must run exactly once per codebase.')
       console.warn(

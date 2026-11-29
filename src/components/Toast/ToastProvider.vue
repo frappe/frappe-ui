@@ -1,6 +1,6 @@
 <template>
   <Toaster
-    position="bottom-right"
+    :position="documentDir() === 'rtl' ? 'bottom-left' : 'bottom-right'"
     :close-button="true"
     :expand="false"
     :rich-colors="false"
@@ -12,11 +12,11 @@
           'group py-2.5 flex items-center px-4 bg-surface-gray-9 rounded-5 shadow-xl w-[360px] after:bg-transparent',
         title: 'text-p-base font-medium text-ink-base',
         description: 'text-p-base text-ink-base',
-        icon: 'mr-2 text-ink-base [&_svg]:size-4',
+        icon: 'me-2 text-ink-base [&_svg]:size-4',
         closeButton:
-          'order-1 ml-auto group-has-[[data-action]]:ml-0 grid place-items-center rounded-1 text-ink-base hover:bg-surface-gray-8 size-5 !transition-colors [&_svg]:size-4',
+          'order-1 ms-auto group-has-[[data-action]]:ms-0 grid place-items-center rounded-1 text-ink-base hover:bg-surface-gray-8 size-5 !transition-colors [&_svg]:size-4',
         actionButton:
-          'flex shrink-0 text-ink-blue-link font-medium py-1.5 px-2 h-7 text-base mr-2 ml-auto bg-transparent hover:bg-surface-gray-8 rounded-4 !transition-colors',
+          'flex shrink-0 items-center justify-center text-ink-blue-link font-medium py-1.5 px-2 h-7 text-base me-2 ms-auto bg-transparent hover:bg-surface-gray-8 rounded-4 !transition-colors',
         cancelButton:
           'flex text-ink-blue-link font-medium py-1.5 px-2 text-base hover:bg-surface-gray-8 transition-colors',
         error: '[&_[data-icon]]:text-ink-red-4',
@@ -27,51 +27,8 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
-import { Toaster, toast as sonnerToast } from 'vue-sonner'
-
-onMounted(() => {
-  // Re-publish any toasts that were created before the <Toaster> mounted.
-  // vue-sonner's ToastState stores all toasts globally, but the <Toaster>
-  // component only sees toasts published *after* it subscribes in its
-  // watchEffect. Toasts fired before createApp().mount() or before
-  // FrappeUIProvider renders are therefore silently dropped.
-  //
-  // Here we re-dispatch each pending toast with the same message and id so
-  // ToastState.update() re-publishes it to the now-active subscriber.
-  const pending = sonnerToast.getToasts()
-  if (pending.length > 0) {
-    pending.forEach((t) => {
-      const data = {
-        id: t.id,
-        description: t.description,
-        duration: t.duration,
-        dismissible: t.dismissible,
-        important: t.important,
-      }
-      const message = t.title as string
-      switch (t.type) {
-        case 'success':
-          sonnerToast.success(message, data)
-          break
-        case 'error':
-          sonnerToast.error(message, data)
-          break
-        case 'warning':
-          sonnerToast.warning(message, data)
-          break
-        case 'info':
-          sonnerToast.info(message, data)
-          break
-        case 'loading':
-          sonnerToast.loading(message, data)
-          break
-        default:
-          sonnerToast(message, data)
-      }
-    })
-  }
-})
+import { Toaster } from 'vue-sonner'
+import { documentDir } from '../../utils/document'
 </script>
 
 <style>

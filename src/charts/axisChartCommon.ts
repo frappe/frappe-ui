@@ -1,22 +1,28 @@
+import { dayjs } from '#utils/dayjs'
 import {
   estimateTextWidth,
   formatAxisValue,
-  formatLabel,
   formatTimeAxisLabel,
   formatValue,
   inferTimeGrain,
   isTemporal,
+  toDate,
   truncateMiddleToWidth,
   type TimeGrain,
 } from './format'
 import { CHART_FONT_FAMILY } from './measureText'
-import { chartColors, type ChartTokens } from './tokens'
+import { paletteColors, type ChartTokens } from './tokens'
+import type { AxisChartFormatters } from './seriesData'
 import { mergeDeep } from './utils'
 import type {
   AxisChartBaseConfig,
+  AxisChartConfig,
   AxisChartSeriesConfig,
+  ChartMark,
+  ChartPalette,
   ChartPaletteName,
   ChartYAxisConfig,
+  ReferenceLine,
 } from './types'
 
 export type AxisChartOptionContext = {
@@ -25,19 +31,59 @@ export type AxisChartOptionContext = {
   hiddenSeries?: string[]
   /** Plot width in pixels, once measured. Unset leaves pixel sizes to echarts. */
   width?: number
+  /** What a data label prints in when its series has no `format` of its own. */
+  format?: AxisChartFormatters
 }
 
 export const AXIS_LABEL_FONT_SIZE = 11
 export const DATA_LABEL_FONT_SIZE = 11
+/** echarts' own default, named here because `niceExtent` has to split the same way. */
+const AXIS_SPLIT_NUMBER = 5
 /** How far the other series drop back while one is hovered in the legend. */
 export const BLUR_OPACITY = 0.75
+/**
+ * How far an axis drops back once the legend switches off every series on it.
+ * It lands about where `--ink-gray-4` does in either theme, which is the ink the
+ * legend fades a switched-off item to. Taken as opacity rather than as a second
+ * token, so the axis fades from whatever ink the page gave it.
+ */
+const EMPTY_AXIS_OPACITY = 0.7
 
 /**
  * Gridlines and the category baseline are drawn as fine dots rather than rules:
  * they should locate a value without competing with the marks in front of them.
  * A short dash with a round cap gives round dots at any device pixel ratio.
+ *
+ * The dash scales with the width, so a heavier rule takes the same texture drawn
+ * heavier. Held at the gridline's own dash, a 1.5-wide dot comes out a bead.
  */
-export const DOTTED_LINE = { type: [1, 3], cap: 'round', width: 1 }
+export function dottedLine(width: number) {
+  return { type: [width, width * 3], cap: 'round' as const, width }
+}
+
+export const DOTTED_LINE = dottedLine(1)
+
+/**
+ * The texture a broken reference line takes: long strokes with square ends,
+ * where the grid draws round dots. The grid locates a value and a reference
+ * line states one. Ink cannot carry that difference, because the rule is drawn
+ * quietly on purpose and lands a step or two from the gridlines. A dash against
+ * a dot is a difference in kind, and it survives at any weight and any color.
+ */
+export function dashedLine(width: number) {
+  return { type: [width * DASH_LENGTH, width * DASH_GAP], width }
+}
+
+/** Both in multiples of the line's width, so the texture scales with the rule. */
+const DASH_LENGTH = 3.5
+const DASH_GAP = 3
+
+/**
+ * Marks paint in this order whatever order the series arrive in: a bar hides a
+ * band, a band hides a line. Above the axis pointer at z 1, which is a reading
+ * aid rather than a mark.
+ */
+export const MARK_Z: Record<ChartMark, number> = { bar: 2, area: 3, line: 4 }
 
 /**
  * Most of a horizontal chart that its category labels may claim. `containLabel`
@@ -52,7 +98,7 @@ const MIN_CATEGORY_LABEL_WIDTH = 56
 const TILT_ANGLE = 45
 const TILT_SIN = Math.sin((TILT_ANGLE * Math.PI) / 180)
 /** Clear air either side of a flat label, under which two of them read as one. */
-const CATEGORY_LABEL_GAP = 8
+export const CATEGORY_LABEL_GAP = 8
 /**
  * How far below its tick a tilted label may reach, which is how much plot height
  * the axis is allowed to spend on saying more.
@@ -61,24 +107,120 @@ const TILTED_LABEL_EXTENT = 72
 /** A label's own line box, which turns into reach of its own once rotated. */
 const LABEL_LINE_HEIGHT = 13
 /** The gap every axis here keeps between a label and the plot. */
-const AXIS_LABEL_MARGIN = 8
+export const AXIS_LABEL_MARGIN = 8
 
 const DEFAULT_PALETTE: ChartPaletteName = 'sequential'
 
+/**
+ * The categorical ramp is five hue families, each a dark member then its light
+ * partner. Two strengths of one hue tangle where lines cross, so lines take the
+ * partners shifted one family along: no two neighbouring lines share a hue.
+ */
+const LINE_ORDER = [0, 3, 4, 7, 8, 1, 2, 5, 6, 9]
+
+/**
+ * One hue getting paler reads as a single series once two lines cross, so a
+ * chart of two or more lines, and nothing else, is drawn in separate hues. A
+ * bar among them keeps the sequential ramp: see `colorSlots`.
+ */
+function defaultPalette(
+  config: AxisChartConfig,
+  tokens: ChartTokens,
+): ChartPalette {
+  const lines = config.series.filter(
+    (series) => resolveMark(series, config, true) === 'line',
+  )
+  const ramp = tokens.categorical
+  if (
+    lines.length < 2 ||
+    lines.length < config.series.length ||
+    ramp.length !== LINE_ORDER.length
+  )
+    return DEFAULT_PALETTE
+  return LINE_ORDER.map((i) => ramp[i])
+}
+
+const MARKS: ChartMark[] = ['bar', 'line', 'area']
+
+/**
+ * How much ink a mark lays down, least first. A fill still reads in a pale
+ * ramp stop because it covers area; a 2px stroke in the same stop disappears
+ * against the card. So the ramp is handed out thinnest mark first.
+ */
+const INK_WEIGHT: Record<ChartMark, number> = { line: 0, area: 1, bar: 2 }
+
 /** Series colors, keyed by name so a hidden series never shifts its neighbours. */
 export function resolveSeriesColors(
-  config: AxisChartBaseConfig,
+  config: AxisChartConfig,
   tokens: ChartTokens,
 ): Record<string, string> {
-  const assigned = chartColors(config.palette, tokens, {
-    fallback: DEFAULT_PALETTE,
-    count: config.series.length,
-  })
+  const palette = config.palette ?? defaultPalette(config, tokens)
+  const assigned = paletteColors(palette, tokens, config.series.length)
+  const slots = colorSlots(config, palette)
   const colors: Record<string, string> = {}
   config.series.forEach((series, index) => {
-    colors[series.name] = series.color || assigned[index]
+    colors[series.name] = series.color || assigned[slots[index]]
   })
   return colors
+}
+
+/**
+ * Which color each series takes, as an index into the resolved list. Series
+ * order everywhere else, and ink weight where the colors are a sequential ramp:
+ * one hue getting paler carries nothing in the order its stops are spent, so a
+ * combo chart may spend the deep end on the mark that needs it.
+ *
+ * The other three palettes are all order that means something. A caller's own
+ * list is drawn as it was written, a diverging ramp's direction is its meaning,
+ * and a categorical set is unrelated hues with no ramp to reorder.
+ */
+function colorSlots(config: AxisChartConfig, palette: ChartPalette): number[] {
+  const identity = config.series.map((_, index) => index)
+  if (palette !== 'sequential') return identity
+
+  const weights = config.series.map(
+    (series) => INK_WEIGHT[resolveMark(series, config, true)],
+  )
+  const slots: number[] = []
+  identity
+    .slice()
+    .sort((a, b) => weights[a] - weights[b] || a - b)
+    .forEach((seriesIndex, slot) => (slots[seriesIndex] = slot))
+  return slots
+}
+
+/**
+ * `quiet` for a second read of the same config: a series asking for a mark the
+ * library cannot draw is reported by the option build, once, rather than again
+ * by everything else that resolves the same marks.
+ */
+export function resolveMark(
+  series: AxisChartSeriesConfig,
+  config: AxisChartConfig,
+  quiet = false,
+): ChartMark {
+  // A saved config outlives the code that wrote it, so an unreadable mark is a
+  // value to recover from rather than a reason to draw nothing.
+  const asked = series.type ?? config.type
+  if (!MARKS.includes(asked)) {
+    if (!quiet)
+      warn(
+        `Series "${series.name}" asks for type "${asked}", which is not one of ${MARKS.join(', ')}. Drawing it as ${article(config.type)}.`,
+      )
+    return config.type
+  }
+  if (config.horizontal && asked !== 'bar') {
+    if (!quiet)
+      warn(
+        `\`horizontal\` runs the value axis across the plot, which only bars are drawn against. Series "${series.name}" asked for ${article(asked)} and is drawn as a bar.`,
+      )
+    return 'bar'
+  }
+  return asked
+}
+
+function article(mark: ChartMark) {
+  return mark === 'area' ? 'an area' : `a ${mark}`
 }
 
 export type ResolvedXAxis = {
@@ -116,11 +258,11 @@ export function resolveXAxis(
 /**
  * The rows in the order the plot draws them, and only the rows it can place.
  *
- * A value axis puts a point at its own x number instead of in its row's slot,
- * so rows arriving out of order would draw a line that doubles back on itself,
- * and a row whose x is not a number has nowhere on the scale to sit. Every
- * other axis draws the rows as they arrive: that order is the caller's reading
- * of the data, not something to correct.
+ * A scaled axis, `'value'` or `'time'`, puts a point at its own x instead of in
+ * its row's slot, so rows arriving out of order would draw a line that doubles
+ * back on itself, and a row whose x does not read as a number or a date has
+ * nowhere on the scale to sit. A category axis draws the rows as they arrive:
+ * that order is the caller's reading of the data, not something to correct.
  *
  * Everything that counts datapoints — the tooltip, the click event, the stack
  * shares — indexes into these rather than into `config.data`, so the row a
@@ -133,18 +275,23 @@ export function plotRows(
   quiet = false,
 ): Record<string, any>[] {
   const rows = config.data ?? []
-  if (type !== 'value') return rows
+  if (type === 'category') return rows
 
+  const place =
+    type === 'value'
+      ? toNumber
+      : (value: any) => toDate(value)?.getTime() ?? null
   const placed: { row: Record<string, any>; x: number }[] = []
   for (const row of rows) {
-    const x = toNumber(row[config.xAxis.key])
+    const x = place(row[config.xAxis.key])
     if (x !== null) placed.push({ row, x })
   }
 
   const dropped = rows.length - placed.length
   if (dropped && !quiet) {
+    const reads = type === 'value' ? 'quantity' : 'date'
     warn(
-      `Dropped ${dropped} ${dropped === 1 ? 'row' : 'rows'}: \`xAxis.type: "value"\` reads "${config.xAxis.key}" as a quantity, and a point with no number for it has nowhere on the scale to sit.`,
+      `Dropped ${dropped} ${dropped === 1 ? 'row' : 'rows'}: \`xAxis.type: "${type}"\` reads "${config.xAxis.key}" as a ${reads}, and a point with no ${reads} for it has nowhere on the scale to sit.`,
     )
   }
 
@@ -172,7 +319,15 @@ export function axisChartBase(
         // points at stay whole.
         z: 1,
         ...(axisPointer === 'shadow'
-          ? { type: 'shadow' }
+          ? {
+              // Bars sit in a slot, so the pointer covers the slot. The fill is
+              // the gridline token, because the band is furniture at the same
+              // weight as a gridline — and translucent, so the gridlines it
+              // covers still read through it. Left unstyled, echarts fills it
+              // with a hard-coded mid-grey that no theme reaches.
+              type: 'shadow',
+              shadowStyle: { color: tokens.gridline, opacity: 0.7 },
+            }
           : {
               type: 'line',
               lineStyle: { color: tokens.axisLine, width: 1 },
@@ -187,8 +342,8 @@ export function axisChartBase(
  * the grid only reserves room for its own axis labels and names. echarts does
  * that reservation itself: it measures the labels it has already laid out and
  * shrinks the plot until they fit the outer bounds. What it does not cover is
- * data labels, which sit past the end of a mark and would otherwise be clipped
- * by the plot edge — hence `labelGutter`.
+ * data labels, which sit past the end of a mark: `useAxisChart` raises the
+ * value axis a tick for those once the chart is laid out (see `fitLabels`).
  *
  * A label is measured as the box its rotation gives it, so a tilted category
  * axis (see `categoryLabelFit`) takes its own height out of the plot without the
@@ -200,21 +355,27 @@ export function axisChartBase(
 // plot to keep the labels inside it and never spends the two pixels.
 const EDGE_PAD = 2
 
+// How far in from the value axis a line's first and last point sit on a time
+// axis, in pixels: enough to clear the y tick labels and a data label over it.
+const LINE_AXIS_INSET = 32
+
+// Echarts' own `splitNumber` for a time axis. It divides the span by this to
+// pick the tick interval, so a padded span has to be given more splits to keep
+// the ticks as dense as the same data unpadded.
+const TIME_AXIS_SPLIT_NUMBER = 6
+
 export function buildAxisGrid(opts: {
   horizontal: boolean
-  isRTL: boolean
-  labelGutter: number
   /** Title on the category axis, which only a horizontal chart draws inline. */
   xAxisTitle?: string
 }) {
-  const { horizontal, isRTL, labelGutter, xAxisTitle } = opts
-  const endGutter = horizontal ? labelGutter : 0
+  const { horizontal, xAxisTitle } = opts
 
   return {
-    top: 8 + (horizontal ? 0 : labelGutter),
+    top: 8,
     bottom: 0,
-    left: EDGE_PAD + (isRTL ? endGutter : 0),
-    right: (xAxisTitle && horizontal ? 24 : EDGE_PAD) + (isRTL ? 0 : endGutter),
+    left: EDGE_PAD,
+    right: xAxisTitle && horizontal ? 24 : EDGE_PAD,
     // What `containLabel` did until echarts 6, plus the two things it never did:
     // it reserves on both dimensions, so the label at either end of a horizontal
     // axis stops overhanging the canvas, and `all` covers the axis name as well
@@ -236,28 +397,43 @@ export function buildXAxis(
     categories: any[]
     horizontal: boolean
     isRTL: boolean
-    /** Bars need a half-slot inset at each end; a line runs edge to edge. */
-    boundaryGap: boolean
+    /** Whether a time axis is padded at each end, as echarts only does for bars. */
+    inset: boolean
     /** Plot width in pixels, when known. Decides how the labels are laid out. */
     width?: number
   },
 ) {
-  const { categories, horizontal, isRTL, boundaryGap } = opts
+  const { categories, horizontal, isRTL, width } = opts
   const { type, timeGrain } = resolveXAxis(config, horizontal)
-  const { rotate, labelWidth } = categoryLabelFit(config, { ...opts, type })
+  const inset =
+    type === 'time' && opts.inset
+      ? timeInset(config, categories, width)
+      : undefined
+  const { rotate, labelWidth, step } = categoryLabelFit(config, {
+    ...opts,
+    type,
+  })
 
   const axis = {
     type,
     // A quantity read along the plot is a position, not a magnitude: there is
     // no baseline to anchor to, so the scale follows the data the way both of
     // a scatter's do.
-    ...(type === 'value' ? { scale: true } : {}),
+    ...(type === 'value'
+      ? {
+          scale: true,
+          ...referenceLineExtent(config.referenceLines, 'x', false),
+        }
+      : {}),
     // RTL reads right-to-left along the horizontal axis; the vertical axis of a
     // horizontal bar chart is inverted so the first category sits on top.
     inverse: horizontal ? true : isRTL,
     position: horizontal ? (isRTL ? 'right' : 'left') : 'bottom',
-    ...(type === 'category' ? { data: categories, boundaryGap } : {}),
-    name: config.xAxis.title ? formatLabel(config.xAxis.title) : undefined,
+    // A line's points sit in a half slot at each end as a bar does. A pixel pad
+    // like the time axis' is out: echarts rounds a category `min` and `max`.
+    ...(type === 'category' ? { data: categories, boundaryGap: true } : {}),
+    ...(inset ? inset.extent : {}),
+    name: config.xAxis.title || undefined,
     nameLocation: 'end',
     nameGap: 8,
     nameTextStyle: { color: tokens.axisTitle, fontSize: AXIS_LABEL_FONT_SIZE },
@@ -266,7 +442,7 @@ export function buildXAxis(
     // the zero line of that grid rather than as a frame around the plot.
     axisLine: {
       show: true,
-      lineStyle: { color: tokens.splitLine, ...DOTTED_LINE },
+      lineStyle: { color: tokens.gridline, ...DOTTED_LINE },
     },
     axisTick: { show: false },
     axisLabel: {
@@ -289,11 +465,82 @@ export function buildXAxis(
       // Left out entirely when the labels fit, so a flat axis carries no
       // rotation key at all.
       ...(rotate ? { rotate } : {}),
-      ...xAxisLabelFormat(type, { tokens, timeGrain, labelWidth }),
+      ...(step ? { interval: thinnedInterval(categories.length, step) } : {}),
+      ...xAxisLabelFormat(type, {
+        tokens,
+        timeGrain,
+        labelWidth,
+        dataRange: inset?.dataRange,
+      }),
     },
   }
 
-  return mergeDeep(axis, config.xAxis.echartOptions)
+  return withShortenedFormat(
+    mergeDeep(axis, config.xAxis.echartOptions),
+    config,
+    type,
+    labelWidth,
+  )
+}
+
+/**
+ * An axis `format` reaches echarts as an `axisLabel.formatter` and replaces the
+ * one built here, which would leave its labels to echarts' end ellipsis. The
+ * caller's text is kept and shortened the way the built one is.
+ */
+function withShortenedFormat<A extends { axisLabel: Record<string, any> }>(
+  axis: A,
+  config: AxisChartBaseConfig,
+  type: ResolvedXAxis['type'],
+  labelWidth: number | undefined,
+): A {
+  const formatter = config.xAxis.echartOptions?.axisLabel?.formatter
+  if (type !== 'category' || !labelWidth || typeof formatter !== 'function')
+    return axis
+  const label = drawnLabel(config, type)
+  return mergeDeep(axis, {
+    axisLabel: {
+      formatter: (value: any, index: number) =>
+        categoryLabel(label(value, index), labelWidth),
+    },
+  })
+}
+
+/**
+ * A line's end points sit on the plot's edges, under the value axis' ticks. A
+ * time axis cannot take a half slot, so it is padded by a fixed distance on
+ * each side, whatever the span or the plot is wide. Echarts does this itself,
+ * but only for bars it draws. A lone date has no span to pad, and an axis whose
+ * caller set either end is theirs to lay out.
+ *
+ * `dataRange` is what the padding is not: the ticks that land in it say nothing
+ * about the series, so they go unlabelled (see `xAxisLabelFormat`).
+ */
+function timeInset(config: AxisChartBaseConfig, values: any[], width?: number) {
+  const { min, max } = config.xAxis.echartOptions ?? {}
+  if (min !== undefined || max !== undefined) return undefined
+
+  let first = Infinity
+  let last = -Infinity
+  for (const value of values) {
+    // Read the way echarts reads the points, so the pad is measured from them.
+    const time = dayjs(value).valueOf()
+    if (time < first) first = time
+    if (time > last) last = time
+  }
+  const plot = width ? plotWidth(config, width) : 0
+  if (!(last > first) || plot <= 2 * LINE_AXIS_INSET) return undefined
+
+  const padded = plot / (plot - 2 * LINE_AXIS_INSET)
+  const pad = ((last - first) * (padded - 1)) / 2
+  return {
+    extent: {
+      min: first - pad,
+      max: last + pad,
+      splitNumber: Math.round(TIME_AXIS_SPLIT_NUMBER * padded),
+    },
+    dataRange: [first, last] as const,
+  }
 }
 
 /**
@@ -304,7 +551,13 @@ export function buildXAxis(
  */
 function xAxisLabelFormat(
   type: ResolvedXAxis['type'],
-  opts: { tokens: ChartTokens; timeGrain?: TimeGrain; labelWidth?: number },
+  opts: {
+    tokens: ChartTokens
+    timeGrain?: TimeGrain
+    labelWidth?: number
+    /** A padded time axis labels only the ticks between these two. */
+    dataRange?: readonly [number, number]
+  },
 ) {
   if (type === 'time') {
     return {
@@ -313,7 +566,10 @@ function xAxisLabelFormat(
       // than as another tick. `primary` is echarts' own name for that level's
       // rich style.
       formatter: (value: any, _index: number, extra?: { level: number }) =>
-        formatTimeAxisLabel(value, opts.timeGrain, extra?.level),
+        opts.dataRange &&
+        (value < opts.dataRange[0] || value > opts.dataRange[1])
+          ? ''
+          : formatTimeAxisLabel(value, opts.timeGrain, extra?.level),
       rich: {
         primary: {
           color: opts.tokens.axisTitle,
@@ -339,6 +595,8 @@ type CategoryLabelFit = {
   rotate: number
   /** What a label is shortened to, when anything caps it. */
   labelWidth?: number
+  /** Every how many categories a label is drawn. Unset labels every one. */
+  step?: number
 }
 
 /**
@@ -351,8 +609,13 @@ type CategoryLabelFit = {
  * whichever layout carries more text: flat and shortened to the slot, or
  * tilted, which trades the slot for the depth below the axis. Wide slots keep
  * flat labels, because reading across beats reading up a diagonal; crowded ones
- * tilt, where a flat label would be down to a syllable. Whatever still collides
- * after that is thinned out by `hideOverlap`, as it always was.
+ * tilt, where a flat label would be down to a syllable.
+ *
+ * A tilt is bought to name every category, so it is only spent when it does:
+ * the slot has to hold a tilted line and the same clear air a flat label keeps.
+ * Past that, labels are dropped whichever way they lie, and a thinned axis
+ * reads better flat. It then labels every few categories from the first to
+ * the last, each label whole up to what a tilted one could carry.
  *
  * The whole axis takes one layout. Labels leaning two ways read as two axes.
  */
@@ -362,7 +625,6 @@ function categoryLabelFit(
     categories: any[]
     horizontal: boolean
     isRTL: boolean
-    boundaryGap: boolean
     width?: number
     type: ResolvedXAxis['type']
   },
@@ -382,45 +644,82 @@ function categoryLabelFit(
   if (horizontal) return { rotate: 0, labelWidth: categoryLabelWidth(width) }
 
   const slot = categorySlotWidth(config, opts)
-  if (!slot || fitsFlat(opts.categories, drawnLabel(config, type), slot))
-    return { rotate: 0 }
+  const label = drawnLabel(config, type)
+  if (!slot || fitsFlat(opts.categories, label, slot)) return { rotate: 0 }
 
   const flat = Math.floor(slot - CATEGORY_LABEL_GAP)
   const tilted = tiltedLabelWidth()
   if (flat >= tilted) return { rotate: 0, labelWidth: flat }
 
+  // Tilted labels run parallel, so what separates two of them is the slot
+  // measured across the diagonal.
+  if (slot * TILT_SIN >= LABEL_LINE_HEIGHT + CATEGORY_LABEL_GAP) {
+    return {
+      // The tilt leans towards the value axis. Its column of ticks is width the
+      // grid holds open, and nothing occupies it below the plot — which is
+      // exactly where a tilted label reaches. RTL puts that column on the other
+      // side, so the labels lean the other way.
+      rotate: isRTL ? -TILT_ANGLE : TILT_ANGLE,
+      labelWidth: tilted,
+    }
+  }
+
+  const widest = opts.categories.reduce(
+    (max: number, value, index) =>
+      Math.max(
+        max,
+        estimateTextWidth(label(value, index), AXIS_LABEL_FONT_SIZE),
+      ),
+    0,
+  )
+  const drawn = Math.min(widest, tilted)
+  // The labels at either end reach past their slots by half a label less half
+  // a slot, and echarts narrows the plot to keep them on the canvas. Measured
+  // against the slot before that, neighbours would collide and echarts would
+  // drop the first label.
+  const narrowed = slot - Math.max(0, drawn - slot) / opts.categories.length
   return {
-    // The tilt leans towards the value axis. Its column of ticks is width the
-    // grid holds open, and nothing occupies it below the plot — which is
-    // exactly where a tilted label reaches. RTL puts that column on the other
-    // side, so the labels lean the other way.
-    rotate: isRTL ? -TILT_ANGLE : TILT_ANGLE,
-    labelWidth: tilted,
+    rotate: 0,
+    labelWidth: widest > tilted ? tilted : undefined,
+    step: Math.ceil((drawn + CATEGORY_LABEL_GAP) / narrowed),
   }
 }
 
 /**
+ * Which categories a thinned axis labels: the first, the last, and as many as
+ * fit between them at least a step apart, spread evenly. echarts' own
+ * `interval` counts from the first and leaves the last to chance, which reads
+ * as a clipped axis, and pinning the last to it leaves a hole before it.
+ */
+function thinnedInterval(count: number, step: number) {
+  const last = count - 1
+  const gaps = Math.max(1, Math.floor(last / step))
+  const labelled = new Set(
+    Array.from({ length: gaps + 1 }, (_, i) => Math.round((i * last) / gaps)),
+  )
+  return (index: number) => labelled.has(index)
+}
+
+/** The room the x axis has: the chart less its edge pad and the value axes. */
+function plotWidth(config: AxisChartBaseConfig, width: number) {
+  return width - 2 * EDGE_PAD - valueAxisReserve(config)
+}
+
+/**
  * The room one category gets along the axis, or undefined where there is
- * nothing to decide from: a chart that has not been measured, one measured at
- * nothing, or a line with a single point, which has no neighbour to collide
- * with.
+ * nothing to decide from: a chart that has not been measured, or one measured
+ * at nothing. Only a column chart asks: a row chart's categories are stacked.
  */
 function categorySlotWidth(
   config: AxisChartBaseConfig,
-  opts: { categories: any[]; boundaryGap: boolean; width?: number },
+  opts: { categories: any[]; width?: number },
 ) {
-  if (!opts.width) return undefined
+  if (!opts.width || !opts.categories.length) return undefined
 
-  const plot = opts.width - 2 * EDGE_PAD - valueAxisReserve(config)
-  // `boundaryGap` gives every category a slot of its own to sit in the middle
-  // of; without it they sit on the dividers, so what has to hold a label is
-  // the distance between two ticks.
-  const slots = opts.boundaryGap
-    ? opts.categories.length
-    : opts.categories.length - 1
-
-  if (plot <= 0 || slots < 1) return undefined
-  return plot / slots
+  const plot = plotWidth(config, opts.width)
+  // A column chart's `boundaryGap` gives every category a slot of its own to
+  // sit in the middle of.
+  return plot > 0 ? plot / opts.categories.length : undefined
 }
 
 /**
@@ -485,8 +784,11 @@ function valueAxisReserve(config: AxisChartBaseConfig): number {
 
   const onY2 = (series: AxisChartSeriesConfig) => series.axis === 'y2'
   return (
-    tickColumnWidth(config, config.series.filter((s) => !onY2(s)), config.yAxis) +
-    tickColumnWidth(config, config.series.filter(onY2), config.y2Axis)
+    tickColumnWidth(
+      config,
+      config.series.filter((s) => !onY2(s)),
+      config.yAxis,
+    ) + tickColumnWidth(config, config.series.filter(onY2), config.y2Axis)
   )
 }
 
@@ -496,26 +798,15 @@ function tickColumnWidth(
   series: AxisChartSeriesConfig[],
   axisConfig: ChartYAxisConfig | undefined,
 ): number {
-  let low = Infinity
-  let high = -Infinity
-  for (const row of config.data ?? []) {
-    for (const one of series) {
-      const value = toNumber(row[one.name])
-      if (value === null) continue
-      if (value < low) low = value
-      if (value > high) high = value
-    }
-  }
-
+  const extent = valueExtent(config.data ?? [], series)
   // An axis told where to start or stop prints ticks between those, whatever the
-  // rows hold. An axis with nothing numeric to plot still draws, and prints 0.
-  const ends = [
-    axisConfig?.min ?? (low === Infinity ? 0 : low),
-    axisConfig?.max ?? (high === -Infinity ? 0 : high),
-  ]
+  // rows hold.
+  const ends = [axisConfig?.min ?? extent.min, axisConfig?.max ?? extent.max]
   const tick = drawnTick(axisConfig)
   const widest = Math.max(
-    ...ends.map((value) => estimateTextWidth(tick(value), AXIS_LABEL_FONT_SIZE)),
+    ...ends.map((value) =>
+      estimateTextWidth(tick(value), AXIS_LABEL_FONT_SIZE),
+    ),
   )
   return Math.ceil(widest) + AXIS_LABEL_MARGIN
 }
@@ -546,7 +837,9 @@ function categoryLabelWidth(width?: number) {
 
 function categoryLabel(label: string, labelWidth?: number) {
   if (!labelWidth) return label
-  return truncateMiddleToWidth(label, labelWidth, AXIS_LABEL_FONT_SIZE)
+  // zrender truncates against `width - 1`, not `width` (parseText.js), so a
+  // label fitted to the full width can still get an end ellipsis of its own.
+  return truncateMiddleToWidth(label, labelWidth - 1, AXIS_LABEL_FONT_SIZE)
 }
 
 /**
@@ -574,14 +867,183 @@ export function valueAxisIndex(
 export function buildValueAxes(
   config: AxisChartBaseConfig,
   tokens: ChartTokens,
-  opts: { horizontal: boolean; isRTL: boolean },
+  opts: {
+    horizontal: boolean
+    isRTL: boolean
+    /** Series names the legend has switched off. See `emptyAxisExtent`. */
+    hiddenSeries?: string[]
+  },
 ) {
-  const primary = buildValueAxis(config.yAxis, tokens, opts)
-  if (!hasSecondaryValueAxis(config, opts.horizontal)) return primary
+  const hidden = opts.hiddenSeries ?? []
+  const secondary = hasSecondaryValueAxis(config, opts.horizontal)
+  const onY2 = (series: AxisChartSeriesConfig) =>
+    secondary && series.axis === 'y2'
+
+  const lines = (axis: 'y' | 'y2') =>
+    referenceLineExtent(config.referenceLines, axis, secondary)
+
+  const primary = buildValueAxis(config.yAxis, tokens, {
+    ...opts,
+    lines: lines('y'),
+    integer: holdsWholeNumbers(
+      config.data ?? [],
+      config.series.filter((s) => !onY2(s)).map((s) => s.name),
+    ),
+    empty: emptyAxisExtent(
+      config,
+      config.series.filter((s) => !onY2(s)),
+      hidden,
+      lines('y'),
+    ),
+  })
+  if (!secondary) return primary
   return [
     primary,
-    buildValueAxis(config.y2Axis, tokens, { ...opts, secondary: true }),
+    buildValueAxis(config.y2Axis, tokens, {
+      ...opts,
+      secondary: true,
+      lines: lines('y2'),
+      integer: holdsWholeNumbers(
+        config.data ?? [],
+        config.series.filter(onY2).map((s) => s.name),
+      ),
+      empty: emptyAxisExtent(
+        config,
+        config.series.filter(onY2),
+        hidden,
+        lines('y2'),
+      ),
+    }),
   ]
+}
+
+/**
+ * The ends an axis holds while the legend has every one of its series switched
+ * off, and `null` while it still draws one.
+ *
+ * echarts blanks an axis that no series feeds: no ticks, no labels, and with
+ * them the gridlines the primary carries (see `buildValueAxis`). A dual-axis
+ * chart reaches that state on one click, so the ends its own series reach are
+ * handed over as fixed ones and the axis keeps the reading it had a moment
+ * earlier.
+ *
+ * A live axis is echarts' to scale. It rounds the ends better than fixing them
+ * does, and it is free to rescale to what is left on it.
+ */
+function emptyAxisExtent(
+  config: AxisChartBaseConfig,
+  series: AxisChartSeriesConfig[],
+  hidden: string[],
+  lines: { dataMin?: number; dataMax?: number },
+): ValueExtent | null {
+  if (!series.length) return null
+  if (series.some((one) => !hidden.includes(one.name))) return null
+  const { min, max } = valueExtent(config.data ?? [], series)
+  // A value axis holds 0 unless told to `scale`, and none of these are, so the
+  // ends have to reach it the way the live axis did.
+  return niceExtent(
+    Math.min(0, min, lines.dataMin ?? 0),
+    Math.max(0, max, lines.dataMax ?? 0),
+  )
+}
+
+export type ValueExtent = { min: number; max: number }
+
+/**
+ * Whether every value in these columns is a whole number: a count, which an
+ * axis should not split into halves. Read over every series rather than the
+ * visible ones, so switching one off in the legend does not re-tick the axis.
+ */
+export function holdsWholeNumbers(
+  rows: Record<string, any>[],
+  keys: string[],
+): boolean {
+  return rows.every((row) =>
+    keys.every((key) => {
+      const value = toNumber(row[key])
+      return value === null || Number.isInteger(value)
+    }),
+  )
+}
+
+/**
+ * The axis a reference line is read against. `'y2'` falls back to `'y'` on a
+ * chart that draws one value axis, the same rule a series follows.
+ */
+export function referenceLineAxis(
+  line: ReferenceLine,
+  hasSecondaryValueAxis: boolean,
+): 'x' | 'y' | 'y2' {
+  if (line.axis === 'x') return 'x'
+  return hasSecondaryValueAxis && line.axis === 'y2' ? 'y2' : 'y'
+}
+
+/**
+ * The span the reference lines on one axis reach, as echarts' `dataMin` and
+ * `dataMax`. echarts unions both into the extent the data reaches, so the axis
+ * stretches to every line and still rounds its ends as it does for data.
+ */
+export function referenceLineExtent(
+  lines: ReferenceLine[] | undefined,
+  axis: 'x' | 'y' | 'y2',
+  hasSecondaryValueAxis: boolean,
+): { dataMin?: number; dataMax?: number } {
+  const values: number[] = []
+  for (const line of lines ?? []) {
+    if (referenceLineAxis(line, hasSecondaryValueAxis) !== axis) continue
+    const value = toNumber(line.value)
+    if (value !== null) values.push(value)
+  }
+  if (!values.length) return {}
+  return { dataMin: Math.min(...values), dataMax: Math.max(...values) }
+}
+
+/**
+ * The low and the high a set of series reaches across the rows. Rows with
+ * nothing numeric in them read as 0 to 0, which is the scale echarts draws for
+ * them.
+ */
+export function valueExtent(
+  rows: Record<string, any>[],
+  series: AxisChartSeriesConfig[],
+): ValueExtent {
+  let low = Infinity
+  let high = -Infinity
+  for (const row of rows) {
+    for (const one of series) {
+      const value = toNumber(row[one.name])
+      if (value === null) continue
+      if (value < low) low = value
+      if (value > high) high = value
+    }
+  }
+  return { min: low === Infinity ? 0 : low, max: high === -Infinity ? 0 : high }
+}
+
+/** The steps a round axis interval is allowed to take, per power of ten. */
+const NICE_STEPS = [1, 2, 2.5, 5, 10]
+
+/**
+ * The extent widened until both ends sit on a round interval. echarts does this
+ * for an axis it scales itself; an axis handed a fixed `min` and `max` prints
+ * exactly what it was given, and a scale running to 1743 in five steps reads as
+ * noise.
+ */
+function niceExtent(min: number, max: number, splits = AXIS_SPLIT_NUMBER) {
+  if (!(max > min)) return { min, max: min + 1 }
+  const rough = (max - min) / splits
+  const magnitude = 10 ** Math.floor(Math.log10(rough))
+  const step =
+    (NICE_STEPS.find((s) => rough <= s * magnitude) ?? 10) * magnitude
+  return {
+    min: roundToStep(Math.floor(min / step) * step),
+    max: roundToStep(Math.ceil(max / step) * step),
+  }
+}
+
+/** Clears the float dust a multiple of 2.5 leaves behind: 0.30000000000000004. */
+function roundToStep(value: number) {
+  return Number(value.toPrecision(12))
 }
 
 /**
@@ -597,10 +1059,17 @@ export function buildValueAxis(
     isRTL: boolean
     /** Drawn opposite the primary, and aligned to its ticks. */
     secondary?: boolean
+    /** The ends to pin it to while nothing is drawn on it. See `emptyAxisExtent`. */
+    empty?: ValueExtent | null
+    /** The span its reference lines reach. See `referenceLineExtent`. */
+    lines?: { dataMin?: number; dataMax?: number }
+    /** Whether the values plotted on it are whole numbers. See `holdsWholeNumbers`. */
+    integer?: boolean
   },
 ) {
-  const { horizontal, isRTL } = opts
+  const { horizontal, isRTL, empty } = opts
   const secondary = Boolean(opts.secondary)
+  const integer = axisConfig?.integer ?? opts.integer
 
   const axis = {
     type: 'value',
@@ -610,16 +1079,20 @@ export function buildValueAxis(
     // the two sets of gridlines interleave and the plot reads as a mesh.
     alignTicks: secondary,
     // The value-axis title is chrome, not a mark: it is drawn as HTML above the
-    // plot (see ChartContainer's `plotLabel`) so it lines up with the chart
+    // plot (see ChartContainer's `yAxisTitle`) so it lines up with the chart
     // title whichever way the bars run.
-    min: axisConfig?.min,
-    max: axisConfig?.max,
+    min: axisConfig?.min ?? empty?.min,
+    max: axisConfig?.max ?? empty?.max,
+    ...opts.lines,
+    // A floor on the tick interval, so it only reaches a scale echarts would
+    // otherwise split below one.
+    ...(integer ? { minInterval: 1 } : {}),
     // Gridlines carry the reading of the plot; the axis line itself is noise.
     // Only the primary draws them: with aligned ticks the second set lands on
     // the same rows, so it adds nothing but a doubled line.
     splitLine: {
       show: !secondary,
-      lineStyle: { color: tokens.splitLine, ...DOTTED_LINE },
+      lineStyle: { color: tokens.gridline, ...DOTTED_LINE },
     },
     axisLine: { show: false },
     axisTick: { show: false },
@@ -631,6 +1104,9 @@ export function buildValueAxis(
       showMaxLabel: true,
       margin: AXIS_LABEL_MARGIN,
       color: tokens.axisLabel,
+      // Dropped back rather than hidden: the numbers stay readable, and the
+      // axis reads as belonging to the series the legend has switched off.
+      ...(empty ? { opacity: EMPTY_AXIS_OPACITY } : {}),
       fontSize: AXIS_LABEL_FONT_SIZE,
       formatter: (value: number) => formatValue(value, 1, true),
     },

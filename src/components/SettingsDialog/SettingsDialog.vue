@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model="modelValue" :size="size" bare>
+  <Dialog v-model:open="open" :size="size" bare>
     <!--
       TabsRoot wires the sidebar (TabsList) to the panels (TabsContent): roving
       arrow-key focus, aria-selected/aria-controls, and one visible panel at a
@@ -30,19 +30,20 @@
 </template>
 
 <script setup lang="ts">
-import { useEventListener } from '@vueuse/core'
+import { computed } from 'vue'
 import { TabsRoot } from 'reka-ui'
 import { Dialog } from '../Dialog'
 import type { SettingsDialogProps } from './types'
+import { useKeyboardShortcut } from '../../composables/useKeyboardShortcut'
 
 const props = withDefaults(defineProps<SettingsDialogProps>(), {
   size: '4xl',
-  shortcut: true,
+  keyboardShortcut: 'Mod+Shift+,',
   unmountOnHide: true,
 })
 
 /** Controls whether the dialog is open. */
-const modelValue = defineModel<boolean>({ default: false })
+const open = defineModel<boolean>('open', { default: false })
 
 /**
  * The selected tab — pairs with SettingsNavItem `:value` and SettingsPanel
@@ -60,17 +61,16 @@ defineSlots<{
   default?: () => any
 }>()
 
-// Cmd/Ctrl+Shift+, toggles the dialog. Use e.code (physical key) since Shift
-// rewrites e.key for "," to "<" on most layouts.
-useEventListener(
-  () => (typeof window === 'undefined' ? null : window),
-  'keydown',
-  (e: KeyboardEvent) => {
-    if (!props.shortcut) return
-    if (e.code === 'Comma' && e.shiftKey && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault()
-      modelValue.value = !modelValue.value
-    }
-  },
-)
+useKeyboardShortcut({
+  combo: computed(() =>
+    props.keyboardShortcut === false || props.keyboardShortcut === 'Mod+Shift+,'
+      ? 'Mod+Shift+Comma'
+      : props.keyboardShortcut,
+  ),
+  description: 'Toggle settings',
+  enabled: computed(() => props.keyboardShortcut !== false),
+  allowInInput: true,
+  allowInDialog: true,
+  handler: () => (open.value = !open.value),
+})
 </script>

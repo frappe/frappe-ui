@@ -1,6 +1,11 @@
-import { createFetch } from '@vueuse/core'
-import { docStore, type DispatchStamp } from './docStore'
+import {
+  createFetch,
+  type BeforeFetchContext,
+  type UseFetchOptions,
+} from '@vueuse/core'
+import { docStore } from './docStore'
 import { listStore } from './useList/listStore'
+import { LOCAL_WRITE, writeGate, type DispatchStamp } from './writeGate'
 
 export class FrappeResponseError extends Error {
   title: string
@@ -36,19 +41,78 @@ export class FrappeResponseError extends Error {
   }
 }
 
-// Every request takes a dispatch version from `docStore` when it is
-// dispatched, carried on its Response. The stores gate their writes on it: a
-// document is written only if no later-dispatched request has written it
-// already — without this, two concurrent writes to one document leave the
-// store on whichever response settled last (#1017). The bookkeeping lives in
-// `docStore`, so the docs side channel below and every store-writing hook
-// share one freshness domain.
-// `record` is whether the request mutates the server (anything but GET): only
-// mutating responses record their version in the store, a read is admitted on
-// its version but must not make an earlier-dispatched save stale.
-export type { DispatchStamp } from './docStore'
+// This is where a request takes its sequence number: every request stamped on
+// dispatch, the stamp carried on its Response, and the stores gate their
+// writes on it. See `writeGate` for the rule — this module is only the place
+// the number is minted and the place it is read back off the response.
+export type { DispatchStamp } from './writeGate'
 
 const dispatchStamps = new WeakMap<Response, DispatchStamp>()
+
+// Dispatch order again, a step earlier. `writeGate.next` numbers a request
+// when its fetch runs; this numbers it at the top of `execute`, before the
+// hook chain awaits anything, because `useCall.submit` has to tell a request
+// minted after it assigned its params from one that was already on its way.
+// A request reads the url and the payload at that same point, so the number
+// says exactly which params the request carries.
+let dispatchSeq = 0
+const requestSeqs = new WeakMap<object, number>()
+
+/** The last dispatch number handed out. Read it synchronously. */
+export function currentDispatchSeq(): number {
+  return dispatchSeq
+}
+
+/**
+ * The dispatch number of the request built on `options`. `useFetch` makes one
+ * `options` object per `execute` and every hook in the chain is handed that
+ * same object, so it names the request.
+ */
+function getRequestDispatchSeq(options: object): number | undefined {
+  return requestSeqs.get(options)
+}
+
+/**
+ * Tracks the newest request one `useFetch` instance has sent, whoever sent
+ * it: the instance's `execute`, or `useFetch`'s parameter watcher under
+ * `refetch: true`. `useFetch` aborts the request in flight when it sends a
+ * new one, so a request older than the newest was replaced. Its abort is not
+ * an error of the instance.
+ *
+ * Pass `beforeFetch` as the per-call `beforeFetch`. `createFetch` chains it
+ * after the factory's, which has already numbered the request.
+ *
+ * Wrap the per-call `onFetchError` in `onFetchError`. This is the one place a
+ * replaced request's abort is handled: it stops here and leaves the
+ * instance's `error` as it is (read through `getError`). Every other failure
+ * goes on to the wrapped handler.
+ */
+export function trackNewestRequest(getError: () => unknown) {
+  let newest = 0
+  return {
+    beforeFetch({ options }: BeforeFetchContext) {
+      const seq = getRequestDispatchSeq(options)
+      if (seq !== undefined && seq > newest) {
+        newest = seq
+      }
+    },
+    /** The dispatch number of the newest request sent so far. */
+    newest: () => newest,
+    onFetchError(handler: FetchErrorHook): FetchErrorHook {
+      return (ctx) => {
+        const seq = getRequestDispatchSeq(ctx.context.options)
+        if (seq !== undefined && seq < newest) {
+          // `useFetch` writes whatever is returned here into `error`, so
+          // hand back the error the newer request left there.
+          return { ...ctx, error: getError() }
+        }
+        return handler(ctx)
+      }
+    },
+  }
+}
+
+type FetchErrorHook = NonNullable<UseFetchOptions['onFetchError']>
 
 /**
  * The stamp put on a Response by the wrapped fetch below. The single source
@@ -67,14 +131,24 @@ export const useFrappeFetch = createFetch({
     // Wrapping the global fetch is required for vitest, and stamps each
     // response with its request's dispatch version.
     fetch: (input, init) => {
-      const version = docStore.nextWriteVersion()
-      const record = (init?.method ?? 'GET').toUpperCase() !== 'GET'
+      // The sequence is taken here, before the request goes out — dispatch
+      // order, not settle order, is what the gate compares. `record` is the
+      // one place the mutating/read rule is decided, so no other module has
+      // to re-derive it from a method string.
+      const stamp = writeGate.next(
+        (init?.method ?? 'GET').toUpperCase() !== 'GET',
+      )
       return fetch(input, init).then((response) => {
-        dispatchStamps.set(response, { version, record })
+        dispatchStamps.set(response, stamp)
         return response
       })
     },
     beforeFetch({ options }) {
+      // First hook in the chain, so this runs before `execute` awaits
+      // anything. A per-call `beforeFetch` is chained after it and reads the
+      // number back off `options`.
+      dispatchSeq += 1
+      requestSeqs.set(options, dispatchSeq)
       options.headers = setHeaders(options.headers || {})
       return { options }
     },
@@ -90,21 +164,15 @@ export const useFrappeFetch = createFetch({
         console.groupEnd()
       }
       if (responseData.docs) {
-        // A missing stamp means the response did not come from the wrapped
-        // fetch; treat it as the newest, and as recording. Unreachable today
-        // — every call site goes through the wrapped fetch — and it answers
-        // "no stamp" differently from `admitsWrite`, which treats an
-        // unstamped write as admitted-and-never-recording. Kept as the safer
-        // default for a docs payload (a mutation, in practice) if the fetch
-        // wrapper is ever bypassed. The stores gate per document. `setDocs`
-        // runs synchronously up to its IDB write, so its records are in
-        // place when `updateRows` checks them.
-        let stamp = getDispatchStamp(ctx.response) ?? {
-          version: docStore.nextWriteVersion(),
-          record: true,
-        }
+        // A response with no stamp did not come from the wrapped fetch above,
+        // so there is no dispatch order to place it in: `LOCAL_WRITE` — the
+        // one answer every store write gives to "no stamp". Unreachable
+        // today; every call site goes through the wrapped fetch. Both stores
+        // get the same stamp, so the docs and the rows of one response are
+        // gated as one write per document.
+        let stamp = getDispatchStamp(ctx.response) ?? LOCAL_WRITE
         docStore.setDocs(responseData.docs, stamp)
-        listStore.updateRows(responseData.docs, stamp.version)
+        listStore.updateRows(responseData.docs, stamp)
       }
       return ctx
     },

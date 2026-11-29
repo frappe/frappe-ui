@@ -41,6 +41,11 @@ export type PlotKeyboardArgs<T> = {
    * others, so a plot with one dimension answers to all four keys.
    */
   cross?: (delta: number) => void
+  /**
+   * Left and right, where one press is more than one mark: a calendar steps a
+   * week, and walks its days with up and down. Left out, they step one mark.
+   */
+  along?: (delta: number) => void
 }
 
 export type PlotKeyboardReturn = {
@@ -61,6 +66,13 @@ export type PlotKeyboardReturn = {
 }
 
 /**
+ * How long after a finger lifts its tap may still focus the plot. Browsers send
+ * the tap's mousedown right after the lift, or up to 300ms later on a page that
+ * can zoom, so this leaves room without taking a later key's focus.
+ */
+const TAP_FOCUS_DELAY = 1000
+
+/**
  * A keyboard path to the marks of an echarts plot.
  *
  * echarts draws into one element, so there are no per-mark DOM nodes to tab
@@ -78,6 +90,10 @@ export function usePlotKeyboard<T>(
   // there would pull the tooltip off the mark under the pointer, so a focus
   // that a pointer caused is left alone.
   let fromPointer = false
+  // A tap focuses the plot later than a mouse press does: after the finger
+  // lifts, on the mousedown the browser sends for the tap. When the finger
+  // lifted, so that focus still counts as the tap's.
+  let touchLiftedAt = -Infinity
 
   const marks = computed(() => args.marks())
   const count = computed(() => marks.value.length)
@@ -135,6 +151,12 @@ export function usePlotKeyboard<T>(
     args.cross(delta)
   }
 
+  /** Left and right, which step from no cursor as `cross` does. */
+  function along(delta: number) {
+    if (!args.along || index.value === null) return step(delta)
+    args.along(delta)
+  }
+
   function refresh() {
     if (index.value === null) return
     if (!count.value) return leave()
@@ -149,6 +171,7 @@ export function usePlotKeyboard<T>(
     index.value = null
     held = undefined
     fromPointer = false
+    touchLiftedAt = -Infinity
     args.clear(previous)
   }
 
@@ -166,10 +189,10 @@ export function usePlotKeyboard<T>(
 
     switch (event.key) {
       case 'ArrowRight':
-        step(1)
+        along(1)
         break
       case 'ArrowLeft':
-        step(-1)
+        along(-1)
         break
       case 'ArrowDown':
         cross(1)
@@ -211,14 +234,23 @@ export function usePlotKeyboard<T>(
     onPointerdown: () => {
       fromPointer = true
     },
-    onPointerup: () => {
+    onPointerup: (event?: PointerEvent) => {
+      fromPointer = false
+      if (event?.pointerType === 'touch') touchLiftedAt = event.timeStamp
+    },
+    // A touch that turns into a scroll ends here instead of in a release.
+    onPointercancel: () => {
       fromPointer = false
     },
     // Landing on the plot puts the cursor on the first mark, so the first
     // arrow press moves rather than announcing what focus already did.
-    onFocus: () => {
-      const pointer = fromPointer
+    onFocus: (event?: FocusEvent) => {
+      const pointer =
+        fromPointer ||
+        (event !== undefined &&
+          event.timeStamp - touchLiftedAt < TAP_FOCUS_DELAY)
       fromPointer = false
+      touchLiftedAt = -Infinity
       if (!pointer && index.value === null) step(1)
     },
     onBlur: leave,

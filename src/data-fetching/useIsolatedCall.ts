@@ -8,10 +8,15 @@ import {
   unref,
   watch,
 } from 'vue'
-import { canUseCachedFallback, useCall } from './useCall/useCall'
+import {
+  canUseCachedFallback,
+  transformCached,
+  useCall,
+  type StoreWritingCallOptions,
+} from './useCall/useCall'
 import { idbStore } from './idbStore'
 import { makeGetParams, normalizeCacheKey, unrefObject } from './utils'
-import { BasicParams, UseCallOptions } from './useCall/types'
+import { BasicParams } from './useCall/types'
 
 /**
  * A `useCall`-shaped object whose every `submit()` runs its own request.
@@ -36,7 +41,7 @@ import { BasicParams, UseCallOptions } from './useCall/types'
  *
  * Store writes do NOT follow that rule — they go through `onStoreWrite`,
  * which fires for every successful submit. `docStore`/`listStore` gate
- * themselves: every write carries its request's dispatch version, and the
+ * themselves: every write carries its request's sequence number, and the
  * stores reject a write for a document a later-dispatched request has
  * already written (#1017). That gate is per document and knows whether the
  * newer request actually landed, which this instance-wide rule does not: it
@@ -44,26 +49,21 @@ import { BasicParams, UseCallOptions } from './useCall/types'
  * and drop an older success whose newer submit failed.
  *
  * `submit()` keeps `useCall`'s outcome contract: it resolves with the
- * response, resolves `null` on a failed request (read `error`), and rejects
- * only when `beforeSubmit` throws.
+ * response and rejects when the request fails or when `beforeSubmit` throws.
+ * `execute`/`fetch`/`reload` resolve either way — actions reject, reads
+ * resolve (DAT-Q1).
  *
  * One default differs from `useCall`: `immediate` is `false` here, because
  * every consumer is a write member that must only fire on `submit()`.
  */
-// `onStoreWrite` is internal: `useDoc` and `useNewDoc` use it to write the
-// shared stores. It is not part of the public call options, because the
-// stores decide freshness for it and a consumer callback cannot.
-type IsolatedCallOptions<
-  TResponse,
-  TParams extends BasicParams,
-> = UseCallOptions<TResponse, TParams> & {
-  onStoreWrite?: (data: TResponse) => void
-}
-
+// Options are `useCall`'s, including its internal `onStoreWrite` seam, which
+// this composable passes straight through: `useDoc` and `useNewDoc` use it to
+// write the shared stores, and it carries the response's `WriteStamp` because
+// the stores will not take a write without one.
 export function useIsolatedCall<
   TResponse,
   TParams extends BasicParams = undefined,
->(options: IsolatedCallOptions<TResponse, TParams>) {
+>(options: StoreWritingCallOptions<TResponse, TParams>) {
   const {
     url,
     method = 'GET',
@@ -137,6 +137,7 @@ export function useIsolatedCall<
 
   async function run(
     effectiveParams: Record<string, any>,
+    { rejectOnError = false }: { rejectOnError?: boolean } = {},
   ): Promise<TResponse | null> {
     // Take a number. Holding the highest one is what earns the right to
     // write `data` and `error`, checked again when this submit settles.
@@ -154,8 +155,12 @@ export function useIsolatedCall<
     // happened to call submit, and stopped below so its watchers and
     // computeds do not pile up one set per submit.
     let scope = effectScope(true)
-    let call: ReturnType<typeof useCall<TResponse, Record<string, any>>> | null =
-      null
+    let call: ReturnType<
+      typeof useCall<TResponse, Record<string, any>>
+    > | null = null
+    // The response as the server sent it, which is what the cache holds.
+    // Copied before `transform` runs, because it may change it in place.
+    let rawResponse: TResponse | undefined
     try {
       call = scope.run(() =>
         useCall<TResponse, Record<string, any>>({
@@ -165,21 +170,25 @@ export function useIsolatedCall<
           immediate: false,
           refetch: false,
           staleOnError,
-          transform,
+          transform:
+            transform &&
+            ((data: TResponse) => {
+              if (normalizedCacheKey) rawResponse = structuredClone(data)
+              return transform(data)
+            }),
+          // Passed straight through, ungated: store writes run for every
+          // successful submit, carrying this request's stamp, and the stores
+          // reject the stale ones per document — a finer and better-informed
+          // rule than the newest-started gate below.
+          onStoreWrite,
           onSuccess: (data: TResponse) => {
-            // Store writes run for every successful submit. They carry this
-            // request's dispatch stamp (this hook runs inside `useCall`'s
-            // write-version window), and the stores reject the stale ones
-            // per document — a finer and better-informed rule than the
-            // newest-started gate below.
-            onStoreWrite?.(data)
             // The consumer hooks and the cache write are shared side
             // effects, so they keep the newest-wins gate that `data` and
             // `error` use: a stale response must not overwrite a fresher
             // one in idb, nor report itself as the current outcome.
             if (!isNewest()) return
             if (normalizedCacheKey) {
-              idbStore.set(normalizedCacheKey, data)
+              idbStore.set(normalizedCacheKey, transform ? rawResponse : data)
             }
             onSuccess?.(data)
           },
@@ -191,9 +200,17 @@ export function useIsolatedCall<
       )!
       inflight.add(call)
 
-      // Resolves with the response, or `null` on a failed request — the same
-      // contract `submit()` keeps toward its own caller.
-      let response = (await call.submit(effectiveParams)) ?? null
+      // Resolves with the response, or `null` on a failed request. `run`
+      // then rejects for `submit()`; `execute()` gets the `null`.
+      // `useCall.submit` rejects on a failed request (DAT-Q1). The
+      // newest-wins gate below decides what happens next, so the failure is
+      // read off `call.error` rather than caught here. An unexpected
+      // rejection — one that left no error behind — still propagates.
+      let response =
+        (await call.submit(effectiveParams).catch((thrown) => {
+          if (!call!.error) throw thrown
+          return null
+        })) ?? null
       let callError = (call.error ?? null) as Error | null
 
       // A newer submit started while this one was in flight, so this answer
@@ -210,6 +227,10 @@ export function useIsolatedCall<
           error.value = null
         }
       }
+      // Actions reject, reads resolve (DAT-Q1). A stale submit still rejects
+      // toward its own caller: it answers for the request it sent, which is
+      // the same rule its resolved value follows.
+      if (rejectOnError && callError) throw callError
       return response
     } finally {
       pending.value -= 1
@@ -230,7 +251,7 @@ export function useIsolatedCall<
       submitParams.value = params
     }
     if (!refetch) {
-      return run(computedParams.value)
+      return run(computedParams.value, { rejectOnError: true })
     }
   }
 
@@ -265,14 +286,7 @@ export function useIsolatedCall<
         submitData.value == null ||
         error.value)
     ) {
-      let cachedData = cachedResponse.value as TResponse
-      if (transform) {
-        let returnValue = transform(cachedData)
-        if (returnValue !== undefined) {
-          cachedData = returnValue
-        }
-      }
-      return cachedData
+      return cachedResponse.value as TResponse
     }
     return submitData.value
   })
@@ -280,7 +294,7 @@ export function useIsolatedCall<
   if (normalizedCacheKey) {
     idbStore.get(normalizedCacheKey).then((data) => {
       if (data) {
-        cachedResponse.value = data
+        cachedResponse.value = transformCached(data as TResponse, transform)
       }
     })
   }

@@ -50,6 +50,8 @@ export type UseChartReturn = {
   resize: () => void
   /** Measured plot width, 0 until the container has one. Follows resizes. */
   width: Ref<number>
+  /** Measured plot height, as `width`. */
+  height: Ref<number>
 }
 
 const RESIZE_DEBOUNCE_MS = 100
@@ -82,6 +84,17 @@ function whenFontsSettled(): Promise<void> {
   return settling
 }
 
+/**
+ * Whether an option puts anything on the plot. Every chart here builds its own
+ * `series[].data` rather than handing echarts a `dataset`, so one read covers
+ * every family.
+ */
+export function drawsSomething(option: EChartsCoreOption) {
+  const series = (option as any).series
+  const list = Array.isArray(series) ? series : series ? [series] : []
+  return list.some((entry: any) => entry?.data?.length > 0)
+}
+
 export function useChart({
   container,
   option,
@@ -90,6 +103,18 @@ export function useChart({
 }: UseChartArgs): UseChartReturn {
   const chart = shallowRef<ECharts>()
   let unmounted = false
+
+  // The entry animation belongs to the chart arriving, not to every later
+  // option. `notMerge` rebuilds the series each time, so echarts replays that
+  // entry animation on any change — a colour tweak in a chart builder makes the
+  // whole plot grow from nothing again. Zeroing the initial duration after the
+  // first render leaves the chart still while it is edited.
+  //
+  // The flag turns on the first option that *draws*, not the first one set. A
+  // chart that fetches its rows sets an empty option first, and the plot stays
+  // mounted through the loading and empty states — so counting that one would
+  // spend the entry animation before the reader has seen anything.
+  let drawn = false
 
   // `chart` is a shallowRef, so this re-runs once the instance exists and then
   // on every reactive change inside the option getter. Nothing is built before
@@ -100,16 +125,22 @@ export function useChart({
     if (!instance) return
     const nextOption = option()
     if (!nextOption) return
-    instance.setOption(nextOption, { notMerge: true, lazyUpdate: true })
+    instance.setOption(
+      drawn ? { ...nextOption, animationDuration: 0 } : nextOption,
+      { notMerge: true, lazyUpdate: true },
+    )
+    drawn ||= drawsSomething(nextOption)
   })
 
   const width = ref(0)
+  const height = ref(0)
 
   // Sizes decided in pixels — the cap on a horizontal chart's label column —
   // are built into the option, so a resize has to re-run the builder as well as
   // re-lay the plot. Publishing the width here is what makes it re-run.
   const resize = () => {
     width.value = container.value?.clientWidth ?? 0
+    height.value = container.value?.clientHeight ?? 0
     // The plot slides to its new size, unless the reader has asked for less
     // movement — a whole chart re-laying itself is a large piece of motion.
     chart.value?.resize({
@@ -141,6 +172,7 @@ export function useChart({
     const instance = init(el, undefined, { renderer: 'svg' })
     chart.value = instance
     width.value = el.clientWidth
+    height.value = el.clientHeight
 
     for (const [name, handler] of Object.entries(events ?? {})) {
       instance.on(name, handler)
@@ -175,5 +207,5 @@ export function useChart({
   const dispatch = (payload: Record<string, any>) =>
     chart.value?.dispatchAction(payload as any)
 
-  return { chart, dispatch, resize, width }
+  return { chart, dispatch, resize, width, height }
 }

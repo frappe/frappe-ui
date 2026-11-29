@@ -54,6 +54,21 @@ function mountEditor(
   return value
 }
 
+function pastePlainText(text: string) {
+  cy.get('.ProseMirror').click()
+  cy.get('.ProseMirror').then(($el) => {
+    const clipboardData = new DataTransfer()
+    clipboardData.setData('text/plain', text)
+    $el[0].dispatchEvent(
+      new ClipboardEvent('paste', {
+        clipboardData,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+  })
+}
+
 describe('v1 editor browser behavior', () => {
   it('hides slash commands whose capabilities are unavailable', () => {
     mountEditor({
@@ -77,6 +92,77 @@ describe('v1 editor browser behavior', () => {
     cy.contains('button', 'Task List').should('not.exist')
     cy.contains('button', 'Image').should('not.exist')
     cy.contains('button', 'Video').should('not.exist')
+  })
+
+  // ED-Q7: RichTextKit leaves the table-of-contents node out until asked. The
+  // slash command prunes itself against the schema, so its absence is visible.
+  it('drops the table-of-contents command until `toc` is added', () => {
+    mountEditor()
+
+    cy.get('.ProseMirror').click().type('/Contents')
+
+    cy.contains('button', 'Table of Contents').should('not.exist')
+  })
+
+  it('shows the table-of-contents command once `toc: {}` is passed', () => {
+    mountEditor({ extensions: [RichTextKit.configure({ toc: {} })] })
+
+    cy.get('.ProseMirror').click().type('/Contents')
+
+    cy.contains('button', 'Table of Contents').should('be.visible')
+  })
+
+  // ED-Q4: `slashCommands: { items }` replaces the built-in registry.
+  it('replaces the built-in slash menu with a custom item list', () => {
+    const inserted = cy.spy().as('inserted')
+    mountEditor({
+      extensions: [
+        RichTextKit.configure({
+          slashCommands: {
+            items: [
+              {
+                title: 'Insert signature',
+                icon: 'lucide-pen-line',
+                command: ({ editor, range }) => {
+                  editor.chain().focus().deleteRange(range).run()
+                  inserted()
+                },
+              },
+            ],
+          },
+        }),
+      ],
+    })
+
+    cy.get('.ProseMirror').click().type('/')
+
+    cy.contains('button', 'Insert signature').should('be.visible')
+    cy.contains('button', 'Heading 2').should('not.exist')
+
+    cy.contains('button', 'Insert signature').click()
+    cy.get('@inserted').should('have.been.calledOnce')
+  })
+
+  // ED-Q6: mention items are `{ label, value }`; `value` is the stored id.
+  it('lists a mention by its label and stores its value', () => {
+    mountEditor({
+      extensions: [
+        RichTextKit.configure({
+          mention: {
+            items: [{ label: 'Jane Doe', value: 'jane@example.com' }],
+          },
+        }),
+      ],
+    })
+
+    cy.get('.ProseMirror').click().type('@Jane')
+
+    cy.contains('Jane Doe').should('be.visible')
+    cy.get('.ProseMirror').type('{enter}')
+
+    cy.get('.ProseMirror span.mention')
+      .should('have.attr', 'data-id', 'jane@example.com')
+      .and('have.attr', 'data-label', 'Jane Doe')
   })
 
   it('renders editor content as the contenteditable root', () => {
@@ -129,6 +215,38 @@ describe('v1 editor browser behavior', () => {
     cy.get('.ProseMirror').click('bottomRight', { force: true })
 
     cy.contains('a', 'https://example.com').should('not.exist')
+  })
+
+  it('pastes an embeddable URL as a link and embeds it on request', () => {
+    const value = mountEditor()
+
+    pastePlainText('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+
+    cy.contains('.ProseMirror a', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+    cy.get('.ProseMirror iframe').should('not.exist')
+
+    cy.contains('button', 'Embed').click()
+
+    cy.contains('button', 'Embed').should('not.exist')
+    cy.get('.ProseMirror a').should('not.exist')
+    cy.wrap(value)
+      .its('value')
+      .should('contain', 'youtube.com/embed/dQw4w9WgXcQ')
+  })
+
+  it('keeps the pasted link when the embed prompt is dismissed', () => {
+    const value = mountEditor()
+
+    pastePlainText('https://docs.google.com/document/d/abc/edit')
+    cy.contains('button', 'Embed').should('be.visible')
+
+    cy.get('.ProseMirror').type(' more')
+
+    cy.contains('button', 'Embed').should('not.exist')
+    cy.wrap(value)
+      .its('value')
+      .should('contain', 'href="https://docs.google.com/document/d/abc/edit"')
+      .and('not.contain', '<iframe')
   })
 
   it('opens the image viewer when a readonly image is clicked', () => {

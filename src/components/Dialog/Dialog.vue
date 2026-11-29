@@ -2,7 +2,7 @@
   <DialogRoot v-model:open="isOpen">
     <DialogPortal :to="portalTarget">
       <DialogOverlay
-        class="fixed inset-0 bg-black-overlay-200 dark:bg-black-overlay-700 dialog-overlay outline-none"
+        class="fixed inset-0 z-50 bg-black-overlay-200 dark:bg-black-overlay-700 dialog-overlay outline-none"
         :data-dialog="props.title"
         @after-leave="$emit('after-leave')"
       />
@@ -18,7 +18,7 @@
         Keeping the content out of the overlay restores click-to-focus.
       -->
       <div
-        class="fixed inset-0 overflow-y-auto dialog-scroll-container"
+        class="fixed inset-0 z-50 overflow-y-auto dialog-scroll-container"
         :class="{ 'pointer-events-none': !isOpen }"
       >
         <div
@@ -29,6 +29,7 @@
         >
           <DialogContent
             ref="contentRef"
+            data-slot="content"
             class="my-8 inline-block w-full transform overflow-hidden rounded-7 bg-surface-elevation-1 text-start align-middle shadow-xl dialog-content focus-visible:outline-none"
             :class="sizeClass"
             @open-auto-focus="handleOpenAutoFocus"
@@ -39,7 +40,7 @@
             "
             @interact-outside="
               (e: Event) => {
-                if (!isDismissible) e.preventDefault()
+                if (!isDismissible || isEditorFloating(e)) e.preventDefault()
               }
             "
           >
@@ -54,18 +55,23 @@
                       v-if="showHeader"
                       class="mb-6 flex items-center justify-between"
                     >
-                      <div class="flex items-center space-x-2 flex-1">
+                      <div class="flex items-center gap-2 flex-1">
                         <div
-                          v-if="resolvedIcon && isLucide(resolvedIcon.name)"
+                          v-if="hasIcon"
+                          data-slot="icon"
                           class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full"
                           :class="dialogIconBgClasses"
                         >
                           <span
-                            :class="[
-                              resolvedIcon.name,
-                              'size-4',
-                              dialogIconClasses,
-                            ]"
+                            v-if="lucideIcon"
+                            :class="[lucideIcon, 'size-4', dialogIconClasses]"
+                            aria-hidden="true"
+                          />
+                          <component
+                            :is="componentIcon"
+                            v-else
+                            class="size-4"
+                            :class="dialogIconClasses"
                             aria-hidden="true"
                           />
                         </div>
@@ -102,6 +108,7 @@
 
               <div
                 v-if="reactiveActions.length || $slots.actions"
+                data-slot="actions"
                 class="px-4 pb-7 pt-4 sm:px-6"
               >
                 <slot
@@ -133,7 +140,7 @@
               as-child
             >
               <Button
-                class="absolute right-4 top-4 z-10"
+                class="absolute end-4 top-4 z-10"
                 variant="ghost"
                 label="Close"
               >
@@ -159,20 +166,21 @@ import {
   DialogDescription,
   DialogClose,
 } from 'reka-ui'
-import { computed, reactive, ref, useSlots, watchEffect } from 'vue'
+import { computed, reactive, ref, watchEffect } from 'vue'
 import type { ComponentPublicInstance } from 'vue'
 import { useAutofocusOnOpen } from '../../composables/useAutofocusOnOpen'
 import { usePortalTarget } from '../../composables/usePortalTarget'
 import { Button } from '../Button'
+import { useReactiveSlots } from '../../composables/useReactiveSlots'
 import {
   warnUnsupportedIconString,
+  warnUnsupportedIconObject,
   isLucideIconString,
 } from '../../utils/iconString'
 import type {
   DialogProps,
   DialogEmits,
   DialogSlots,
-  DialogIcon,
   DialogTheme,
   DialogReactiveAction,
 } from './types'
@@ -192,13 +200,20 @@ const props = withDefaults(defineProps<DialogProps>(), {
 
 const emit = defineEmits<DialogEmits>()
 
-const slots = defineSlots<DialogSlots>()
+defineSlots<DialogSlots>()
 
 const portalTarget = usePortalTarget()
 
-const allSlots = useSlots()
+const slots = useReactiveSlots<DialogSlots>()
 
 const isDismissible = computed(() => props.dismissible !== false)
+
+// the editor's suggestion menus (@mention, /, #, :) live on <body>; picking from one isn't leaving the dialog
+function isEditorFloating(e: Event) {
+  return (
+    e.target instanceof Element && !!e.target.closest('[data-editor-floating]')
+  )
+}
 
 const sizeClass = computed(() => {
   const map: Record<string, string> = {
@@ -235,23 +250,35 @@ function close() {
   isOpen.value = false
 }
 
-// Resolved icon.
-const resolvedIcon = computed<DialogIcon | null>(() => {
-  const raw = props.icon
-  if (!raw) return null
-  if (typeof raw === 'string') return { name: raw }
-  return raw
-})
+// Resolved icon: a `lucide-*` class name, or a component to render.
+const lucideIcon = computed(() =>
+  typeof props.icon === 'string' && isLucideIconString(props.icon)
+    ? props.icon
+    : null,
+)
+
+const componentIcon = computed(() =>
+  props.icon && typeof props.icon !== 'string' ? props.icon : null,
+)
+
+const hasIcon = computed(() => Boolean(lucideIcon.value || componentIcon.value))
 
 watchEffect(() => {
-  warnUnsupportedIconString('Dialog', 'icon', resolvedIcon.value?.name)
+  if (typeof props.icon === 'string') {
+    warnUnsupportedIconString('Dialog', 'icon', props.icon)
+  } else if (props.icon) {
+    // The removed `{ name, theme }` object is not a string, so it reaches the
+    // component branch and paints a badge with nothing in it. No shim
+    // (ADR-0008), but the app gets told once.
+    warnUnsupportedIconObject('Dialog', 'icon', props.icon)
+  }
 })
 
 if (import.meta.env.DEV) {
   let warnedBareTitle = false
   let warnedBareActions = false
   watchEffect(() => {
-    if (props.bare && (props.title || resolvedIcon.value) && !warnedBareTitle) {
+    if (props.bare && (props.title || props.icon) && !warnedBareTitle) {
       console.warn(
         '[frappe-ui] Dialog `title`/`icon` have no effect when `bare` is true. Render them yourself inside `#default`.',
       )
@@ -266,15 +293,13 @@ if (import.meta.env.DEV) {
   })
 }
 
-const iconTheme = computed<DialogTheme | null>(
-  () => resolvedIcon.value?.theme ?? null,
-)
+const iconTheme = computed<DialogTheme | null>(() => props.theme ?? null)
 
 const dialogIconBgClasses = computed(() => {
   const theme = iconTheme.value
   if (!theme) return 'bg-surface-gray-2'
   const map: Record<DialogTheme, string> = {
-    yellow: 'bg-surface-amber-2',
+    amber: 'bg-surface-amber-2',
     blue: 'bg-surface-blue-2',
     red: 'bg-surface-red-2',
     green: 'bg-surface-green-2',
@@ -286,7 +311,7 @@ const dialogIconClasses = computed(() => {
   const theme = iconTheme.value
   if (!theme) return 'text-ink-gray-5'
   const map: Record<DialogTheme, string> = {
-    yellow: 'text-ink-amber-5',
+    amber: 'text-ink-amber-5',
     blue: 'text-ink-blue-5',
     red: 'text-ink-red-7',
     green: 'text-ink-green-5',
@@ -304,8 +329,15 @@ const dialogPositionClasses = computed(() => {
 })
 
 const dialogPositionStyles = computed(() => {
+  // A number is pixels. Vue writes the value straight to the CSSOM, which
+  // drops a unitless length, so `:padding-top="80"` used to remove the
+  // position padding and add nothing back.
   if (props.paddingTop) {
-    return { paddingTop: props.paddingTop }
+    const value =
+      typeof props.paddingTop === 'number'
+        ? `${props.paddingTop}px`
+        : props.paddingTop
+    return { paddingTop: value }
   }
   return {}
 })
@@ -344,14 +376,10 @@ const isSingleActionFullWidth = computed(() => {
 // is title/slot-driven only — the close button lives independently.
 const showHeader = computed(() => {
   if (props.bare) return false
-  if (allSlots.title) return true
+  if (slots.title) return true
   if (props.title) return true
   return false
 })
-
-function isLucide(name: string | undefined) {
-  return isLucideIconString(name)
-}
 
 // Honor a descendant `[autofocus]` element on open. Reka's FocusScope
 // otherwise focuses the content wrapper (or the first tabbable element),

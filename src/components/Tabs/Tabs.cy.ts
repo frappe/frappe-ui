@@ -1,5 +1,6 @@
 import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { ConfigProvider } from 'reka-ui'
 import Tabs from './Tabs.vue'
 import TabList from './TabList.vue'
 import TabTrigger from './TabTrigger.vue'
@@ -37,8 +38,13 @@ describe('Tabs', () => {
       slots: {
         'tab-prefix': ({ tab }: { tab: (typeof items)[number] }) =>
           h('span', `[${tab.value}`),
-        'tab-label': ({ tab, selected }: { tab: (typeof items)[number]; selected: boolean }) =>
-          h('span', `${tab.label}${selected ? '*' : ''}`),
+        'tab-label': ({
+          tab,
+          active,
+        }: {
+          tab: (typeof items)[number]
+          active: boolean
+        }) => h('span', `${tab.label}${active ? '*' : ''}`),
         'tab-suffix': () => h('span', ']'),
         'tab-panel': ({ tab }: { tab: (typeof items)[number] }) =>
           h('div', `${tab.label} content`),
@@ -55,6 +61,31 @@ describe('Tabs', () => {
     // must be able to target both with one selector (P10).
     cy.mount(Tabs, { props: { tabs: items, variant: 'subtle' } })
     cy.get('[data-slot="tab-list"] [data-slot="tab-indicator"]').should('exist')
+  })
+
+  it('clips the pill indicator so its shadow stops at the track', () => {
+    cy.mount(Tabs, { props: { tabs: items, variant: 'subtle' } })
+
+    // The track can't clip: it would cut a focused trigger's ring too. The
+    // layer holding the indicator does it instead.
+    cy.get('[data-slot="tab-list"]').should(
+      'not.have.css',
+      'overflow',
+      'hidden',
+    )
+    cy.get('[data-slot="tab-indicator"]')
+      .parent()
+      .should('have.css', 'overflow', 'hidden')
+
+    // Square corners would clip the edges and leave the corners bleeding,
+    // which is the bug. The layer has to round like the track.
+    cy.get('[data-slot="tab-list"]').then(($track) => {
+      const radius = getComputedStyle($track[0]).borderRadius
+      expect(radius, 'track radius').not.to.equal('0px')
+      cy.get('[data-slot="tab-indicator"]')
+        .parent()
+        .should('have.css', 'border-radius', radius)
+    })
   })
 
   it('renders vertically', () => {
@@ -292,9 +323,7 @@ describe('Tabs', () => {
         {
           path: '/settings/billing',
           component: { template: '<router-view />' },
-          children: [
-            { path: 'history', component: { template: '<div />' } },
-          ],
+          children: [{ path: 'history', component: { template: '<div />' } }],
         },
       ],
     })
@@ -358,7 +387,11 @@ describe('Tabs', () => {
           },
           () => [
             h(TabList, { variant: 'underline' }, () => [
-              h(TabTrigger, { value: 'inbox', label: 'Inbox', route: '/inbox' }),
+              h(TabTrigger, {
+                value: 'inbox',
+                label: 'Inbox',
+                route: '/inbox',
+              }),
               h(TabTrigger, { value: 'sent', label: 'Sent', route: '/sent' }),
             ]),
           ],
@@ -723,6 +756,221 @@ describe('Tabs', () => {
       .should('have.attr', 'data-state', 'active')
   })
 
+  // A clicked non-route trigger holds selection until the route leaves the
+  // page it was clicked from: a navigation that lands on a different path, or
+  // a change in the tab the URL matches. A query-only or hash-only write that
+  // keeps the same tab matched holds it. The cases below share one mixed list
+  // and differ only in where they navigate.
+  function mixedRouter() {
+    return createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: { template: '<div />' } },
+        {
+          path: '/inbox',
+          component: { template: '<router-view />' },
+          children: [
+            { path: '', component: { template: '<div />' } },
+            { path: ':id', component: { template: '<div />' } },
+          ],
+        },
+        { path: '/sent', component: { template: '<div />' } },
+      ],
+    })
+  }
+
+  const MixedList = defineComponent({
+    render: () =>
+      h(Tabs, null, () => [
+        h(TabList, { variant: 'underline' }, () => [
+          h(TabTrigger, { value: 'inbox', label: 'Inbox', route: '/inbox' }),
+          h(TabTrigger, { value: 'sent', label: 'Sent', route: '/sent' }),
+          h(TabTrigger, { value: 'drafts', label: 'Drafts' }),
+        ]),
+      ]),
+  })
+
+  function mountMixedAt(router: ReturnType<typeof mixedRouter>, path: string) {
+    cy.wrap(router.push(path))
+    cy.mount(MixedList, { global: { plugins: [router] } })
+  }
+
+  function expectTabState(label: string, state: 'active' | 'inactive') {
+    cy.contains('[role=tab]', label)
+      .find('[data-state]')
+      .should('have.attr', 'data-state', state)
+  }
+
+  for (const [name, first, second] of [
+    [
+      'the panel writes its own state to the query',
+      { query: { page: '2' } },
+      { query: { page: '3' } },
+    ],
+    [
+      'the panel writes its own state to the hash',
+      { hash: '#recent' },
+      { hash: '#older' },
+    ],
+  ] as const) {
+    it(`keeps a local selection when ${name}`, () => {
+      const router = mixedRouter()
+      mountMixedAt(router, '/inbox')
+
+      cy.contains('[role=tab]', 'Drafts').click()
+      expectTabState('Drafts', 'active')
+
+      // The Drafts panel paginates through the URL. The path and the matched
+      // tab both stay put, so this is the panel talking about itself —
+      // clearing here would throw the user out of the panel they are standing
+      // in and back onto Inbox.
+      cy.then(() => router.push(first))
+      expectTabState('Drafts', 'active')
+      expectTabState('Inbox', 'inactive')
+
+      // And held across the next page of the same panel.
+      cy.then(() => router.push(second))
+      expectTabState('Drafts', 'active')
+      expectTabState('Inbox', 'inactive')
+    })
+  }
+
+  it('ends a local selection when a child route opens under the same tab', () => {
+    const router = mixedRouter()
+    mountMixedAt(router, '/inbox')
+
+    cy.contains('[role=tab]', 'Drafts').click()
+    expectTabState('Drafts', 'active')
+
+    // Inbox still matches at `/inbox/42`, but the path changed: this is a
+    // different page, not the Drafts panel talking about itself.
+    cy.then(() => router.push('/inbox/42'))
+    expectTabState('Inbox', 'active')
+    expectTabState('Drafts', 'inactive')
+  })
+
+  it('ends a local selection when navigation lands on another tab', () => {
+    const router = mixedRouter()
+    mountMixedAt(router, '/inbox')
+
+    cy.contains('[role=tab]', 'Drafts').click()
+    expectTabState('Drafts', 'active')
+
+    cy.then(() => router.push('/sent'))
+    expectTabState('Sent', 'active')
+    expectTabState('Drafts', 'inactive')
+  })
+
+  it('ends a local selection when the tab the URL matches changes', () => {
+    const router = mixedRouter()
+    const inboxRoute = ref('/inbox')
+    const Harness = defineComponent({
+      render: () =>
+        h(Tabs, null, () => [
+          h(TabList, { variant: 'underline' }, () => [
+            h(TabTrigger, {
+              value: 'inbox',
+              label: 'Inbox',
+              route: inboxRoute.value,
+            }),
+            h(TabTrigger, { value: 'sent', label: 'Sent', route: '/sent' }),
+            h(TabTrigger, { value: 'drafts', label: 'Drafts' }),
+          ]),
+        ]),
+    })
+
+    cy.wrap(router.push('/sent'))
+    cy.mount(Harness, { global: { plugins: [router] } })
+
+    cy.contains('[role=tab]', 'Drafts').click()
+    expectTabState('Drafts', 'active')
+
+    // Repointing Inbox at the URL already showing makes Inbox the matched tab
+    // — it comes first in document order. No navigation happens here, so the
+    // path test cannot see it; the matched tab changing has to end the click
+    // on its own.
+    cy.then(() => {
+      inboxRoute.value = '/sent'
+    })
+    expectTabState('Inbox', 'active')
+    expectTabState('Drafts', 'inactive')
+    cy.then(() => {
+      expect(router.currentRoute.value.fullPath).to.equal('/sent')
+    })
+  })
+
+  it('keeps a local selection when a navigation does not land', () => {
+    const router = mixedRouter()
+    router.beforeEach((to) => to.path !== '/sent')
+    mountMixedAt(router, '/inbox')
+
+    cy.contains('[role=tab]', 'Drafts').click()
+    expectTabState('Drafts', 'active')
+
+    // An aborted navigation changed nothing the user can see, so it must not
+    // throw away what they picked.
+    cy.then(() => router.push('/sent'))
+    expectTabState('Drafts', 'active')
+    cy.then(() => {
+      expect(router.currentRoute.value.fullPath).to.equal('/inbox')
+    })
+
+    // Neither does a duplicate push of the URL already showing.
+    cy.then(() => router.push('/inbox'))
+    expectTabState('Drafts', 'active')
+  })
+
+  it('hands selection back when a routed trigger the route already matches is clicked', () => {
+    const router = mixedRouter()
+    mountMixedAt(router, '/inbox')
+
+    cy.contains('[role=tab]', 'Drafts').click()
+    expectTabState('Drafts', 'active')
+
+    // The URL is already `/inbox`, so this click is a duplicate navigation
+    // and never lands. The click itself has to end the override.
+    cy.contains('[role=tab]', 'Inbox').click()
+    expectTabState('Inbox', 'active')
+    expectTabState('Drafts', 'inactive')
+    cy.then(() => {
+      expect(router.currentRoute.value.fullPath).to.equal('/inbox')
+    })
+  })
+
+  it('leaves a bound model alone when the route changes', () => {
+    const router = mixedRouter()
+    const onUpdate = cy.stub().as('update')
+    const Harness = defineComponent({
+      render: () =>
+        h(
+          Tabs,
+          { modelValue: 'drafts', 'onUpdate:modelValue': onUpdate },
+          () => [
+            h(TabList, { variant: 'underline' }, () => [
+              h(TabTrigger, {
+                value: 'inbox',
+                label: 'Inbox',
+                route: '/inbox',
+              }),
+              h(TabTrigger, { value: 'drafts', label: 'Drafts' }),
+            ]),
+          ],
+        ),
+    })
+
+    // A bound model turns route mode off entirely: navigation neither
+    // changes the selection nor emits.
+    cy.wrap(router.push('/inbox'))
+    cy.mount(Harness, { global: { plugins: [router] } })
+    expectTabState('Drafts', 'active')
+
+    cy.then(() => router.push('/inbox?filter=unread'))
+    expectTabState('Drafts', 'active')
+    cy.then(() => router.push('/sent'))
+    expectTabState('Drafts', 'active')
+    cy.get('@update').should('not.have.been.called')
+  })
+
   it('skips disabled triggers with the keyboard and on click', () => {
     cy.mount(Tabs, {
       props: {
@@ -801,6 +1049,33 @@ describe('Tabs', () => {
       })
     })
   }
+
+  it('slides the subtle pill onto the selected trigger', () => {
+    // The pill sits in a clip layer, so reka positions it from a containing
+    // block that is not the tablist. The layer's box matches the tablist's
+    // padding box, but a drift there would be invisible without this.
+    cy.mount(Tabs, { props: { tabs: shiftTabs, variant: 'subtle' } })
+
+    cy.get('[role=tab]').eq(2).click()
+    cy.get('[role=tab]').eq(2).should('have.attr', 'aria-selected', 'true')
+
+    // Retries until the 200ms slide settles. The indicator covers the
+    // trigger's box (reka measures integer offsets, so allow 1px).
+    cy.get('[role=tablist]').should(($list) => {
+      const indicator = $list[0].querySelector<HTMLElement>(
+        '[data-slot="tab-indicator"]',
+      )
+      expect(indicator, 'indicator').to.exist
+      const ir = indicator!.getBoundingClientRect()
+      const tr = $list[0]
+        .querySelectorAll<HTMLElement>('[role=tab]')[2]
+        .getBoundingClientRect()
+      expect(ir.x, 'x').to.be.closeTo(tr.x, 1)
+      expect(ir.width, 'width').to.be.closeTo(tr.width, 1)
+      expect(ir.y, 'y').to.be.closeTo(tr.y, 1)
+      expect(ir.height, 'height').to.be.closeTo(tr.height, 1)
+    })
+  })
 
   it('slides the browser-tab indicator card onto the selected trigger', () => {
     cy.mount(Tabs, {
@@ -966,9 +1241,10 @@ describe('Tabs', () => {
       })
 
     cy.get('[data-slot="tab-list"]').should(($list) => {
-      expect(getComputedStyle($list[0]).overflow, 'track overflow').to.not.equal(
-        'hidden',
-      )
+      expect(
+        getComputedStyle($list[0]).overflow,
+        'track overflow',
+      ).to.not.equal('hidden')
     })
   })
 
@@ -994,7 +1270,11 @@ describe('Tabs', () => {
           { modelValue: 'inbox', 'onUpdate:modelValue': onUpdate },
           () => [
             h(TabList, { variant: 'underline' }, () => [
-              h(TabTrigger, { value: 'inbox', label: 'Inbox', route: '/inbox' }),
+              h(TabTrigger, {
+                value: 'inbox',
+                label: 'Inbox',
+                route: '/inbox',
+              }),
               h(TabTrigger, { value: 'sent', label: 'Sent', route: '/sent' }),
             ]),
           ],
@@ -1208,7 +1488,11 @@ describe('Tabs', () => {
           },
           () => [
             h(TabList, { variant: 'underline' }, () => [
-              h(TabTrigger, { value: 'inbox', label: 'Inbox', route: '/inbox' }),
+              h(TabTrigger, {
+                value: 'inbox',
+                label: 'Inbox',
+                route: '/inbox',
+              }),
               h(TabTrigger, { value: 'sent', label: 'Sent', route: '/sent' }),
             ]),
           ],
@@ -1225,22 +1509,83 @@ describe('Tabs', () => {
     cy.wrap(tab).its('value').should('equal', 'sent')
   })
 
-  it('forwards side to the generated TabList in shorthand mode', () => {
-    // `variant` and `size` were forwarded and `side` was not, so a shorthand
-    // vertical browser-tab list could only ever attach left.
+  it('forwards edge to the generated TabList in shorthand mode', () => {
+    // `variant` and `size` were forwarded and `edge` was not, so a shorthand
+    // vertical browser-tab list could only ever attach at the start.
     cy.mount(Tabs, {
       props: {
         tabs: items,
         variant: 'browser-tab',
         vertical: true,
-        side: 'right',
+        edge: 'end',
       },
     })
 
     cy.get('[data-slot="tab-list"]').should(($list) => {
-      expect(getComputedStyle($list[0]).borderRightWidth, 'right rail').to.not.equal(
-        '0px',
+      expect(
+        getComputedStyle($list[0]).borderRightWidth,
+        'right rail',
+      ).to.not.equal('0px')
+    })
+  })
+
+  it('puts the start edge on the right in right-to-left text', () => {
+    cy.mount(Tabs, {
+      props: {
+        tabs: items,
+        variant: 'browser-tab',
+        vertical: true,
+        edge: 'start',
+        dir: 'rtl',
+      },
+    })
+
+    cy.get('[data-slot="tab-list"]').should(($list) => {
+      const style = getComputedStyle($list[0])
+      expect(style.borderRightWidth, 'right rail').to.not.equal('0px')
+      expect(style.borderLeftWidth, 'no left rail').to.equal('0px')
+    })
+    // The selected card leaves its right edge open onto the rail.
+    cy.get('[data-slot="tab-indicator"]').should(($card) => {
+      const style = getComputedStyle($card[0])
+      expect(style.borderRightColor, 'open edge').to.equal('rgba(0, 0, 0, 0)')
+      expect(style.borderLeftColor, 'closed edge').to.not.equal(
+        'rgba(0, 0, 0, 0)',
       )
+    })
+  })
+
+  describe('direction', () => {
+    const direction = () => cy.get('[role="tablist"]').closest('[dir]')
+
+    afterEach(() => {
+      document.documentElement.dir = ''
+    })
+
+    it('takes the direction of a surrounding Reka ConfigProvider', () => {
+      cy.mount(() =>
+        h(ConfigProvider, { dir: 'rtl' }, () => h(Tabs, { tabs: items })),
+      )
+      direction().should('have.attr', 'dir', 'rtl')
+    })
+
+    it('follows an RTL page under a ConfigProvider that never set dir', () => {
+      cy.document().then((doc) => {
+        doc.documentElement.dir = 'rtl'
+      })
+      cy.mount(() =>
+        h(ConfigProvider, { nonce: 'abc' }, () => h(Tabs, { tabs: items })),
+      )
+      direction().should('have.attr', 'dir', 'rtl')
+    })
+
+    it('follows the page when it switches to RTL after mount', () => {
+      cy.mount(Tabs, { props: { tabs: items } })
+      direction().should('have.attr', 'dir', 'ltr')
+      cy.document().then((doc) => {
+        doc.documentElement.dir = 'rtl'
+      })
+      direction().should('have.attr', 'dir', 'rtl')
     })
   })
 })

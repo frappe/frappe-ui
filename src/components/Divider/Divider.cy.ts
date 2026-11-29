@@ -20,7 +20,7 @@ describe('Divider', () => {
 
     cy.get('hr')
       .should('exist')
-      .and('have.class', 'border-l-[1px]')
+      .and('have.class', 'border-s-[1px]')
       .and('not.have.class', 'w-full')
   })
 
@@ -39,6 +39,29 @@ describe('Divider', () => {
     cy.contains('button', 'Load more').click()
     cy.get('@actionOnClick').should('have.been.calledOnce')
     cy.get('div').should('exist')
+  })
+
+  it('accepts shared Button action fields', () => {
+    cy.mount(Divider, {
+      props: {
+        action: { label: 'Delete', theme: 'red', variant: 'solid', size: 'md' },
+      },
+    })
+
+    cy.contains('button', 'Delete')
+      .should('have.class', 'bg-surface-red-7')
+      .and('have.class', 'h-8')
+      .and('have.class', 'text-base-medium')
+  })
+
+  it('aligns an action along the divider', () => {
+    cy.mount(Divider, {
+      props: { align: 'start', action: { label: 'Add row' } },
+    })
+
+    cy.contains('button', 'Add row')
+      .parent()
+      .should('have.class', 'justify-start')
   })
 
   it('does not overlap sibling content in vertical action mode', () => {
