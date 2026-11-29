@@ -194,8 +194,7 @@ watch(
 watch(
   () => Array.from(items.value.values(), (item) => item.visible.value),
   () => {
-    if (!open.value || empty.value || !listbox.value) return
-    if (listbox.value.highlightedElement?.isConnected) return
+    if (listbox.value?.highlightedElement?.isConnected) return
     // Reka's collection lets go of an unmounted row a tick later.
     nextTick(restoreHighlight)
   },
@@ -206,13 +205,12 @@ watch(
 // the palette, so Enter does nothing until an arrow key. It does not emit
 // `highlight` for that, so `activeValue` still names the row to go back to.
 function onLeave() {
-  if (!open.value || empty.value) return
   nextTick(restoreHighlight)
 }
 
 function restoreHighlight() {
   const current = listbox.value
-  if (!current) return
+  if (!open.value || empty.value || !current) return
   if (activeValue.value !== undefined) current.highlightItem(activeValue.value)
   if (!current.highlightedElement?.isConnected) current.highlightFirstItem()
 }
