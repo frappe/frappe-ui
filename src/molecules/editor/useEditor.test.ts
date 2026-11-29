@@ -4,6 +4,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createApp, defineComponent, h, nextTick, ref, toRaw } from 'vue'
+import { _resetWarnDeprecated } from '../../utils/warnDeprecated'
 
 const editors: any[] = []
 
@@ -27,7 +28,7 @@ vi.mock('@tiptap/core', () => {
     editable: boolean
     storage: Record<string, any> = {}
     commands = {
-      setContent: vi.fn((content: any) => {
+      setContent: vi.fn((content: any, _options?: any) => {
         this.content = content
         this.options.onUpdate?.({ editor: this })
       }),
@@ -43,6 +44,10 @@ vi.mock('@tiptap/core', () => {
 
     chain() {
       const api: any = {
+        setContent: (content: any, options?: any) => {
+          this.commands.setContent(content, options)
+          return api
+        },
         joinAdjacentLists: () => api,
         setMeta: () => api,
         run: () => true,
@@ -61,6 +66,10 @@ vi.mock('@tiptap/core', () => {
       }
       editors.push(this)
     }
+
+    // A document with no unfinished uploads, so `serializeContent` reads the
+    // getters below.
+    state = { doc: { descendants() {} } }
 
     getHTML() {
       return typeof this.content === 'string' ? this.content : '<p>json</p>'
@@ -126,6 +135,7 @@ vi.mock('@tiptap/vue-3', () => ({
 
 beforeEach(() => {
   editors.length = 0
+  _resetWarnDeprecated()
 })
 
 describe('frappe-ui/editor minimal primitives', () => {
@@ -141,7 +151,7 @@ describe('frappe-ui/editor minimal primitives', () => {
     expect(editor.InsertIframe).toBeTruthy()
   })
 
-  it('wires the public SuggestionExtension component into the suggestion renderer', async () => {
+  it('wires the public SuggestionExtension list component into the suggestion renderer', async () => {
     const component = defineComponent({ setup: () => () => h('div') })
     const { SuggestionExtension } = await import('./index')
 
@@ -149,12 +159,38 @@ describe('frappe-ui/editor minimal primitives', () => {
       name: 'people',
       trigger: '@',
       items: [],
-      component,
+      listComponent: component,
       command: vi.fn(),
     })
 
     const options = (extension as any).addOptions()
     expect(typeof options.suggestion.render).toBe('function')
+  })
+
+  it('warns in development when SuggestionExtension receives the old component key', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { SuggestionExtension } = await import('./index')
+
+    SuggestionExtension.configure({
+      name: 'people',
+      trigger: '@',
+      items: [],
+      component: defineComponent({ setup: () => () => h('div') }),
+      command: vi.fn(),
+    } as any)
+    SuggestionExtension.configure({
+      name: 'tags',
+      trigger: '#',
+      items: [],
+      component: defineComponent({ setup: () => () => h('div') }),
+      command: vi.fn(),
+    } as any)
+
+    expect(warn).toHaveBeenCalledWith(
+      '[frappe-ui] SuggestionExtension.component was removed. Use SuggestionExtension.listComponent instead.',
+    )
+    expect(warn).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
   })
 
   it('forwards allowSpaces from SuggestionExtension options to the suggestion plugin', async () => {
@@ -170,6 +206,21 @@ describe('frappe-ui/editor minimal primitives', () => {
 
     const options = (extension as any).addOptions()
     expect(options.suggestion.allowSpaces).toBe(true)
+  })
+
+  it('forwards allowedPrefixes from SuggestionExtension options to the suggestion plugin', async () => {
+    const { SuggestionExtension } = await import('./index')
+
+    const extension = SuggestionExtension.configure({
+      name: 'people',
+      trigger: '@',
+      items: [],
+      allowedPrefixes: [' ', '('],
+      command: vi.fn(),
+    })
+
+    const options = (extension as any).addOptions()
+    expect(options.suggestion.allowedPrefixes).toEqual([' ', '('])
   })
 
   it('creates and destroys a shallow editor ref', async () => {
@@ -223,6 +274,39 @@ describe('frappe-ui/editor minimal primitives', () => {
     })
   })
 
+  it('applies an external HTML write that restores an earlier emitted value', async () => {
+    const { useEditor } = await import('./index')
+    const content = ref('<p>Hello</p>')
+
+    createApp(
+      defineComponent({
+        setup() {
+          useEditor({ content, extensions: [] })
+          return () => null
+        },
+      }),
+    ).mount(document.createElement('div'))
+
+    const editor = editors[0]
+
+    // An internal edit flows out, so '<p>Internal</p>' is the last emitted value.
+    editor.content = '<p>Internal</p>'
+    editor.options.onUpdate({ editor })
+
+    content.value = '<p>External</p>'
+    await nextTick()
+    expect(editor.getHTML()).toBe('<p>External</p>')
+
+    // Back to the earlier value: it no longer matches what the editor holds, so
+    // it is an external write like any other.
+    content.value = '<p>Internal</p>'
+    await nextTick()
+    expect(editor.commands.setContent).toHaveBeenLastCalledWith(
+      '<p>Internal</p>',
+      { emitUpdate: false },
+    )
+  })
+
   it('binds JSON content bidirectionally without echoing external writes back', async () => {
     const { useEditor } = await import('./index')
     const initial = { type: 'doc', content: [] }
@@ -257,6 +341,31 @@ describe('frappe-ui/editor minimal primitives', () => {
     const calls = editor.commands.setContent.mock.calls.length
     await nextTick()
     expect(editor.commands.setContent).toHaveBeenCalledTimes(calls)
+  })
+
+  it('clears an untouched JSON editor when content is set to undefined', async () => {
+    const { useEditor } = await import('./index')
+    const content = ref<any>({ type: 'doc', content: [{ type: 'paragraph' }] })
+
+    createApp(
+      defineComponent({
+        setup() {
+          useEditor({ content, format: 'json', extensions: [] })
+          return () => null
+        },
+      }),
+    ).mount(document.createElement('div'))
+
+    const editor = editors[0]
+
+    // Nothing has been typed, so no value has been emitted out yet. The bounce
+    // guard must not read that as "we wrote this ourselves".
+    content.value = undefined
+    await nextTick()
+
+    expect(editor.commands.setContent).toHaveBeenCalledWith('', {
+      emitUpdate: false,
+    })
   })
 
   it('sets markdown contentType and warns when the Markdown extension is missing', async () => {

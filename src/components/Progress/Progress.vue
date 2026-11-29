@@ -1,7 +1,7 @@
 <template>
   <div class="w-full space-y-[10px]">
     <div
-      v-if="props.label || props.hint"
+      v-if="props.label || props.hint || $slots.hint"
       class="flex items-baseline justify-between"
     >
       <span v-if="props.label" class="text-base-medium text-ink-gray-8">
@@ -27,7 +27,11 @@
       :max="MAX_VALUE"
       :get-value-label="() => valueLabel"
       class="transform-gpu overflow-hidden rounded-7"
-      :class="indicatorContainerClasses"
+      :class="[
+        indicatorContainerClasses,
+        // The fill slides in from the start edge, so mirror it in RTL.
+        !props.intervals && 'rtl:[scale:-1_1]',
+      ]"
     >
       <!-- Continuous Progress Bar -->
       <!-- The fill is full width and slid left so only `value`% of it shows.
@@ -42,7 +46,7 @@
       <!-- Interval Progress Bar -->
       <div
         v-else
-        v-for="index in intervalCount"
+        v-for="index in props.intervals"
         class="h-full w-full"
         :class="
           index <= filledIntervalCount
@@ -66,8 +70,6 @@ const props = withDefaults(defineProps<ProgressProps>(), {
   size: 'sm',
   hint: false,
   label: '',
-  intervals: false,
-  intervalCount: 6,
 })
 
 const indicatorContainerClasses = computed(() => {
@@ -78,7 +80,7 @@ const indicatorContainerClasses = computed(() => {
     xl: 'h-3',
   }[props.size]
 
-  const layoutClasses = props.intervals ? 'flex space-x-1' : 'bg-surface-gray-2'
+  const layoutClasses = props.intervals ? 'flex gap-1' : 'bg-surface-gray-2'
 
   return [heightClass, layoutClasses]
 })
@@ -96,15 +98,14 @@ const clampedValue = computed(() =>
 const fillOffset = computed(() => clampedValue.value - MAX_VALUE)
 
 /**
- * A bare percentage (reka-ui's default) says how far along the bar is but not
- * what it measures, so prefer the visible label when there is one.
+ * The progressbar's accessible name: the visible label, or a generic name.
+ * Not reka-ui's default percentage, because `aria-valuenow` already announces
+ * the value and a "40%" name would be read twice.
  */
-const valueLabel = computed(
-  () => props.label || `${Math.round(clampedValue.value)}%`,
-)
+const valueLabel = computed(() => props.label || 'Progress')
 
 const filledIntervalCount = computed(() =>
-  Math.round((clampedValue.value / MAX_VALUE) * props.intervalCount),
+  Math.round((clampedValue.value / MAX_VALUE) * (props.intervals ?? 0)),
 )
 
 defineSlots<{

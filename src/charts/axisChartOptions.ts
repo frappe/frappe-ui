@@ -6,22 +6,26 @@ import {
   buildAxisGrid,
   buildValueAxes,
   buildXAxis,
+  dashedLine,
   hasSecondaryValueAxis,
   plotRows,
+  resolveMark,
   resolveSeriesColors,
   resolveXAxis,
   toNumber,
   valueAxisIndex,
-  BLUR_OPACITY,
   DATA_LABEL_FONT_SIZE,
+  MARK_Z,
   type AxisChartOptionContext,
 } from './axisChartCommon'
+import { seriesFormatter } from './axisFormat'
 import { buildReferenceLineSeries } from './referenceLines'
 import { mergeDeep } from './utils'
 import type {
   AxisChartConfig,
   AxisChartSeriesConfig,
   ChartMark,
+  ChartValueFormatter,
   ChartYAxisConfig,
 } from './types'
 
@@ -29,12 +33,8 @@ const BAR_MAX_WIDTH = 32
 /** Slim bars with an airy gap between categories. */
 const BAR_CATEGORY_GAP = '38%'
 const BAR_RADIUS = 4
-/** Room for a data label sitting past the end of a bar. */
-const BAR_LABEL_GUTTER = 40
-/** Room for a data label sitting above a point. */
-const LINE_LABEL_GUTTER = 24
 
-const DEFAULT_LINE_WIDTH = 2
+export const DEFAULT_LINE_WIDTH = 2
 /** Big enough to hit with a pointer, small enough not to read as a scatter plot. */
 const SYMBOL_SIZE = 6
 
@@ -45,18 +45,9 @@ export const DEFAULT_STACKED_FILL_OPACITY = 0.75
 /** Where the gradient lands by the time it reaches the axis. */
 const GRADIENT_FADE = 0.1
 
-const MARKS: ChartMark[] = ['bar', 'line', 'area']
-
 /** The scale a 100% stack is read against, whatever the numbers behind it. */
 const NORMALIZED_MIN = 0
 const NORMALIZED_MAX = 100
-
-/**
- * Marks paint in this order whatever order the series arrive in: a bar hides a
- * band, a band hides a line. Above the axis pointer at z 1, which is a reading
- * aid rather than a mark.
- */
-const MARK_Z: Record<ChartMark, number> = { bar: 2, area: 3, line: 4 }
 
 /** A series with the two things the config only implies: its mark and its stack. */
 type PlottedSeries = {
@@ -80,6 +71,8 @@ type SeriesContext = {
   carriesTip: (entry: PlottedSeries, rowIndex: number, value: number) => boolean
   /** Whether this area stacks onto another, i.e. reads as a band. */
   banded: boolean
+  /** Prints this series' values: its own format, or its axis'. */
+  format?: ChartValueFormatter
   /**
    * This series' share of its stack, row by row, on a normalized chart. Set
    * means the plot draws the share and prints it as a percentage; unset means
@@ -102,7 +95,7 @@ export type StackShares = Map<string, (number | null)[]>
  */
 export function buildAxisChartOption(
   config: AxisChartConfig,
-  { tokens, hiddenSeries = [], width }: AxisChartOptionContext,
+  { tokens, hiddenSeries = [], width, format = {} }: AxisChartOptionContext,
 ): EChartsCoreOption {
   const isRTL = config.dir === 'rtl'
   const horizontal = Boolean(config.horizontal)
@@ -120,7 +113,7 @@ export function buildAxisChartOption(
     (entry) => !hiddenSeries.includes(entry.series.name),
   )
   // Read over *every* series rather than the visible ones: hiding the last bar
-  // in the legend should not re-space the category axis under the plot.
+  // in the legend should not swap the pointer from a shade to a rule.
   const hasBars = plotted.some((entry) => entry.mark === 'bar')
   const categories = rows.map((row) => row[config.xAxis.key])
   // A point on a value axis carries its own coordinate; on the other two the
@@ -136,8 +129,8 @@ export function buildAxisChartOption(
     categories,
     horizontal,
     isRTL,
-    // Bars need a half-slot inset at each end to sit in; a line runs edge to edge.
-    boundaryGap: hasBars,
+    // Echarts pads a time axis for the bars it draws, so only the visible count.
+    inset: !horizontal && !visible.some((entry) => entry.mark === 'bar'),
     width,
   })
   const hasSecondary = hasSecondaryValueAxis(config, horizontal)
@@ -145,7 +138,7 @@ export function buildAxisChartOption(
   const valueAxis = buildValueAxes(
     pinNormalizedAxes(config, visible, shares, hasSecondary),
     tokens,
-    { horizontal, isRTL },
+    { horizontal, isRTL, hiddenSeries },
   )
   const carriesTip = tipResolver(visible, config, rows)
 
@@ -155,8 +148,6 @@ export function buildAxisChartOption(
     ...axisChartBase(tokens, hasBars ? 'shadow' : 'line'),
     grid: buildAxisGrid({
       horizontal,
-      isRTL,
-      labelGutter: dataLabelGutter(plotted),
       xAxisTitle: config.xAxis.title,
     }),
     xAxis: horizontal ? valueAxis : xColumnAxis,
@@ -170,6 +161,7 @@ export function buildAxisChartOption(
           isRTL,
           color: colors[entry.series.name],
           yAxisIndex: valueAxisIndex(entry.series, hasSecondary),
+          format: seriesFormatter(entry.series, format, horizontal),
           xValue,
           carriesTip,
           banded: isBanded(entry, plotted),
@@ -194,41 +186,11 @@ export function buildAxisChartOption(
   return mergeDeep(option, config.echartOptions)
 }
 
-/**
- * `quiet` for a second read of the same config: a series asking for a mark the
- * library cannot draw is reported by the option build, once, rather than again
- * by everything else that resolves the same marks.
- */
 function plotSeries(config: AxisChartConfig, quiet = false): PlottedSeries[] {
   return config.series.map((series) => {
     const mark = resolveMark(series, config, quiet)
     return { series, mark, stack: stackKey(series, config, mark) }
   })
-}
-
-function resolveMark(
-  series: AxisChartSeriesConfig,
-  config: AxisChartConfig,
-  quiet = false,
-): ChartMark {
-  // A saved config outlives the code that wrote it, so an unreadable mark is a
-  // value to recover from rather than a reason to draw nothing.
-  const asked = series.type ?? config.type
-  if (!MARKS.includes(asked)) {
-    if (!quiet)
-      warn(
-        `Series "${series.name}" asks for type "${asked}", which is not one of ${MARKS.join(', ')}. Drawing it as ${article(config.type)}.`,
-      )
-    return config.type
-  }
-  if (config.horizontal && asked !== 'bar') {
-    if (!quiet)
-      warn(
-        `\`horizontal\` runs the value axis across the plot, which only bars are drawn against. Series "${series.name}" asked for ${article(asked)} and is drawn as a bar.`,
-      )
-    return 'bar'
-  }
-  return asked
 }
 
 /**
@@ -347,7 +309,7 @@ function pinNormalizedAxes(
     if (shares.has(entry.series.name)) continue
     if (!pinned.has(valueAxisIndex(entry.series, hasSecondary))) continue
     warn(
-      `\`stacked: "normalized"\` pins that value axis to 0-100, but series "${entry.series.name}" stacks with nothing — a line never stacks, and a mark alone in its stack has no whole to be part of — so it draws its own numbers against that scale. Give it \`axis: "y2"\`, or stack it with the rest.`,
+      `\`stacked: "normalized"\` pins that value axis to 0-100, but series "${entry.series.name}" stacks with nothing — a line never stacks, and a mark alone in its stack has no whole to be part of — so it draws its own numbers against that scale. Move it to \`y2\`, or stack it with the rest.`,
     )
   }
 
@@ -381,19 +343,6 @@ function pinValueAxis(
       axisLabel: { formatter: (value: number) => formatPercent(value) },
     }),
   }
-}
-
-/** Chart-wide room for the labels, i.e. whatever the hungriest mark needs. */
-function dataLabelGutter(plotted: PlottedSeries[]) {
-  let gutter = 0
-  for (const { series, mark, stack } of plotted) {
-    if (!series.showDataLabels) continue
-    // Stacked labels sit inside the fill, so they need no gutter.
-    const needed =
-      mark === 'bar' ? (stack ? 0 : BAR_LABEL_GUTTER) : LINE_LABEL_GUTTER
-    gutter = Math.max(gutter, needed)
-  }
-  return gutter
 }
 
 function buildSeries(
@@ -500,14 +449,10 @@ function buildBarSeries(entry: PlottedSeries, ctx: SeriesContext) {
     barMaxWidth: BAR_MAX_WIDTH,
     barCategoryGap: BAR_CATEGORY_GAP,
     itemStyle: { color },
-    // A whole series lifts at a time, never a single bar: isolating the bar
-    // under the pointer turns every mouse move into a flicker, and the axis
-    // pointer and tooltip already say which category is being read.
-    emphasis: { focus: 'series', blurScope: 'coordinateSystem' },
-    blur: {
-      itemStyle: { opacity: BLUR_OPACITY },
-      label: { opacity: BLUR_OPACITY },
-    },
+    // No per-series emphasis: fading the other series to read one of them costs
+    // more than it says, and the axis pointer and tooltip already read out the
+    // category under the pointer.
+    emphasis: { disabled: true },
     label: {
       show: Boolean(series.showDataLabels),
       position,
@@ -518,10 +463,7 @@ function buildBarSeries(entry: PlottedSeries, ctx: SeriesContext) {
           : tokens.dataLabel,
       fontSize: DATA_LABEL_FONT_SIZE,
       formatter: (params: any) =>
-        plottedLabel(
-          horizontal ? params.value?.[0] : params.value?.[1],
-          Boolean(ctx.share),
-        ),
+        plottedLabel(horizontal ? params.value?.[0] : params.value?.[1], ctx),
     },
     labelLayout: { hideOverlap: true },
   }
@@ -535,6 +477,9 @@ function buildLineSeries(
 ) {
   const { series, mark } = entry
   const { rows, color, tokens, yAxisIndex, banded } = ctx
+  // echarts draws a line's labels on its symbols, so labels alone keep the
+  // symbols but shrink them away. `symbol: 'none'` would drop the labels too.
+  const labelsOnly = Boolean(series.showDataLabels && !series.showDataPoints)
 
   const data = rows.map((row, index) => [
     ctx.xValue(row),
@@ -549,32 +494,27 @@ function buildLineSeries(
     z: MARK_Z[mark],
     stack: entry.stack,
     // Nulls read as gaps: bridging them invents data that was never measured.
-    connectNulls: Boolean(config.connectNulls),
+    connectNulls: Boolean(series.connectNulls),
     smooth: Boolean(series.smooth),
-    showSymbol: Boolean(series.showDataPoints),
+    showSymbol: Boolean(series.showDataPoints || series.showDataLabels),
     symbol: 'circle',
-    symbolSize: SYMBOL_SIZE,
+    symbolSize: labelsOnly ? 0 : SYMBOL_SIZE,
     itemStyle: { color },
     lineStyle: {
       color,
-      width: series.lineWidth ?? DEFAULT_LINE_WIDTH,
-      type: series.lineType ?? 'solid',
+      width: DEFAULT_LINE_WIDTH,
+      // The reference lines' dash, so a broken stroke means the same thing
+      // wherever the chart draws one.
+      type: series.dashed ? dashedLine(DEFAULT_LINE_WIDTH).type : 'solid',
     },
-    // 'series' rather than the bar chart's 'self': fading every point of a line
-    // except the hovered one breaks the line up, so a whole line lifts instead.
-    emphasis: { focus: 'series', blurScope: 'coordinateSystem' },
-    blur: {
-      lineStyle: { opacity: BLUR_OPACITY },
-      itemStyle: { opacity: BLUR_OPACITY },
-      label: { opacity: BLUR_OPACITY },
-    },
+    // No per-series emphasis, as on bars: hovering one line never fades the rest.
+    emphasis: { disabled: true },
     label: {
       show: Boolean(series.showDataLabels),
       position: 'top',
       color: tokens.dataLabel,
       fontSize: DATA_LABEL_FONT_SIZE,
-      formatter: (params: any) =>
-        plottedLabel(params.value?.[1], Boolean(ctx.share)),
+      formatter: (params: any) => plottedLabel(params.value?.[1], ctx),
     },
     labelLayout: { hideOverlap: true },
   }
@@ -583,14 +523,7 @@ function buildLineSeries(
 
   return {
     ...base,
-    areaStyle: fillStyle(series, config, color, banded),
-    blur: {
-      ...base.blur,
-      // The blur state has to dim the fill relative to its own opacity, not to 1.
-      areaStyle: {
-        opacity: fillOpacityOf(series, config, banded) * BLUR_OPACITY,
-      },
-    },
+    areaStyle: fillStyle(color, banded),
   }
 }
 
@@ -598,21 +531,10 @@ function buildLineSeries(
  * What a data label prints. A normalized series plots a share, so printing it
  * as a number would read as a count of something.
  */
-function plottedLabel(value: any, normalized: boolean) {
+function plottedLabel(value: any, ctx: SeriesContext) {
   if (value === null || value === undefined || isNaN(value)) return ''
-  return normalized ? formatPercent(value) : formatValue(value, 1, true)
-}
-
-function fillOpacityOf(
-  series: AxisChartSeriesConfig,
-  config: AxisChartConfig,
-  banded: boolean,
-) {
-  return (
-    series.fillOpacity ??
-    config.fillOpacity ??
-    (banded ? DEFAULT_STACKED_FILL_OPACITY : DEFAULT_FILL_OPACITY)
-  )
+  if (ctx.share) return formatPercent(value)
+  return ctx.format ? ctx.format(value) : formatValue(value, 1, true)
 }
 
 /**
@@ -620,13 +542,8 @@ function fillOpacityOf(
  * they cross. A band that stacks on another has no overlap to resolve and reads
  * as one solid block, so it takes a flat fill instead.
  */
-function fillStyle(
-  series: AxisChartSeriesConfig,
-  config: AxisChartConfig,
-  color: string,
-  banded: boolean,
-) {
-  const opacity = fillOpacityOf(series, config, banded)
+function fillStyle(color: string, banded: boolean) {
+  const opacity = banded ? DEFAULT_STACKED_FILL_OPACITY : DEFAULT_FILL_OPACITY
   if (banded) return { color, opacity }
 
   const top = withAlpha(color, opacity)
@@ -668,10 +585,6 @@ function withAlpha(color: string, alpha: number): string | null {
 
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16))
   return `rgba(${r}, ${g}, ${b}, ${Number(alpha.toFixed(3))})`
-}
-
-function article(mark: ChartMark) {
-  return mark === 'area' ? 'an area' : `a ${mark}`
 }
 
 function warn(message: string) {

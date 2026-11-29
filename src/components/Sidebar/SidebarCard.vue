@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue'
+import { useReactiveSlots } from '../../composables/useReactiveSlots'
 import Button from '../Button/Button.vue'
 import { warnUnsupportedIconString } from '../../utils/iconString'
 import { mergeActionProps } from '../shared/action'
@@ -26,7 +27,8 @@ const props = withDefaults(defineProps<SidebarCardProps>(), {
 
 const emit = defineEmits<SidebarCardEmits>()
 
-const slots = defineSlots<SidebarCardSlots>()
+defineSlots<SidebarCardSlots>()
+const slots = useReactiveSlots<SidebarCardSlots>()
 
 watchEffect(() => {
   if (typeof props.icon === 'string') {
@@ -133,7 +135,7 @@ const actionClass = computed(() =>
   >
     <div
       class="flex items-center gap-1.5"
-      :class="props.dismissible ? 'pr-8' : ''"
+      :class="props.dismissible ? 'pe-8' : ''"
     >
       <div
         v-if="showPrefix"
@@ -192,7 +194,7 @@ const actionClass = computed(() =>
     <Button
       v-if="props.dismissible"
       data-slot="dismiss"
-      class="absolute right-1.5 top-1.5"
+      class="absolute end-1.5 top-1.5"
       variant="ghost"
       theme="gray"
       size="xs"

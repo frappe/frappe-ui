@@ -9,7 +9,7 @@
       aria-hidden="true"
     >
       <svg
-        v-if="sparklineType === 'line'"
+        v-if="sparklineMark !== 'bar'"
         class="h-full w-full"
         :viewBox="`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`"
         preserveAspectRatio="none"
@@ -62,9 +62,22 @@
       class="relative flex min-w-0 flex-col gap-1.5"
       :class="{ 'pb-10': showSparkline }"
     >
-      <div class="flex min-w-0 items-center justify-between gap-3">
-        <div class="min-w-0 truncate text-sm text-ink-gray-5">
-          {{ title }}
+      <div
+        v-if="showTitleRow"
+        data-slot="chart-header"
+        class="flex min-w-0 items-center justify-between gap-3"
+      >
+        <!-- The font-size class is on the row, not on the title span, so slot
+             content sized in `em` follows the card's smaller title. Zero
+             height for the same reason `#actions` has it. -->
+        <div class="flex min-w-0 items-center gap-1.5 text-sm text-ink-gray-5">
+          <span class="min-w-0 truncate">{{ title }}</span>
+          <span
+            v-if="$slots['title-suffix']"
+            class="flex h-0 shrink-0 items-center"
+          >
+            <slot name="title-suffix" />
+          </span>
         </div>
         <!-- Zero height, so whatever the app puts here — a Badge, a button —
              reserves its width and centres on the title without setting the
@@ -108,11 +121,19 @@
         <!-- The ink is the caller's on a reading that carries one, the way a
              series' color is: a card standing for a series is read against it. -->
         <div
-          class="relative truncate text-3xl-semibold tabular-nums"
+          class="relative flex min-w-0 items-baseline gap-1.5 text-3xl-semibold tabular-nums"
           :class="isEmpty ? 'text-ink-gray-4' : 'text-ink-gray-9'"
           :style="valueStyle"
         >
-          {{ valueText }}
+          <span class="shrink-0">{{ valueText }}</span>
+          <!-- The target is the part that gives way: the reading clips only if
+               it alone overflows the card. -->
+          <span
+            v-if="targetText"
+            class="min-w-0 truncate text-base text-ink-gray-4"
+          >
+            / {{ targetText }}
+          </span>
         </div>
 
         <div v-if="isEmpty" class="text-sm text-ink-gray-5">No data</div>
@@ -136,7 +157,7 @@
           />
           <span
             v-if="formattedDelta"
-            class="text-sm-medium tabular-nums"
+            class="shrink-0 whitespace-nowrap text-sm-medium tabular-nums"
             :class="toneClass"
           >
             {{ formattedDelta }}
@@ -144,10 +165,49 @@
           <!-- The card states the comparison but does not own it: an app that
                lets the reader change the period puts its own Dropdown here. -->
           <slot name="caption" :caption="deltaCaption">
-            <span v-if="deltaCaption" class="truncate text-ink-gray-5">
+            <!-- Titled because it is the part that clips: a caption too long
+                 for the card is still readable on hover. -->
+            <span
+              v-if="deltaCaption"
+              :title="deltaCaption"
+              class="truncate text-ink-gray-5"
+            >
               {{ deltaCaption }}
             </span>
           </slot>
+        </div>
+
+        <!-- Past 100 the track shrinks to 100's share of the reading and the
+             rest fills beside it, so a reading over its whole shows how far. -->
+        <div
+          v-if="showProgress"
+          class="mt-0.5 flex h-1 gap-0.5"
+          role="meter"
+          aria-valuemin="0"
+          :aria-valuemax="Math.max(progressValue, 100)"
+          :aria-valuenow="progressValue"
+          :aria-valuetext="`${Math.round(progressValue)}%`"
+          :aria-label="title"
+        >
+          <div
+            class="h-full overflow-hidden rounded-full bg-surface-gray-3"
+            :style="{ width: `${progressWhole}%` }"
+          >
+            <!-- At least as wide as it is tall: a reading of 0.05% is not 0. -->
+            <div
+              v-if="progressValue > 0"
+              class="h-full min-w-1 rounded-full"
+              :style="{
+                width: `${Math.min(progressValue, 100)}%`,
+                ...progressStyle,
+              }"
+            />
+          </div>
+          <div
+            v-if="progressWhole < 100"
+            class="h-full flex-1 rounded-full"
+            :style="progressStyle"
+          />
         </div>
       </template>
     </div>
@@ -156,6 +216,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useReactiveSlots } from '../composables/useReactiveSlots'
 import {
   deltaDirection,
   deltaTone,
@@ -170,7 +231,8 @@ import {
   sparklinePoints,
 } from './sparkline'
 import { paletteColors, useChartTokens } from './tokens'
-import { documentDir, prefersReducedMotion } from './utils'
+import { prefersReducedMotion } from './utils'
+import { documentDir } from '../utils/document'
 import { useId } from '#utils/useId'
 import Skeleton from '#components/Skeleton/Skeleton.vue'
 import ChartCard from './components/ChartCard.vue'
@@ -184,7 +246,8 @@ import type { NumberCardProps, NumberCardSlots } from './types'
 // NumberCard forwards a definite `false` and the surface never draws.
 const props = withDefaults(defineProps<NumberCardProps>(), { card: true })
 
-const slots = defineSlots<NumberCardSlots>()
+defineSlots<NumberCardSlots>()
+const slots = useReactiveSlots<NumberCardSlots>()
 
 const root = ref<HTMLElement>()
 const dir = computed(() => props.dir ?? documentDir())
@@ -200,11 +263,13 @@ const TONE_CLASSES: Record<DeltaTone, string> = {
   neutral: 'text-ink-gray-6',
 }
 
-const direction = computed(() => deltaDirection(props.delta))
-const toneClass = computed(
-  () => TONE_CLASSES[deltaTone(props.delta, props.negativeIsBetter)],
-)
+const direction = computed(() => deltaDirection(props))
+const toneClass = computed(() => TONE_CLASSES[deltaTone(props)])
 const formattedDelta = computed(() => formatCardDelta(props, props.delta))
+// An empty row would still take the column's gap above the number.
+const showTitleRow = computed(() =>
+  Boolean(props.title || slots['title-suffix'] || slots.actions),
+)
 const showEmptySlot = computed(() => isEmpty.value && Boolean(slots.empty))
 // Only over a reading. The em dash a card with no value prints is not a number
 // the color says anything about, and the loading skeleton is not one either.
@@ -228,10 +293,10 @@ const VIEW_INSET = 3
 // One gradient per card: two cards sharing an id would share a fill.
 const gradientId = `number-card-sparkline-${useId()}`
 
-const sparklineType = computed(() => props.sparkline?.type ?? 'line')
+const sparklineMark = computed(() => props.sparkline?.type ?? 'area')
 
 const points = computed(() =>
-  sparklineType.value === 'line'
+  sparklineMark.value !== 'bar'
     ? sparklinePoints(props.sparkline?.data, {
         width: VIEW_WIDTH,
         height: VIEW_HEIGHT,
@@ -240,7 +305,7 @@ const points = computed(() =>
     : [],
 )
 const bars = computed(() =>
-  sparklineType.value === 'bar'
+  sparklineMark.value === 'bar'
     ? sparklineBars(props.sparkline?.data, {
         width: VIEW_WIDTH,
         height: VIEW_HEIGHT,
@@ -256,13 +321,23 @@ const showSparkline = computed(
     (points.value.length > 0 || bars.value.length > 0),
 )
 const linePath = computed(() => sparklineLinePath(points.value))
-const areaPath = computed(() => sparklineAreaPath(points.value, VIEW_HEIGHT))
+// Only an area carries the fill; a line is the stroke alone.
+const areaPath = computed(() =>
+  sparklineMark.value === 'area'
+    ? sparklineAreaPath(points.value, VIEW_HEIGHT)
+    : '',
+)
 
 const { tokens } = useChartTokens(root)
-const sparklineColor = computed(
-  () =>
-    props.sparkline?.color ?? paletteColors('sequential', tokens.value, 1)[0],
+const defaultColor = computed(
+  () => paletteColors('sequential', tokens.value, 1)[0],
 )
+const sparklineColor = computed(
+  () => props.sparkline?.color ?? defaultColor.value,
+)
+const progressStyle = computed(() => ({
+  backgroundColor: props.progress?.color ?? defaultColor.value,
+}))
 
 // Time runs with the reading direction, so an RTL card reads oldest-first from
 // the right. Mirroring the box is enough: the line carries no text.
@@ -280,6 +355,23 @@ const formattedValue = computed(() =>
 // Never empty: this line sets the height of the card's top block, and an empty
 // one would collapse it and take the block's other variants with it.
 const valueText = computed(() => formattedValue.value || '—')
+
+const showProgress = computed(
+  () =>
+    props.progress != null &&
+    Number.isFinite(props.progress.value) &&
+    !isEmpty.value,
+)
+const progressValue = computed(() => Math.max(props.progress?.value ?? 0, 0))
+const progressWhole = computed(() =>
+  progressValue.value > 100 ? (100 / progressValue.value) * 100 : 100,
+)
+
+// Not counted up, and never printed beside the em dash: nothing measured
+// against a target reads as a target of its own.
+const targetText = computed(() =>
+  isEmpty.value ? '' : formatCardValue(props, props.target),
+)
 
 let frame: number | undefined
 
@@ -305,8 +397,7 @@ function animate(from: number, to: number) {
   const start = performance.now()
   // Snapped to the decimals the endpoints carry: an unrounded intermediate makes
   // the number grow and shrink digits on its way up.
-  const decimals =
-    props.precision ?? (Number.isInteger(from) && Number.isInteger(to) ? 0 : 2)
+  const decimals = Number.isInteger(from) && Number.isInteger(to) ? 0 : 2
   const factor = 10 ** decimals
 
   const step = (now: number) => {

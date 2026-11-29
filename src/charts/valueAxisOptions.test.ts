@@ -12,10 +12,10 @@ const tokens: ChartTokens = {
   axisLabel: 'ink-5',
   axisTitle: 'ink-7',
   axisLine: 'outline-2',
-  splitLine: 'outline-1',
+  gridline: 'outline-1',
   dataLabel: 'ink-6',
   insideLabel: 'ink-8',
-  cellGap: '#ffffff',
+  backdrop: '#ffffff',
 }
 
 /**
@@ -233,9 +233,43 @@ describe('numeric x axis: horizontal bars', () => {
 })
 
 describe('plotRows', () => {
-  it('hands every other axis the rows exactly as they came', () => {
+  it('hands a category axis the rows exactly as they came', () => {
     const built = config({ xAxis: { key: 'discount', type: 'category' } })
     expect(plotRows(built, 'category')).toBe(built.data)
+  })
+
+  it('drops a row a time axis cannot place, and sorts the rest by time', () => {
+    const built = config({
+      data: [
+        { day: '2024-03-02', revenue: 20 },
+        { day: '', revenue: 40 },
+        { day: '2024-03-01', revenue: 10 },
+        { day: 'n/a', revenue: 50 },
+      ],
+      xAxis: { key: 'day' },
+    })
+    let placed: Record<string, any>[] = []
+    const warnings = captureWarnings(() => {
+      placed = plotRows(built, 'time')
+    })
+    expect(placed.map((row) => row.day)).toEqual(['2024-03-01', '2024-03-02'])
+    expect(warnings[0]).toContain('Dropped 2 rows')
+    expect(warnings[0]).toContain('xAxis.type: "time"')
+  })
+
+  it('drops the blank a column of dates carries into an inferred time axis', () => {
+    const built = config({
+      data: [
+        { day: '2024-03-01', revenue: 10 },
+        { day: '', revenue: 40 },
+      ],
+      xAxis: { key: 'day' },
+    })
+    // The blank does not stop the column reading as dates, so it arrives here.
+    expect(resolveXAxis(built).type).toBe('time')
+    expect(plotRows(built, 'time', true).map((row) => row.day)).toEqual([
+      '2024-03-01',
+    ])
   })
 
   it('keeps the caller’s rows intact while it sorts', () => {
@@ -243,5 +277,88 @@ describe('plotRows', () => {
     const ordered = plotRows(built, 'value')
     expect(built.data.map((row) => row.discount)).toEqual([1, 2, 100])
     expect(ordered[0]).toBe(built.data[0])
+  })
+})
+
+describe('a value axis of whole numbers', () => {
+  /** Ticket counts and an hourly rate, small enough for echarts to split a unit. */
+  function counts(overrides: Partial<AxisChartConfig> = {}) {
+    return buildAxisChartOption(
+      {
+        type: 'bar',
+        data: [
+          { day: 'Mon', tickets: 1, rate: 0.4 },
+          { day: 'Tue', tickets: 3, rate: 1.25 },
+          { day: 'Wed', tickets: '2', rate: null },
+        ],
+        xAxis: { key: 'day' },
+        series: [{ name: 'tickets' }],
+        ...overrides,
+      },
+      { tokens },
+    ) as any
+  }
+
+  it('ticks a count in whole numbers', () => {
+    expect(counts().yAxis.minInterval).toBe(1)
+  })
+
+  it('leaves a scale with fractions to echarts', () => {
+    expect(
+      counts({ series: [{ name: 'rate' }] }).yAxis.minInterval,
+    ).toBeUndefined()
+  })
+
+  it('decides from every series on the axis, hidden ones included', () => {
+    const both = { series: [{ name: 'tickets' }, { name: 'rate' }] }
+    expect(counts(both).yAxis.minInterval).toBeUndefined()
+    const hidden = buildAxisChartOption(
+      {
+        type: 'bar',
+        data: [{ day: 'Mon', tickets: 1, rate: 0.4 }],
+        xAxis: { key: 'day' },
+        ...both,
+      },
+      { tokens, hiddenSeries: ['rate'] },
+    ) as any
+    expect(hidden.yAxis.minInterval).toBeUndefined()
+  })
+
+  it('decides each value axis from its own series', () => {
+    const option = counts({
+      series: [{ name: 'tickets' }, { name: 'rate', axis: 'y2' }],
+    })
+    expect(option.yAxis[0].minInterval).toBe(1)
+    expect(option.yAxis[1].minInterval).toBeUndefined()
+  })
+
+  it('ticks a horizontal chart’s value axis the same way', () => {
+    const option = counts({ horizontal: true })
+    expect(option.xAxis.minInterval).toBe(1)
+    expect(option.yAxis.minInterval).toBeUndefined()
+  })
+
+  it('takes `integer` over what the values say, either way', () => {
+    expect(counts({ yAxis: { integer: false } }).yAxis.minInterval).toBe(
+      undefined,
+    )
+    expect(
+      counts({ series: [{ name: 'rate' }], yAxis: { integer: true } }).yAxis
+        .minInterval,
+    ).toBe(1)
+  })
+
+  it('carries `integer` through from the prop', () => {
+    const props = {
+      data: [],
+      x: 'day',
+      y: 'tickets',
+      y2: 'rate',
+      yAxis: { integer: false },
+      y2Axis: { integer: true },
+    } as AxisChartProps
+    const { config } = normalizeAxisChartProps(props)
+    expect(config.yAxis?.integer).toBe(false)
+    expect(config.y2Axis?.integer).toBe(true)
   })
 })

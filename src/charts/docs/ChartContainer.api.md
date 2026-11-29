@@ -18,22 +18,22 @@
     type: 'string'
   },
   {
-    name: 'plotLabel',
-    description: 'Value-axis title, drawn above the plot instead of inside it.',
+    name: 'yAxisTitle',
+    description: 'Title of the primary value axis. The container draws it above the plot\nrather than along the axis, where it would have to be turned sideways.',
     required: false,
     type: 'string'
   },
   {
-    name: 'plotLabelSecondary',
+    name: 'y2AxisTitle',
     description: 'Title of the second value axis, drawn over the edge that axis sits on.',
     required: false,
     type: 'string'
   },
   {
-    name: 'plotLabelPlacement',
+    name: 'axisTitlePlacement',
     description: 'Edge of the plot the value-axis titles head. Defaults to the top.',
     required: false,
-    type: 'PlotLabelPlacement'
+    type: 'AxisTitlePlacement'
   },
   {
     name: 'loading',
@@ -50,6 +50,12 @@
   {
     name: 'empty',
     description: 'Draws the empty state: there is data, and it plots to nothing.',
+    required: false,
+    type: 'boolean'
+  },
+  {
+    name: 'centered',
+    description: 'Centres the plot and its legend in the height the card has to spare, for\na plot as tall as its content. Otherwise the plot takes that height.',
     required: false,
     type: 'boolean'
   },
@@ -80,6 +86,11 @@
   {
     name: 'actions',
     description: '',
+    type: 'any'
+  },
+  {
+    name: 'title-suffix',
+    description: 'A mark right after the title, on the same line. The title truncates\naround it and it keeps its width. It renders in the title\'s font size, so\ncontent sized in `em` is smaller on a NumberCard than on a chart.',
     type: 'any'
   },
   {

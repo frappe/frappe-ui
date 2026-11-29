@@ -6,10 +6,10 @@ import { theme as DocsTheme, Navbar } from 'frappe-ui/vitepress'
 import { getRecipe } from '@/components/recipes'
 
 const { frontmatter, params } = useData()
-// Reuse the shared prose layout; the default Navbar comes from the theme.
+// Reuse the shared prose layout; its header and sidebar come from the theme.
 const SharedLayout = DocsTheme.Layout
 // Branch badge (set via vite define in the docs config) — a frappe-ui-only
-// showcase extra slotted into the shared Navbar.
+// showcase extra slotted into the header actions.
 const devBranch = typeof __DEV_BRANCH__ !== 'undefined' ? __DEV_BRANCH__ : ''
 
 // Chrome-less recipe demo target (/recipes/demo/<slug>) — rendered
@@ -25,17 +25,46 @@ const recipeDemo = computed(() =>
 // page's theme toggle only touches its own document. `storage` fires in the
 // embedding iframes (same origin, different browsing context), so demos follow
 // live toggles too.
-function syncThemeFromStorage(e: StorageEvent) {
-  if (e.key === 'theme' && e.newValue) {
-    document.documentElement.setAttribute('data-theme', e.newValue)
-  }
+const osIsDark = () =>
+  window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)')
+
+// A preference of `system` is stored as `system` or not stored at all; only
+// `light` and `dark` mean anything to the CSS, so resolve before stamping.
+function applyTheme(preference: string | null) {
+  const resolved = preference ?? (osIsDark()?.matches ? 'dark' : 'light')
+  document.documentElement.setAttribute('data-theme', resolved)
 }
+
+function storedTheme() {
+  const stored = localStorage.getItem('theme')
+  return stored === 'light' || stored === 'dark' ? stored : null
+}
+
+function syncThemeFromStorage(e: StorageEvent) {
+  if (e.key !== 'theme' || !e.newValue) return
+  applyTheme(
+    e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : null,
+  )
+}
+
+// On `system` the parent repaints from its own media listener and writes no
+// storage, so nothing reaches the iframe. Watch the OS here too, and only
+// while no explicit preference is stored.
+function syncThemeFromOS() {
+  if (!storedTheme()) applyTheme(null)
+}
+
+let osQuery: MediaQueryList | null | undefined
 onMounted(() => {
-  if (recipeDemo.value) window.addEventListener('storage', syncThemeFromStorage)
+  if (!recipeDemo.value) return
+  window.addEventListener('storage', syncThemeFromStorage)
+  osQuery = osIsDark()
+  osQuery?.addEventListener('change', syncThemeFromOS)
 })
-onBeforeUnmount(() =>
-  window.removeEventListener('storage', syncThemeFromStorage),
-)
+onBeforeUnmount(() => {
+  window.removeEventListener('storage', syncThemeFromStorage)
+  osQuery?.removeEventListener('change', syncThemeFromOS)
+})
 </script>
 
 <template>
@@ -82,23 +111,20 @@ onBeforeUnmount(() =>
     </div>
   </FrappeUIProvider>
 
-  <!-- Doc pages: shared layout (sidebar + content) with the dev badge added. -->
+  <!-- Doc pages: shared layout (sidebar + header + content) with the dev
+       badge added to the header. -->
   <component :is="SharedLayout" v-else>
-    <template #navbar>
-      <Navbar :is-docs="true">
-        <template #actions>
-          <Badge
-            v-if="devBranch"
-            :title="`git branch: ${devBranch}`"
-            theme="amber"
-            variant="outline"
-            class="hidden md:flex"
-          >
-            <template #prefix><span class="lucide-git-branch" /></template>
-            {{ devBranch }}
-          </Badge>
-        </template>
-      </Navbar>
+    <template #actions>
+      <Badge
+        v-if="devBranch"
+        :title="`git branch: ${devBranch}`"
+        theme="amber"
+        variant="outline"
+        class="hidden md:flex"
+      >
+        <template #prefix><span class="lucide-git-branch" /></template>
+        {{ devBranch }}
+      </Badge>
     </template>
   </component>
 </template>
