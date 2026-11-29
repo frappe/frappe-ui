@@ -1,7 +1,7 @@
 import { injectDialogRootContext } from 'reka-ui'
 import { defineComponent, onUnmounted, watch } from 'vue'
 
-/** Returns focus to the palette's opener only when nothing else took it. */
+/** Returns focus to the opener only when nothing else took it (reka always does). */
 export default defineComponent({
   name: 'CommandPaletteFocusReturn',
   props: { open: { type: Boolean, required: true } },
@@ -20,7 +20,7 @@ export default defineComponent({
       },
     )
 
-    // Runs after the exit animation, once a picked command has moved the focus.
+    // Runs after the exit animation, once a picked command could move the focus.
     onUnmounted(() => {
       const active = document.activeElement
       const focusIsFree = !active || active === document.body
