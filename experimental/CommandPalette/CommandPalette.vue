@@ -16,7 +16,9 @@
       highlight-on-hover
       selection-behavior="replace"
       @highlight="onHighlight"
+      @leave="onLeave"
     >
+      <CommandPaletteFocusReturn :open="open" />
       <!-- The dialog's accessible name. `bare` draws no header. -->
       <VisuallyHidden as-child>
         <DialogTitle>{{ title }}</DialogTitle>
@@ -44,6 +46,7 @@ import {
   watch,
 } from 'vue'
 import Dialog from '../../src/components/Dialog/Dialog.vue'
+import CommandPaletteFocusReturn from './CommandPaletteFocusReturn'
 import {
   provideCommandPaletteContext,
   type CommandPaletteItemRegistration,
@@ -77,6 +80,7 @@ const query = defineModel<string>('query', { default: '' })
 
 const listbox = useTemplateRef<{
   highlightFirstItem: () => void
+  highlightItem: (value: CommandPaletteValue) => void
   highlightedElement: HTMLElement | null
 }>('listbox')
 
@@ -180,6 +184,37 @@ watch(
   },
   { flush: 'post' },
 )
+
+// The query watch above misses rows that change while the query stays put: a
+// mode a select handler switched to, rows that load late, a server result that
+// re-renders the list. Reka keeps its highlight on a row that has left the
+// document, and Enter finds no target. Put it back on the same value when that
+// row is still listed (reka compares values deeply), else on the first row.
+watch(
+  items,
+  () => {
+    if (!open.value || empty.value || !listbox.value) return
+    if (listbox.value.highlightedElement?.isConnected) return
+    // Reka's collection lets go of an unmounted row a tick later.
+    nextTick(restoreHighlight)
+  },
+  { flush: 'post' },
+)
+
+// With `highlight-on-hover`, reka drops the highlight when the pointer leaves
+// the palette, so Enter does nothing until an arrow key. It does not emit
+// `highlight` for that, so `activeValue` still names the row to go back to.
+function onLeave() {
+  if (!open.value || empty.value) return
+  nextTick(restoreHighlight)
+}
+
+function restoreHighlight() {
+  const current = listbox.value
+  if (!current) return
+  if (activeValue.value !== undefined) current.highlightItem(activeValue.value)
+  if (!current.highlightedElement?.isConnected) current.highlightFirstItem()
+}
 
 const slotProps = computed<CommandPaletteSlotProps>(() => ({
   query: query.value,
