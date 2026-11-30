@@ -32,10 +32,16 @@
     type: 'string | Component'
   },
   {
-    name: 'to',
+    name: 'route',
     description: 'Navigation target. When set, the item renders as a router link; otherwise\nit renders as a button. A `click` event fires in both cases.',
     required: false,
-    type: 'string | kt | Tt'
+    type: 'RouteDestination'
+  },
+  {
+    name: 'href',
+    description: 'External URL. Used when `route` is absent; renders a native same-tab anchor.',
+    required: false,
+    type: 'string'
   },
   {
     name: 'active',
@@ -59,10 +65,10 @@
   },
   {
     name: 'variant',
-    description: 'Visual treatment.\n- `tile` (default): a filled cell with a left indicator bar when active —\n  for image/avatar items like communities or workspaces.\n- `ghost`: transparent until hovered, a raised highlight when active — for\n  icon shortcuts like Search or Notifications.',
+    description: 'Visual treatment.\n- `subtle` (default): a filled cell with a left indicator bar when active —\n  for image/avatar items like communities or workspaces. The cell paints\n  no fill when its default slot holds an `<img>`.\n- `ghost`: transparent until hovered, a raised highlight when active — for\n  icon shortcuts like Search or Notifications.',
     required: false,
-    type: '"tile" | "ghost"',
-    default: '"tile"'
+    type: '"subtle" | "ghost"',
+    default: '"subtle"'
   }
 ]
 

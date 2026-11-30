@@ -35,7 +35,7 @@ const list = inject(tabListKey, null)
 
 const variant = computed(() => list?.variant.value ?? 'underline')
 const size = computed(() => list?.size.value ?? 'sm')
-const side = computed(() => list?.side.value ?? 'left')
+const edge = computed(() => list?.edge.value ?? 'start')
 const orientation = computed(() => root?.orientation.value ?? 'horizontal')
 
 watchEffect(() => {
@@ -45,9 +45,7 @@ watchEffect(() => {
 
 // Route mode. `route` is assumed present-or-absent for the trigger's
 // lifetime — useLink can only be called during setup.
-const link = props.route
-  ? useLink({ to: computed(() => props.route!) })
-  : null
+const link = props.route ? useLink({ to: computed(() => props.route!) }) : null
 
 if (import.meta.env.DEV) {
   let warned = false
@@ -82,7 +80,7 @@ onUnmounted(() => unregister?.())
 const selected = computed(() => root?.selected.value === props.value)
 
 const slotProps = computed<TabTriggerSlotProps>(() => ({
-  selected: selected.value,
+  active: selected.value,
   disabled: !!props.disabled,
 }))
 
@@ -91,7 +89,7 @@ const isIconOnly = computed(() => Boolean(props.icon) && !slots.default)
 const browserTabBase = computed<BrowserTabBase>(() => {
   if (variant.value !== 'browser-tab') return 'none'
   if (orientation.value !== 'vertical') return 'default'
-  return selected.value ? side.value : 'default'
+  return selected.value ? edge.value : 'default'
 })
 
 const elementIs = computed(() =>

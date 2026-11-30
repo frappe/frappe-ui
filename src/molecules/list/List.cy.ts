@@ -8,6 +8,7 @@ import {
 import {
   List,
   ListCell,
+  ListGroup,
   ListHeader,
   ListHeaderCell,
   ListHeaderCellSort,
@@ -66,13 +67,14 @@ describe('List (feed mode)', () => {
       })
   })
 
-  it('renders rows as links with `to`, buttons with a click listener, divs otherwise', () => {
+  it('renders rows with `route` or `href` as links, click rows as buttons, and static rows as divs', () => {
     const clicked = cy.spy().as('rowClick')
     cy.mount(
       {
         render: () =>
           h(List, () => [
-            feedRow('1', { to: { name: 'Item', params: { id: '1' } } }),
+            feedRow('1', { route: { name: 'Item', params: { id: '1' } } }),
+            feedRow('external', { href: 'https://frappe.io' }),
             feedRow('2', { onClick: clicked }),
             feedRow('3'),
           ]),
@@ -80,11 +82,37 @@ describe('List (feed mode)', () => {
       { global: { plugins: [makeRouter()] } },
     )
     cy.get('a[data-slot=list-row]')
+      .eq(0)
       .should('have.attr', 'href', '/item/1')
-      .and('have.attr', 'data-interactive')
+      .and('have.attr', 'data-interactive', 'true')
+      .and('have.attr', 'data-state', 'inactive')
+    cy.get('a[data-slot=list-row]')
+      .eq(1)
+      .should('have.attr', 'href', 'https://frappe.io')
     cy.get('button[data-slot=list-row]').click()
     cy.get('@rowClick').should('have.been.calledOnce')
     cy.get('div[data-slot=list-row]').should('exist')
+  })
+
+  it('renders ListGroup label content through the #label slot', () => {
+    cy.mount({
+      render: () =>
+        h(List, () =>
+          h(
+            ListGroup,
+            { label: 'Fallback' },
+            {
+              label: () => 'Custom label',
+              default: () => feedRow('1'),
+            },
+          ),
+        ),
+    })
+
+    cy.get('[data-slot=list-group]')
+      .should('have.attr', 'role', 'rowgroup')
+      .and('have.attr', 'aria-label', 'Fallback')
+    cy.get('[data-slot=list-group-header]').should('have.text', 'Custom label')
   })
 
   it('navigates on row click', () => {
@@ -94,7 +122,7 @@ describe('List (feed mode)', () => {
         render: () => [
           h(RouterView),
           h(List, () => [
-            feedRow('1', { to: { name: 'Item', params: { id: '1' } } }),
+            feedRow('1', { route: { name: 'Item', params: { id: '1' } } }),
           ]),
         ],
       },
@@ -107,7 +135,6 @@ describe('List (feed mode)', () => {
       })
   })
 })
-
 describe('List (selection)', () => {
   function mountSelectable(rowProps: Record<string, unknown> = {}) {
     const selection = ref<string[]>([])
@@ -139,7 +166,8 @@ describe('List (selection)', () => {
     cy.get('@rowClick').should('not.have.been.called')
     cy.get('[data-slot=list-row]')
       .first()
-      .should('have.attr', 'data-state', 'selected')
+      .should('have.attr', 'data-selected', 'true')
+      .and('have.attr', 'data-state', 'inactive')
     cy.get('[data-slot=list-row]')
       .first()
       .click()
@@ -267,6 +295,28 @@ describe('List (select all)', () => {
       })
   })
 
+  it('follows a selection array the consumer mutates in place', () => {
+    // Membership is read off a Set derived from `selection`, so the derivation
+    // has to track the array's contents, not just the array identity.
+    const { selection } = mountSelectAll()
+    cy.get('[data-slot=list-header-checkbox]').should(
+      'have.attr',
+      'aria-checked',
+      'false',
+    )
+    cy.then(() => {
+      selection.value.push('1', '2', '3')
+    })
+    cy.get('[data-slot=list-header-checkbox]').should(
+      'have.attr',
+      'aria-checked',
+      'true',
+    )
+    cy.get('[data-slot=list-row]')
+      .first()
+      .should('have.attr', 'data-selected', 'true')
+  })
+
   it('clicking mixed promotes to all selected', () => {
     const { selection } = mountSelectAll(['2'])
     cy.get('[data-slot=list-header-checkbox]')
@@ -363,6 +413,215 @@ describe('List (select all)', () => {
   })
 })
 
+describe('List (select all, changing items)', () => {
+  // The select-all universe is derived from the same row identities the rows
+  // render with, so it has to follow every way `items` can change: a push or
+  // splice into the array already passed, an entry swapped in place, an id
+  // mutated on an item, a different rowKey, or a wholly new array. Each mount
+  // here keeps one `ref` array, so the prop the component sees never changes
+  // identity.
+  type LiveItem = { id: string; code?: string }
+
+  function mountLive(options: {
+    items: LiveItem[]
+    selection?: string[]
+    rowKey?: string
+  }) {
+    const selection = ref<string[]>(options.selection ?? [])
+    const items = ref<LiveItem[]>(options.items)
+    const rowKey = ref<string | undefined>(options.rowKey)
+    cy.mount({
+      render: () =>
+        h(
+          List,
+          {
+            selectable: true,
+            selection: selection.value,
+            'onUpdate:selection': (next: string[]) => (selection.value = next),
+          },
+          () => [
+            h(ListHeader, () => h(ListHeaderCell, () => 'Name')),
+            h(
+              ListRows,
+              { items: items.value, rowKey: rowKey.value },
+              {
+                default: ({ value }: { value: string }) =>
+                  h(ListRow, { value }, () => h(ListCell, () => value)),
+              },
+            ),
+          ],
+        ),
+    })
+    return { selection, items, rowKey }
+  }
+
+  function header() {
+    return cy.get('[data-slot=list-header-checkbox]')
+  }
+
+  it('covers a row pushed into the same array', () => {
+    const { selection, items } = mountLive({
+      items: [{ id: '1' }, { id: '2' }],
+    })
+    header()
+      .click()
+      .then(() => {
+        expect([...selection.value].sort()).to.deep.equal(['1', '2'])
+      })
+    header().should('have.attr', 'aria-checked', 'true')
+
+    cy.then(() => items.value.push({ id: '3' }))
+    // The pushed row is unselected, so "all" has to fall back to "some".
+    header().should('have.attr', 'aria-checked', 'mixed')
+    header()
+      .click()
+      .then(() => {
+        expect([...selection.value].sort()).to.deep.equal(['1', '2', '3'])
+      })
+    header().should('have.attr', 'aria-checked', 'true')
+  })
+
+  it('drops a spliced-out row from the universe, keeping its selected value', () => {
+    const { selection, items } = mountLive({
+      items: [{ id: '1' }, { id: '2' }, { id: '3' }],
+      selection: ['3'],
+    })
+    header().should('have.attr', 'aria-checked', 'mixed')
+
+    cy.then(() => items.value.splice(2, 1))
+    // Nothing that is still listed is selected.
+    header().should('have.attr', 'aria-checked', 'false')
+    // Selection is the consumer's — the removed row's value stays in it.
+    cy.then(() => expect(selection.value).to.deep.equal(['3']))
+
+    header()
+      .click()
+      .then(() => {
+        expect(selection.value).to.deep.equal(['3', '1', '2'])
+      })
+    header().should('have.attr', 'aria-checked', 'true')
+  })
+
+  it('follows an entry replaced in place', () => {
+    const { selection, items } = mountLive({
+      items: [{ id: '1' }, { id: '2' }, { id: '3' }],
+    })
+    cy.then(() => items.value.splice(1, 1, { id: '9' }))
+    header()
+      .click()
+      .then(() => {
+        expect([...selection.value].sort()).to.deep.equal(['1', '3', '9'])
+      })
+  })
+
+  it('follows a mutated identity field', () => {
+    const { selection, items } = mountLive({
+      items: [{ id: '1' }, { id: '2' }],
+      selection: ['1'],
+    })
+    header().should('have.attr', 'aria-checked', 'mixed')
+
+    cy.then(() => (items.value[0].id = '7'))
+    // '1' no longer names a listed row.
+    header().should('have.attr', 'aria-checked', 'false')
+    header()
+      .click()
+      .then(() => {
+        expect([...selection.value].sort()).to.deep.equal(['1', '2', '7'])
+      })
+  })
+
+  it('follows a rowKey change', () => {
+    const { selection, rowKey } = mountLive({
+      items: [
+        { id: '1', code: 'a' },
+        { id: '2', code: 'b' },
+      ],
+      selection: ['a'],
+    })
+    // Keyed by id, 'a' is not a row value at all.
+    header().should('have.attr', 'aria-checked', 'false')
+
+    cy.then(() => (rowKey.value = 'code'))
+    header().should('have.attr', 'aria-checked', 'mixed')
+    header()
+      .click()
+      .then(() => {
+        expect([...selection.value].sort()).to.deep.equal(['a', 'b'])
+      })
+  })
+
+  it('follows a wholly replaced array', () => {
+    const { selection, items } = mountLive({
+      items: [{ id: '1' }, { id: '2' }],
+    })
+    cy.then(() => (items.value = [{ id: '4' }, { id: '5' }]))
+    header()
+      .click()
+      .then(() => {
+        expect([...selection.value].sort()).to.deep.equal(['4', '5'])
+      })
+  })
+
+  it('keeps the whole item list in the universe while virtualization hides rows', () => {
+    const selection = ref<string[]>([])
+    const items = ref(
+      Array.from({ length: 100 }, (_, i) => ({ id: String(i + 1) })),
+    )
+    cy.mount({
+      render: () =>
+        h(
+          'div',
+          {
+            style: 'height: 200px; overflow-y: auto',
+            'data-testid': 'virtual-viewport',
+          },
+          h(
+            List,
+            {
+              selectable: true,
+              rowHeight: 40,
+              columns: ['minmax(0,1fr)'],
+              selection: selection.value,
+              'onUpdate:selection': (next: string[]) =>
+                (selection.value = next),
+            },
+            () => [
+              h(ListHeader, () => h(ListHeaderCell, () => 'Name')),
+              h(
+                ListRows,
+                { items: items.value, virtual: true },
+                {
+                  default: ({ value }: { value: string }) =>
+                    h(ListRow, { value }, () => h(ListCell, () => value)),
+                },
+              ),
+            ],
+          ),
+        ),
+    })
+
+    cy.get('[data-slot=list-row]').should('have.length.lessThan', 100)
+    header()
+      .click()
+      .then(() => {
+        expect(selection.value).to.have.length(100)
+      })
+    header().should('have.attr', 'aria-checked', 'true')
+
+    // A row appended while it is out of the rendered window still joins the
+    // universe, so select-all reaches it.
+    cy.then(() => items.value.push({ id: '101' }))
+    header().should('have.attr', 'aria-checked', 'mixed')
+    header()
+      .click()
+      .then(() => {
+        expect(selection.value).to.have.length(101)
+        expect(selection.value).to.include('101')
+      })
+  })
+})
+
 describe('List (active row)', () => {
   // Four rows so the active row (row 2) has a divider on both sides plus an
   // untouched row 4 to prove only the hugging pair is hidden.
@@ -391,7 +650,7 @@ describe('List (active row)', () => {
     mountActive()
     // Binding v-model:active opts every row into interactivity → buttons.
     cy.get('button[data-slot=list-row]').should('have.length', 4)
-    cy.get('[data-slot=list-row][data-active]')
+    cy.get('[data-slot=list-row][data-state=active]')
       .should('have.length', 1)
       .and('contain.text', 'Content 2')
       .and('have.attr', 'aria-current', 'true')
@@ -408,8 +667,12 @@ describe('List (active row)', () => {
       })
     // Unlike selection, activation is additive — the app’s handler still runs.
     cy.get('@rowClick').should('have.been.calledOnce')
-    cy.get('[data-slot=list-row]').eq(0).should('have.attr', 'data-active')
-    cy.get('[data-slot=list-row]').eq(1).should('not.have.attr', 'data-active')
+    cy.get('[data-slot=list-row]')
+      .eq(0)
+      .should('have.attr', 'data-state', 'active')
+    cy.get('[data-slot=list-row]')
+      .eq(1)
+      .should('have.attr', 'data-state', 'inactive')
   })
 
   it('hides the dividers directly above and below the active row', () => {
@@ -422,9 +685,35 @@ describe('List (active row)', () => {
     cy.get('[data-slot=list-divider]').eq(3).should('have.css', 'opacity', '1')
   })
 
+  it('exposes active and selected as independent row states', () => {
+    cy.mount({
+      render: () =>
+        h(
+          List,
+          {
+            selectable: true,
+            selection: ['2'],
+            active: '2',
+            'onUpdate:active': () => undefined,
+          },
+          () => [feedRow('1'), feedRow('2')],
+        ),
+    })
+
+    cy.get('[data-slot=list-row]')
+      .eq(0)
+      .should('have.attr', 'data-state', 'inactive')
+      .and('not.have.attr', 'data-selected')
+    cy.get('[data-slot=list-row]')
+      .eq(1)
+      .should('have.attr', 'data-state', 'active')
+      .and('have.attr', 'data-selected', 'true')
+      .and('have.attr', 'data-interactive', 'true')
+  })
+
   it('stays inert when v-model:active is not bound', () => {
     cy.mount({ render: () => h(List, () => [feedRow('1'), feedRow('2')]) })
-    cy.get('[data-slot=list-row][data-active]').should('not.exist')
+    cy.get('[data-slot=list-row][data-state=active]').should('not.exist')
     cy.get('button[data-slot=list-row]').should('not.exist')
   })
 })
@@ -457,7 +746,11 @@ describe('List (column mode)', () => {
               {
                 default: () => 'User',
                 // Adornments are app-supplied; expose the scoped direction for assertions.
-                suffix: ({ direction }: { direction: string | null }) =>
+                'sort-indicator': ({
+                  direction,
+                }: {
+                  direction: string | null
+                }) =>
                   h(
                     'span',
                     { 'data-testid': 'sort-icon' },
@@ -561,7 +854,8 @@ describe('List (column mode)', () => {
               },
               {
                 default: () => 'Size',
-                suffix: () => h('span', { 'data-testid': 'glyph' }, 'icon'),
+                'sort-indicator': () =>
+                  h('span', { 'data-testid': 'glyph' }, 'icon'),
               },
             ),
             h(ListHeaderCell, () => ''),
@@ -1017,6 +1311,41 @@ describe('List (responsive columns)', () => {
 })
 
 describe('ListRows (virtual)', () => {
+  it('exposes independent selected and active slot state', () => {
+    cy.mount({
+      render: () =>
+        h(
+          List,
+          {
+            selectable: true,
+            selection: ['1'],
+            active: '2',
+            'onUpdate:active': () => {},
+          },
+          () =>
+            h(
+              ListRows,
+              { items: [{ id: '1' }, { id: '2' }] },
+              {
+                default: ({ value, selected, active }) =>
+                  h('span', {
+                    'data-cy': `row-${value}`,
+                    'data-selected': String(selected),
+                    'data-active': String(active),
+                  }),
+              },
+            ),
+        ),
+    })
+
+    cy.get('[data-cy=row-1]')
+      .should('have.attr', 'data-selected', 'true')
+      .and('have.attr', 'data-active', 'false')
+    cy.get('[data-cy=row-2]')
+      .should('have.attr', 'data-selected', 'false')
+      .and('have.attr', 'data-active', 'true')
+  })
+
   it('windows rows against the nearest scrollable ancestor', () => {
     const items = Array.from({ length: 500 }, (_, i) => ({ id: String(i + 1) }))
     cy.mount({
@@ -1048,5 +1377,44 @@ describe('ListRows (virtual)', () => {
     cy.get('[data-testid=viewport]').scrollTo('bottom')
     cy.contains('[data-slot=list-row]', 'Row 500').should('exist')
     cy.contains('[data-slot=list-row]', 'Row 1').should('not.exist')
+  })
+
+  it('updates the rendered window when overscan changes', () => {
+    const overscan = ref(0)
+    const items = Array.from({ length: 100 }, (_, i) => ({ id: String(i + 1) }))
+    cy.mount({
+      render: () =>
+        h(
+          'div',
+          {
+            style: 'height: 200px; overflow-y: auto',
+            'data-testid': 'overscan-viewport',
+          },
+          h(List, { rowHeight: 40 }, () =>
+            h(
+              ListRows,
+              { items, virtual: true, overscan: overscan.value },
+              {
+                default: ({ item }: { item: { id: string } }) =>
+                  h(ListRow, { key: item.id }, () => `Row ${item.id}`),
+              },
+            ),
+          ),
+        ),
+    })
+
+    cy.contains('[data-slot=list-row]', 'Row 1').should('exist')
+    cy.get('[data-testid=overscan-viewport]').scrollTo(0, 20)
+    cy.contains('[data-slot=list-row]', 'Row 1').should('exist')
+    cy.contains('[data-slot=list-row]', 'Row 6').should('exist')
+
+    let initialRows = 0
+    cy.get('[data-slot=list-row]').then(($rows) => {
+      initialRows = $rows.length
+    })
+    cy.then(() => (overscan.value = 20))
+    cy.get('[data-slot=list-row]').should(($rows) => {
+      expect($rows.length).to.be.greaterThan(initialRows)
+    })
   })
 })

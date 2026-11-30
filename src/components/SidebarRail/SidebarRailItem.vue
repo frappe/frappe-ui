@@ -4,22 +4,27 @@
     (instant hover between neighbours) and falls back to its own when a
     SidebarRailItem is used standalone.
   -->
-  <Tooltip side="right">
+  <Tooltip :side="tooltipSide">
     <!--
-      Link vs. button are split with v-if/v-else rather than a dynamic
-      <component :is>: a raw 'button' string there resolves to a
-      globally-registered <Button> in consumer apps, and reka's trigger can't
-      forward its element ref through a functional wrapper. The inner content is
-      identical in both branches.
+      Router and plain links share a dynamic component. The button stays a
+      literal v-else because a raw 'button' string can resolve to the globally
+      registered <Button> in consumer apps. The inner content is identical in
+      both branches.
+
+      $attrs is spread before the component's own attributes, so a caller
+      cannot overwrite data-slot / data-state, which tests and app CSS select
+      on. `class` is exempt: Vue merges class and style whatever the order, so
+      a caller's class adds to `cellClasses` instead of replacing it.
     -->
-    <RouterLink
-      v-if="to"
-      :to="to"
+    <component
+      :is="linkComponent"
+      v-if="route || href"
+      v-bind="{ ...linkAttrs, ...$attrs }"
       data-slot="sidebar-rail-item"
       :data-variant="variant"
-      :data-state="active ? 'active' : 'inactive'"
+      :data-state="resolvedActive ? 'active' : 'inactive'"
       :aria-label="ariaLabel"
-      :aria-current="active ? 'page' : undefined"
+      :aria-current="resolvedActive ? 'page' : undefined"
       :class="cellClasses"
       @click="emit('click', $event)"
     >
@@ -27,32 +32,22 @@
         v-if="showIndicator"
         data-slot="sidebar-rail-item-indicator"
         aria-hidden="true"
-        class="absolute -left-[11px] top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-4 bg-surface-gray-8"
+        :class="indicatorClasses"
+        class="absolute top-1/2 h-7 w-1 -translate-y-1/2 bg-surface-gray-8"
       />
-      <slot>
-        <span
-          v-if="typeof icon === 'string'"
-          :class="[icon, 'size-4']"
-          aria-hidden="true"
-        />
-        <component
-          v-else-if="icon"
-          :is="icon"
-          class="size-4"
-          aria-hidden="true"
-        />
-      </slot>
+      <slot><Icon :icon="icon" class="size-4" /></slot>
       <SidebarRailItemBadge :count="badge" :variant="badgeStyle" />
-    </RouterLink>
+    </component>
 
     <button
       v-else
       type="button"
+      v-bind="$attrs"
       data-slot="sidebar-rail-item"
       :data-variant="variant"
-      :data-state="active ? 'active' : 'inactive'"
+      :data-state="resolvedActive ? 'active' : 'inactive'"
       :aria-label="ariaLabel"
-      :aria-current="active ? 'page' : undefined"
+      :aria-current="resolvedActive ? 'page' : undefined"
       :class="cellClasses"
       @click="emit('click', $event)"
     >
@@ -60,21 +55,10 @@
         v-if="showIndicator"
         data-slot="sidebar-rail-item-indicator"
         aria-hidden="true"
-        class="absolute -left-[11px] top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-4 bg-surface-gray-8"
+        :class="indicatorClasses"
+        class="absolute top-1/2 h-7 w-1 -translate-y-1/2 bg-surface-gray-8"
       />
-      <slot>
-        <span
-          v-if="typeof icon === 'string'"
-          :class="[icon, 'size-4']"
-          aria-hidden="true"
-        />
-        <component
-          v-else-if="icon"
-          :is="icon"
-          class="size-4"
-          aria-hidden="true"
-        />
-      </slot>
+      <slot><Icon :icon="icon" class="size-4" /></slot>
       <SidebarRailItemBadge :count="badge" :variant="badgeStyle" />
     </button>
 
@@ -90,14 +74,22 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, inject } from 'vue'
+import Icon from '../Icon/Icon.vue'
+import { useNavLink } from '../shared/navLink'
+import { navSideKey } from '../shared/navSide'
 import Tooltip from '../Tooltip/Tooltip.vue'
 import SidebarRailItemBadge from './SidebarRailItemBadge.vue'
 import type { SidebarRailItemProps } from './types'
 
+// The root is <Tooltip>, which drops what it receives. Without this, every
+// fallthrough attribute a caller writes on <SidebarRailItem> is lost; the two
+// branches below re-bind them onto the real clickable cell instead.
+defineOptions({ inheritAttrs: false })
+
 const props = withDefaults(defineProps<SidebarRailItemProps>(), {
-  variant: 'tile',
+  variant: 'subtle',
+  active: undefined,
   badgeStyle: 'count',
   badge: 0,
 })
@@ -109,20 +101,47 @@ defineSlots<{
   default?: () => any
 }>()
 
-// The left indicator bar is the `tile` variant's active affordance; `ghost`
+// Outside a DesktopShell the navigation is on the left.
+const navSide = inject(navSideKey, null)
+const onRight = computed(() => navSide?.value === 'right')
+const tooltipSide = computed(() => (onRight.value ? 'left' : 'right'))
+const indicatorClasses = computed(() =>
+  onRight.value ? '-right-[11px] rounded-l-4' : '-left-[11px] rounded-r-4',
+)
+
+const { globals, linkComponent, linkAttrs, resolvedRoute } = useNavLink(props)
+
+const resolvedActive = computed(() => {
+  if (props.active !== undefined) return props.active
+  const target = resolvedRoute.value
+  const current = globals?.$route
+  if (!target || !current) return false
+  return target.name
+    ? current.name === target.name
+    : current.path === target.path
+})
+
+// The indicator bar, on the rail's outer edge, is the `subtle` variant's
+// active affordance; `ghost`
 // items signal active state through their raised background instead.
-const showIndicator = computed(() => props.variant === 'tile' && props.active)
+const showIndicator = computed(
+  () => props.variant === 'subtle' && resolvedActive.value,
+)
 
 const cellClasses = computed(() => [
   'relative flex size-7 shrink-0 items-center justify-center text-base transition focus-visible:ring-0 focus-visible:focus-ring',
-  // `tile` uses the community-tile radius; `ghost` mirrors frappe-ui's icon
+  // `subtle` uses the community-tile radius; `ghost` mirrors frappe-ui's icon
   // button (rounded-4 = 8px).
-  props.variant === 'tile' ? 'rounded-[7px]' : 'rounded-4',
-  props.variant === 'tile'
-    ? props.active
-      ? 'bg-surface-gray-4'
-      : 'bg-surface-gray-3'
-    : props.active
+  props.variant === 'subtle' ? 'rounded-[7px]' : 'rounded-4',
+  // A `subtle` item paints no fill under an image. Two anti-aliased curves
+  // never cover each other exactly, so a fill under a rounded image shows at
+  // its corners as a gray rim.
+  props.variant === 'subtle'
+    ? [
+        resolvedActive.value ? 'bg-surface-gray-4' : 'bg-surface-gray-3',
+        'has-[img]:bg-transparent',
+      ]
+    : resolvedActive.value
       ? 'text-ink-gray-8 !bg-surface-elevation-3 shadow-sm'
       : 'text-ink-gray-8 bg-transparent hover:bg-surface-gray-3',
 ])

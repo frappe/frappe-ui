@@ -22,6 +22,30 @@ describe('useNewDoc', () => {
     expect(typeof user.submit).toBe('function')
   })
 
+  // DAT-Q6: `params()` reads the reactive `doc`, so `refetch: true` would send
+  // an insert on every edit and make `submit()` send nothing at all. The
+  // option is gone from the type, and the value is forced after the caller's
+  // spread so an untyped caller cannot put it back.
+  it('inserts on submit only, whatever the caller passes', async () => {
+    const fetchSpy = vi.spyOn(global, 'fetch')
+    const user = useNewDoc<User>(
+      'User',
+      { name: 'forced-user', email: 'first@example.com' },
+      { baseUrl, ...({ refetch: true, immediate: true } as {}) },
+    )
+
+    // An edit before the first submit sends nothing.
+    user.doc.email = 'second@example.com'
+    await Promise.resolve()
+    expect(fetchSpy).not.toHaveBeenCalled()
+
+    await expect(user.submit()).resolves.toMatchObject({
+      name: 'forced-user',
+      email: 'second@example.com',
+    })
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+  })
+
   it('submits the current value of doc, not the initial value', async () => {
     const user = useNewDoc<User>(
       'User',
@@ -129,6 +153,29 @@ describe('useNewDoc', () => {
     expect(second).toMatchObject({ name: 'slow-user' })
     expect(user.error).toBe(null)
     expect(user.loading).toBe(false)
+  })
+
+  it('normalizes a numeric name from an autoincrement doctype', async () => {
+    const doc = useNewDoc<User>(
+      'AutoIncrementDoc',
+      { email: 'autoincrement@example.com' },
+      { baseUrl },
+    )
+
+    const created = await doc.submit()
+
+    expect(typeof created.name).toBe('string')
+    expect(created.name).toBe('42')
+    expect(docStore.getDoc('AutoIncrementDoc', '42').value?.name).toBe('42')
+    // #1034: useDoc called .trim() on the numeric name and threw.
+    expect(() =>
+      useDoc<User>({
+        doctype: 'AutoIncrementDoc',
+        name: created.name,
+        baseUrl,
+        immediate: false,
+      }),
+    ).not.toThrow()
   })
 
   it('calls onSuccess with the created doc', async () => {

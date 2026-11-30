@@ -54,6 +54,12 @@
     type: 'boolean'
   },
   {
+    name: 'centered',
+    description: 'Centres the plot and its legend in the height the card has to spare, for\na plot as tall as its content. Otherwise the plot takes that height.',
+    required: false,
+    type: 'boolean'
+  },
+  {
     name: 'dir',
     description: 'Forces layout direction; defaults to document.documentElement.dir',
     required: false,
@@ -80,6 +86,11 @@
   {
     name: 'actions',
     description: '',
+    type: 'any'
+  },
+  {
+    name: 'title-suffix',
+    description: 'A mark right after the title, on the same line. The title truncates\naround it and it keeps its width. It renders in the title\'s font size, so\ncontent sized in `em` is smaller on a NumberCard than on a chart.',
     type: 'any'
   },
   {

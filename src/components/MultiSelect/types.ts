@@ -90,7 +90,11 @@ export interface MultiSelectProps extends InputLabelingProps {
   /** Hides the in-popover search input. */
   hideSearch?: boolean
 
-  /** Replaces the results with a loading state. */
+  /**
+   * Marks a fetch as in flight. With the search row showing, a spinner appears
+   * in it and the options you passed stay selectable; under `hide-search` a
+   * loading row replaces the results instead.
+   */
   loading?: boolean
 
   /**
@@ -142,6 +146,8 @@ export interface MultiSelectSlotProps {
 
   /** Sets the popover open state. */
   setOpen: (value: boolean) => void
+  /** Closes the popover. Equivalent to `setOpen(false)`. */
+  close: () => void
 }
 
 export type MultiSelectTriggerSlotProps = MultiSelectSlotProps
@@ -302,13 +308,22 @@ interface MultiSelectItemSlotsByName {
 export interface MultiSelectSlots
   extends MultiSelectFixedSlots, MultiSelectItemSlotsByName {}
 
+/**
+ * The events the component declares itself. `update:modelValue`,
+ * `update:open` and `update:query` are not here: `defineModel` declares those,
+ * and listing them again published one event twice with two payload types
+ * that could drift apart.
+ */
 export interface MultiSelectEmits {
-  /** Fired when the selection changes. */
-  'update:modelValue': [value: Array<string | number>]
-
   /**
    * Fired alongside `update:modelValue` with the original option objects
    * resolved out of `options`, so custom fields on an option survive.
    */
   'update:selectedOptions': [value: MultiSelectOption[]]
+
+  /**
+   * Fired when the highlighted row changes, by arrow keys or the pointer, with
+   * the original option object. `null` once the popover closes.
+   */
+  highlight: [option: MultiSelectOption | null]
 }

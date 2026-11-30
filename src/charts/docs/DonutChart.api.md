@@ -3,6 +3,7 @@
   import PropsTable from '@/components/Docs/PropsTable.vue'
   import SlotsTable from '@/components/Docs/SlotsTable.vue'
   import EmitsTable from '@/components/Docs/EmitsTable.vue'
+  import ExposedTable from '@/components/Docs/ExposedTable.vue'
 
   const propsData = [
   {
@@ -60,8 +61,14 @@
     type: 'number'
   },
   {
-    name: 'hiddenSeries',
-    description: 'Slices the legend has switched off, by name. A slice is the donut\'s series,\nso this is the same `hiddenSeries` an axis chart takes. Bind it with\n`v-model:hiddenSeries` to drive the legend from the app. Left unbound, the\nlegend owns it.',
+    name: 'order',
+    description: 'The order the slices go round the ring. `\'size\'` puts the biggest first.\n`\'rows\'` keeps the rows\' order, for categories that already have one, such\nas ageing buckets or months. Either way `maxSlices` keeps the largest, and\n"Others" comes last. Defaults to `\'size\'`.',
+    required: false,
+    type: 'SliceOrder'
+  },
+  {
+    name: 'hiddenSlices',
+    description: 'Slices the legend has switched off, by name. Bind it with\n`v-model:hiddenSlices` to drive the legend from the app. Left unbound, the\nlegend owns it.',
     required: false,
     type: 'string[]',
     default: '[]'
@@ -97,6 +104,12 @@
     type: 'ChartPalette'
   },
   {
+    name: 'colors',
+    description: 'Pins a color to a slice, keyed by its category value, e.g. `{ Overdue:\n\'var(--ink-red-5)\' }`. `OTHERS_KEY` pins "Others". A category grouped into\n"Others" takes that slice\'s color. The other slices keep the palette color\nthey would have had.',
+    required: false,
+    type: 'Record<string, string>'
+  },
+  {
     name: 'echartOptions',
     description: 'Escape hatch: deep-merged into the echarts option the props built.',
     required: false,
@@ -126,6 +139,11 @@
     type: 'any'
   },
   {
+    name: 'title-suffix',
+    description: 'A mark right after the title, on the same line. The title truncates\naround it and it keeps its width. It renders in the title\'s font size, so\ncontent sized in `em` is smaller on a NumberCard than on a chart.',
+    type: 'any'
+  },
+  {
     name: 'center',
     description: 'Replaces the readout in the middle of the ring. Reads the total, or the\nhovered slice while one is hovered.',
     type: '{ label: string; value: number; formattedValue: string; percent?: number | undefined; }'
@@ -144,9 +162,17 @@
     type: '[event: DonutSliceEvent]'
   },
   {
-    name: 'update:hiddenSeries',
+    name: 'update:hiddenSlices',
     description: 'The legend switched a slice off or back on. Carries the new list.',
     type: '[value: string[]]'
+  }
+]
+
+  const exposedData = [
+  {
+    name: 'chart',
+    description: 'The echarts instance, once the plot has a size to initialise into.',
+    type: 'EChartsType | undefined'
   }
 ]
 </script>
@@ -158,3 +184,5 @@
 <SlotsTable :data="slotsData"/>
 
 <EmitsTable :data="emitsData"/>
+
+<ExposedTable :data="exposedData"/>

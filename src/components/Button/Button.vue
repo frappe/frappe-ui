@@ -251,11 +251,11 @@ export default defineComponent({
       if (!isDisabled.value && props.route) {
         return { is: RouterLink, props: { to: props.route } }
       }
-      if (!isDisabled.value && props.link) {
+      if (!isDisabled.value && props.href) {
         return {
           is: 'a',
           props: {
-            href: props.link,
+            href: props.href,
             target: '_blank',
             rel: 'noreferrer noopener',
           },
@@ -321,7 +321,12 @@ export default defineComponent({
       }
       return h(
         'span',
-        { class: ['truncate', { 'sr-only': isIconButton.value }] },
+        {
+          class: [
+            'truncate leading-tighter',
+            { 'sr-only': isIconButton.value },
+          ],
+        },
         slots.default?.() ?? props.label,
       )
     }
@@ -339,7 +344,9 @@ export default defineComponent({
         ...rootProps,
         ...restAttrs,
         class: [attrClass, buttonClasses.value],
-        'aria-label': props.label ?? restAttrs['aria-label'],
+        // An explicit aria-label wins: it can describe the action better than
+        // the visible label, e.g. "Open record SO-0001" for a button labelled "SO-0001".
+        'aria-label': restAttrs['aria-label'] ?? props.label,
         'aria-busy': props.loading || undefined,
       }
       const button =

@@ -36,9 +36,9 @@ async function handleItemSelect(item: MenuOption, event: Event) {
     await router.push(item.route)
     return
   }
-  ;(item.onClick as ((event: PointerEvent) => void) | undefined)?.(
-    event as PointerEvent,
-  )
+  if (!isMenuSwitchOption(item) && !isMenuSubmenuOption(item)) {
+    item.onClick?.(event)
+  }
 }
 </script>
 
@@ -95,6 +95,7 @@ async function handleItemSelect(item: MenuOption, event: Event) {
               :is="primitives.SubContent"
               data-slot="content"
               :class="menuClasses.content"
+              :style="{ '--menu-max-width': maxWidth }"
               :side-offset="4"
             >
               <Menu
@@ -102,6 +103,7 @@ async function handleItemSelect(item: MenuOption, event: Event) {
                 :close="close"
                 :slot-fns="slotFns"
                 :portal-to="portalTo"
+                :max-width="maxWidth"
                 :primitives="primitives"
               />
             </component>

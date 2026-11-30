@@ -1,6 +1,7 @@
 /** @vitest-environment node */
 
 import { computed, ref } from 'vue'
+import { describe, it, expect } from 'vitest'
 import { makeGetParams, parseFilters } from './utils'
 import type { Filters } from './useList/types'
 
@@ -82,5 +83,26 @@ describe('parseFilters', () => {
       status: ['in', ['Open', 'Pending']],
       name: ['like', '%alice%'],
     })
+  })
+})
+
+it('makeGetParams sends values other than plain objects and arrays as is', () => {
+  const date = new Date('2026-01-02T03:04:05Z')
+  const query = makeGetParams({
+    doctype: 'ToDo',
+    limit: 20,
+    debug: true,
+    filters: '{"status":"Open"}',
+    since: date,
+    skippedNull: null,
+    skippedUndefined: undefined,
+    skippedEmpty: {},
+  })
+  expect(Object.fromEntries(new URLSearchParams(query))).toEqual({
+    doctype: 'ToDo',
+    limit: '20',
+    debug: 'true',
+    filters: '{"status":"Open"}',
+    since: String(date),
   })
 })

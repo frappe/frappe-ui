@@ -25,6 +25,23 @@ describe('Switch', () => {
     cy.get('[role="switch"]').should('have.attr', 'disabled')
   })
 
+  it('tells disabled on and disabled off apart by background', () => {
+    cy.mount(() =>
+      h('div', [
+        h(Switch, { disabled: true, modelValue: true, 'data-test': 'on' }),
+        h(Switch, { disabled: true, modelValue: false, 'data-test': 'off' }),
+      ]),
+    )
+
+    cy.get('[data-test="on"]').then(($on) => {
+      cy.get('[data-test="off"]').then(($off) => {
+        const background = (el: HTMLElement) =>
+          getComputedStyle(el).backgroundColor
+        expect(background($on[0])).to.not.equal(background($off[0]))
+      })
+    })
+  })
+
   it('dims the label and description when disabled', () => {
     cy.mount(Switch, {
       props: { label: 'abc', description: 'Helper text.', disabled: true },
@@ -236,6 +253,42 @@ describe('Switch', () => {
     it('leads the label when control-position is start', () => {
       cy.mount(Switch, { props: { label: 'abc', controlPosition: 'start' } })
       expectSwitchAfterLabel(false)
+    })
+  })
+
+  // INP-Q5 / INP-Q6.
+  describe('template ref and attribute routing', () => {
+    it('exposes focus() which focuses the switch', () => {
+      cy.mount(Switch, { props: { label: 'abc' } }).then((mounted: any) => {
+        const vm = mounted.component ?? mounted.wrapper?.vm ?? mounted
+        vm?.focus?.()
+      })
+
+      cy.get('[data-slot="control"]').should('be.focused')
+    })
+
+    it('puts aria-label and data-* on the control, and only once', () => {
+      cy.mount(Switch, {
+        props: { label: 'abc' },
+        attrs: { 'aria-label': 'Notifications', 'data-test': 'notify' },
+      })
+
+      cy.get('[data-slot="control"]')
+        .should('have.attr', 'aria-label', 'Notifications')
+        .and('have.attr', 'data-test', 'notify')
+      cy.get('[data-test="notify"]').should('have.length', 1)
+    })
+
+    it('puts class and style on the layout wrapper', () => {
+      cy.mount(Switch, {
+        props: { label: 'abc' },
+        attrs: { class: 'my-wrapper', style: 'margin-top: 12px' },
+      })
+
+      cy.get('.my-wrapper')
+        .should('have.length', 1)
+        .and('have.css', 'margin-top', '12px')
+      cy.get('[data-slot="control"]').should('not.have.class', 'my-wrapper')
     })
   })
 })

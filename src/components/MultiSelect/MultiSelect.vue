@@ -9,13 +9,14 @@ import {
   FocusScope,
 } from 'reka-ui'
 import Button from '../Button/Button.vue'
-import { LoadingIndicator } from '../LoadingIndicator'
+import { Spinner } from '../Spinner'
 import MultiSelectResults from './MultiSelectResults.vue'
 import { useInputLabeling } from '../../composables/useInputLabeling'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
 import { usePortalTarget } from '../../composables/usePortalTarget'
 import { useEmptyValueMapping } from '../shared/selection/useEmptyValueMapping'
 import { useFilteredGroups } from '../shared/selection/useFilteredGroups'
+import { rankMatch } from '../../utils/rankMatch'
 import { useIsModelBound } from '../shared/selection/useIsModelBound'
 import OptionIcon from '../shared/selection/OptionIcon.vue'
 import {
@@ -110,6 +111,22 @@ const {
   hasDescriptionSlot: () => Boolean(slots.description),
 })
 
+const triggerAttrs = computed(() => {
+  const { class: _class, style: _style, ...rest } = attrs
+  return rest
+})
+
+// The list is named like the field: by its label, else by the name given to
+// the component itself.
+const listAttrs = computed(() =>
+  props.label || slots.label
+    ? { 'aria-labelledby': labelId.value }
+    : {
+        'aria-label': attrs['aria-label'],
+        'aria-labelledby': attrs['aria-labelledby'],
+      },
+)
+
 const hasLabeling = computed(() => {
   return Boolean(
     props.label ||
@@ -195,6 +212,7 @@ const filteredGroups = useFilteredGroups({
   hasTypedSinceOpen,
   query,
   matches: matchesOption,
+  rank: (item, q) => rankMatch(item.label, q),
   filterable: () => props.filterable ?? true,
 })
 
@@ -238,13 +256,30 @@ function selectAll() {
   )
 }
 
+// A label click is forwarded to the trigger. When the list was open, the
+// label's pointerdown already closed it as an outside press, and the forwarded
+// click would open it again, so the label click is cancelled then (#715).
+let openOnLabelPress = false
+
+function handleLabelPointerdown() {
+  openOnLabelPress = open.value
+}
+
+function handleLabelClick(event: MouseEvent) {
+  if (openOnLabelPress) event.preventDefault()
+}
+
 function handleTriggerClick() {
   setOpen(!open.value)
 }
 
 function setOpen(value: boolean) {
-  if (props.disabled) return
+  if (props.disabled && value) return
   open.value = value
+}
+
+function close() {
+  setOpen(false)
 }
 
 function setQuery(value: string) {
@@ -280,6 +315,7 @@ const slotProps = computed<MultiSelectSlotProps>(() => ({
   selectedOptions: selectedOptions.value,
   clear,
   setOpen,
+  close,
 }))
 
 const searchSlotProps = computed<MultiSelectSearchSlotProps>(() => ({
@@ -299,6 +335,21 @@ function handleRootModelValueChange(value: unknown) {
 function handleRootOpenChange(value: boolean) {
   open.value = value
 }
+
+const highlightedValue = ref<unknown>()
+
+const highlightedOption = computed<MultiSelectOption | null>(() => {
+  if (highlightedValue.value === undefined) return null
+  const value = toExternalValue(highlightedValue.value)
+  return rawOptions.value.find((option) => option.value === value) ?? null
+})
+
+watch(highlightedOption, (option) => emit('highlight', option))
+
+// reka reports each new highlight but never its end, which comes with closing.
+watch(open, (isOpen) => {
+  if (!isOpen) highlightedValue.value = undefined
+})
 
 function handleInputChange(event: Event) {
   setQuery((event.target as HTMLInputElement).value)
@@ -340,7 +391,11 @@ watch(open, (isOpen, wasOpen) => {
   hasTypedSinceOpen.value = false
 })
 
-defineExpose<SelectionExposed>({ clear, focus })
+defineExpose<SelectionExposed>({
+  clear,
+  /** Moves focus to the trigger. */
+  focus,
+})
 defineSlots<MultiSelectSlots>()
 </script>
 
@@ -356,6 +411,8 @@ defineSlots<MultiSelectSlots>()
       :for-id="inputId"
       :label="label"
       :required="required"
+      @pointerdown="handleLabelPointerdown"
+      @click="handleLabelClick"
     >
       <template v-if="$slots.label" #default="slotProps">
         <slot name="label" v-bind="slotProps" />
@@ -369,6 +426,7 @@ defineSlots<MultiSelectSlots>()
       :ignore-filter="true"
       @update:modelValue="handleRootModelValueChange"
       @update:open="handleRootOpenChange"
+      @highlight="highlightedValue = $event?.value"
     >
       <ComboboxAnchor as-child @click="handleTriggerClick">
         <slot v-if="$slots.trigger" name="trigger" v-bind="slotProps" />
@@ -383,6 +441,7 @@ defineSlots<MultiSelectSlots>()
         <button
           v-else
           ref="trigger"
+          v-bind="triggerAttrs"
           type="button"
           :class="[
             triggerClasses,
@@ -436,7 +495,7 @@ defineSlots<MultiSelectSlots>()
             :icon="singleSelectedOption.icon"
           />
 
-          <span class="grid min-w-0 flex-1 text-left font-normal">
+          <span class="grid min-w-0 flex-1 text-start font-normal">
             <span
               :class="[
                 'col-start-1 row-start-1 max-w-full truncate',
@@ -474,6 +533,7 @@ defineSlots<MultiSelectSlots>()
 
       <ComboboxPortal :to="portalTarget">
         <ComboboxContent
+          v-bind="listAttrs"
           data-slot="content"
           data-selection
           :data-variant="variant"
@@ -521,7 +581,7 @@ defineSlots<MultiSelectSlots>()
                   class="min-w-0 flex-1 border-0 bg-transparent px-0 py-2 text-base text-ink-gray-8 outline-none placeholder:text-ink-gray-4 focus:ring-0"
                   @input="handleInputChange"
                 />
-                <LoadingIndicator
+                <Spinner
                   v-if="loading"
                   class="size-4 shrink-0 text-ink-gray-5"
                 />
@@ -573,7 +633,7 @@ defineSlots<MultiSelectSlots>()
                   v-if="!allSelected"
                   variant="ghost"
                   size="sm"
-                  class="ml-auto"
+                  class="ms-auto"
                   @click="selectAll"
                 >
                   Select All
