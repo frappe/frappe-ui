@@ -95,5 +95,8 @@ function describe(exported: ts.Symbol): string {
     ? checker.getDeclaredTypeOfSymbol(symbol)
     : declaration && checker.getTypeOfSymbolAtLocation(symbol, declaration)
   const text = type ? checker.typeToString(type, undefined, FLAGS) : 'unknown'
-  return `${kind} ${exported.name}: ${text.replace(/\s+/g, ' ')}`
+  // Import paths are absolute. Make them relative to the repo, so the file
+  // is the same on every machine.
+  const portable = text.replaceAll(`${ROOT}/`, '').replace(/\s+/g, ' ')
+  return `${kind} ${exported.name}: ${portable}`
 }

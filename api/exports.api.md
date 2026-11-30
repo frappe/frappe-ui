@@ -94,7 +94,7 @@ type DateTimePickerActionsSlotProps: DateTimePickerActionsSlotProps
 type DateTimePickerEmits: { (event: "update:modelValue", value: string): void; (event: "update:open", value: boolean): void; (event: "change", value: string): void; }
 type DateTimePickerProps: DateTimePickerProps
 type DateTimePickerSlots: DateTimePickerSlots
-const dayjs: typeof import("/home/faris/.mainplane/ar/frappe-ui/node_modules/dayjs/esm/index.d.ts")
+const dayjs: typeof import("node_modules/dayjs/esm/index.d.ts")
 class Dayjs: typeof Dayjs
 function dayjsLocal: (dateTimeString?: string | undefined) => Dayjs
 function debounce: (func: (...args: any[]) => any, wait: number, immediate?: boolean | undefined) => DebouncedFunction
