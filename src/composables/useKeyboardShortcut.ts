@@ -103,7 +103,8 @@ function getCombo(config: KeyboardShortcutConfig): KeyboardShortcutCombo {
  * this check.
  */
 export function isTargetEditable(e: KeyboardEvent): boolean {
-  const target = e.target as HTMLElement | null
+  // Inside a shadow root, e.target is the host; the path starts at the input.
+  const target = (e.composedPath()[0] ?? e.target) as HTMLElement | null
   if (!target) return false
   return (
     target.isContentEditable ||
@@ -114,9 +115,9 @@ export function isTargetEditable(e: KeyboardEvent): boolean {
 
 /** True when the keypress came from inside an open dialog (focus-trap owned). */
 function isInsideDialog(e: KeyboardEvent): boolean {
-  const target = e.target
-  if (!(target instanceof Element)) return false
-  return !!target.closest('[role="dialog"]')
+  return e
+    .composedPath()
+    .some((n) => n instanceof Element && n.matches('[role="dialog"]'))
 }
 
 function globalKeydownHandler(e: KeyboardEvent) {
