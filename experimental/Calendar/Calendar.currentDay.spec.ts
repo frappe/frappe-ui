@@ -20,7 +20,11 @@ async function mountCalendar() {
   document.body.appendChild(host)
   app = createApp({
     render: () =>
-      h(Calendar, { ref: calendar, config: { enableShortcuts: false } }),
+      h(Calendar, {
+        ref: calendar,
+        events: [],
+        config: { enableShortcuts: false },
+      }),
   })
   app.mount(host)
   await nextTick()
