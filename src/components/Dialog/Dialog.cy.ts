@@ -3,6 +3,7 @@ import Dialog from './Dialog.vue'
 import Button from '../Button/Button.vue'
 import Dropdown from '../Dropdown/Dropdown.vue'
 import { _resetWarnUnsupportedIconObject } from '../../utils/iconString'
+import { Editor, EditorContent, RichTextKit } from '../../molecules/editor'
 
 describe('Dialog', () => {
   // ---- Canonical v1 surface --------------------------------------------------
@@ -164,6 +165,64 @@ describe('Dialog', () => {
     cy.get('[role=dialog]').should('not.exist')
   })
 
+  it('an editor @mention menu inside the dialog takes clicks without closing it', () => {
+    const Wrapper = defineComponent({
+      setup() {
+        const open = ref(true)
+        const content = ref('<p></p>')
+        return { open, content }
+      },
+      render() {
+        return h(
+          Dialog,
+          {
+            open: this.open,
+            'onUpdate:open': (v: boolean) => (this.open = v),
+            bare: true,
+          },
+          {
+            default: () =>
+              h(
+                Editor,
+                {
+                  modelValue: this.content,
+                  'onUpdate:modelValue': (v: string) => (this.content = v),
+                  extensions: [
+                    RichTextKit.configure({
+                      mention: {
+                        items: [
+                          { label: 'Jane Doe', value: 'jane@example.com' },
+                          { label: 'Sam Janes', value: 'sam@example.com' },
+                        ],
+                      },
+                    }),
+                  ],
+                },
+                { default: () => h(EditorContent) },
+              ),
+          },
+        )
+      },
+    })
+
+    cy.mount(Wrapper)
+    cy.get('[role=dialog] .ProseMirror').click().type('@Ja')
+
+    // a real click, not forced: the menu sits on <body>, outside the dialog
+    cy.get('[aria-label=Suggestions]').contains('Jane Doe').click()
+
+    cy.get('[role=dialog] .ProseMirror span.mention').should(
+      'have.attr',
+      'data-id',
+      'jane@example.com',
+    )
+    cy.get('[role=dialog]').should('exist')
+
+    // an ordinary outside click still closes the dialog
+    cy.get('.dialog-overlay').click(0, 0, { force: true })
+    cy.get('[role=dialog]').should('not.exist')
+  })
+
   it('dismissible=false blocks outside click and Escape from closing', () => {
     const Wrapper = defineComponent({
       setup() {
@@ -300,6 +359,41 @@ describe('Dialog', () => {
     cy.get('[role=dialog]').should('exist')
     cy.get('[role=dialog] h3').should('not.exist')
     cy.get('[role=dialog]').contains('p', 'Just a message.').should('exist')
+  })
+
+  it('aria-labelledby and aria-describedby point at elements that exist', () => {
+    const ids = (labelled: string, described: string | null) =>
+      cy.get('[role=dialog]').should(($d) => {
+        const l = $d.attr('aria-labelledby')!
+        expect(document.getElementById(l)?.textContent?.trim()).to.eq(labelled)
+        const d = $d.attr('aria-describedby')
+        if (described === null) expect(d).to.be.undefined
+        else
+          expect(document.getElementById(d!)?.textContent?.trim()).to.eq(
+            described,
+          )
+      })
+    cy.window().then((win) => cy.spy(win.console, 'warn').as('warn'))
+
+    cy.mount(Dialog, {
+      props: { open: true, title: 'Delete', message: 'Sure?' },
+    })
+    ids('Delete', 'Sure?')
+    cy.mount(Dialog, { props: { open: true, message: 'Just a message.' } })
+    ids('Dialog', 'Just a message.')
+    cy.mount(Dialog, {
+      props: { open: true, title: 'Edit', message: 'ignored' },
+      slots: { default: () => h('input') },
+    })
+    ids('Edit', null)
+    cy.mount(Dialog, { props: { open: true } })
+    ids('Dialog', null)
+    cy.get('[role=dialog] .sr-only').should('have.text', 'Dialog')
+
+    cy.get('@warn').should(
+      'not.have.been.calledWithMatch',
+      /DialogTitle|Description/,
+    )
   })
 
   // ---- Canonical slots -------------------------------------------------------

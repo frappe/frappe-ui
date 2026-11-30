@@ -95,6 +95,31 @@ describe('Combobox', () => {
       cy.get('[data-slot="trigger"]').should('have.attr', 'data-disabled')
       cy.get('[role="combobox"]').should('have.attr', 'disabled')
     })
+
+    it('draws a disabled value in the muted disabled ink', () => {
+      // The trigger's own colour resolves to `text-ink-gray-7`, so compare
+      // against the `ink-gray-4` token that a disabled Select value uses.
+      const WithMutedProbe = defineComponent({
+        setup() {
+          return () => [
+            h(Combobox, {
+              options: fruits,
+              modelValue: 'Apple',
+              disabled: true,
+            }),
+            h('span', { 'data-testid': 'muted', class: 'text-ink-gray-4' }),
+          ]
+        },
+      })
+      cy.mount(WithMutedProbe)
+
+      cy.get('[data-testid="muted"]').then(($muted) => {
+        const muted = getComputedStyle($muted[0]).color
+        cy.get('[role="combobox"]')
+          .should('have.value', 'Apple')
+          .and('have.css', 'color', muted)
+      })
+    })
   })
 
   describe('selection', () => {
@@ -250,6 +275,27 @@ describe('Combobox', () => {
       cy.get('[role="option"]')
         .should('have.length', 1)
         .and('contain.text', 'Design')
+    })
+
+    it('lists the best matches first while typing', () => {
+      cy.mount(Combobox, {
+        props: {
+          open: true,
+          options: [
+            { label: 'Approximate No. of SKUs', value: 'skus' },
+            { label: 'Frappe HR', value: 'hrms' },
+            { label: 'App', value: 'app' },
+          ],
+        },
+      })
+      cy.get('[role="combobox"]').type('app')
+      cy.get('[role="option"]').then((options) => {
+        expect([...options].map((o) => o.innerText.trim())).to.deep.equal([
+          'App',
+          'Approximate No. of SKUs',
+          'Frappe HR',
+        ])
+      })
     })
 
     it('accepts an external `query` (v-model:query)', () => {
@@ -595,6 +641,40 @@ describe('Combobox', () => {
   })
 
   describe('highlighting', () => {
+    it('preserves the scroll position when a server page is appended after typing', () => {
+      const page = (start: number) =>
+        Array.from({ length: 20 }, (_, index) => ({
+          value: start + index,
+          label: `Member ${start + index}`,
+        }))
+      const PagedSearch = defineComponent({
+        setup() {
+          return { options: ref(page(0)) }
+        },
+        render() {
+          return h(Combobox, { options: this.options, filterable: false })
+        },
+      })
+      cy.mount(PagedSearch).then((mounted: any) => {
+        cy.wrap(mounted.component ?? mounted.wrapper?.vm ?? mounted).as('vm')
+      })
+      cy.get('[role="combobox"]').type('Member')
+      cy.get('[role="option"]').should('have.length', 20)
+      cy.get('[data-reka-combobox-viewport]')
+        .scrollTo('bottom')
+        .invoke('scrollTop')
+        .then((top) => {
+          expect(top).to.be.greaterThan(100)
+          cy.get('@vm').then((vm: any) => {
+            vm.options.push(...page(20))
+          })
+          cy.get('[role="option"]').should('have.length', 40)
+          cy.get('[data-reka-combobox-viewport]')
+            .invoke('scrollTop')
+            .should('equal', top)
+        })
+    })
+
     it('re-highlights the first item when options are replaced after typing', () => {
       // A server-driven picker: a row is already visible while typing (e.g. a
       // "create" custom row or stale results), then the debounced search
@@ -1090,6 +1170,61 @@ describe('Combobox', () => {
       cy.get('[data-slot="trigger"]').should('have.prop', 'tagName', 'BUTTON')
       cy.get('[data-slot="trigger"] button').should('not.exist')
       cy.get('[data-slot="trigger"]').should('contain.text', 'Mango')
+    })
+
+    it('renders an unmatched model value instead of the placeholder', () => {
+      cy.mount(Combobox, {
+        props: {
+          options: [{ label: 'Apple', value: 'apple' }],
+          modelValue: 'mango',
+          trigger: 'button',
+          placeholder: 'Pick a fruit',
+        },
+      })
+
+      cy.get('[data-slot="trigger"]')
+        .should('contain.text', 'mango')
+        .and('not.contain.text', 'Pick a fruit')
+      cy.contains('[data-slot="trigger"] span', 'mango').should(
+        'not.have.class',
+        'text-ink-gray-4',
+      )
+    })
+
+    it('shows the placeholder for an empty string model in button mode', () => {
+      cy.mount(Combobox, {
+        props: {
+          options: [{ label: 'Apple', value: 'apple' }],
+          modelValue: '',
+          trigger: 'button',
+          placeholder: 'Pick a fruit',
+        },
+      })
+
+      cy.contains('[data-slot="trigger"] span', 'Pick a fruit').should(
+        'have.class',
+        'text-ink-gray-4',
+      )
+    })
+
+    it('shows the label of an empty string option in button mode', () => {
+      cy.mount(Combobox, {
+        props: {
+          options: [
+            { label: 'None', value: '' },
+            { label: 'Apple', value: 'apple' },
+          ],
+          modelValue: '',
+          trigger: 'button',
+          placeholder: 'Pick a fruit',
+        },
+      })
+
+      cy.get('[data-slot="trigger"]').should('not.contain.text', 'Pick a fruit')
+      cy.contains('[data-slot="trigger"] span', 'None').should(
+        'not.have.class',
+        'text-ink-gray-4',
+      )
     })
 
     it('trigger="button" is in the native tab order and opens on Enter', () => {
