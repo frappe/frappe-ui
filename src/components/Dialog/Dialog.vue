@@ -32,6 +32,7 @@
             data-slot="content"
             class="my-8 inline-block w-full transform overflow-hidden rounded-7 bg-surface-elevation-1 text-start align-middle shadow-xl dialog-content focus-visible:outline-none"
             :class="sizeClass"
+            v-bind="hasDescription ? {} : { 'aria-describedby': undefined }"
             @open-auto-focus="handleOpenAutoFocus"
             @escape-key-down="
               (e: Event) => {
@@ -94,6 +95,8 @@
                         </Button>
                       </DialogClose>
                     </div>
+                    <!-- reka points aria-labelledby at the title: give a headerless dialog a hidden one -->
+                    <DialogTitle v-else class="sr-only">Dialog</DialogTitle>
 
                     <slot :close="close">
                       <DialogDescription as-child v-if="props.message">
@@ -380,6 +383,12 @@ const showHeader = computed(() => {
   if (props.title) return true
   return false
 })
+
+// reka points aria-describedby at DialogDescription, which renders only for
+// `message` without a #default slot. A bare dialog draws its own parts.
+const hasDescription = computed(
+  () => props.bare || (!!props.message && !slots.default),
+)
 
 // Honor a descendant `[autofocus]` element on open. Reka's FocusScope
 // otherwise focuses the content wrapper (or the first tabbable element),
