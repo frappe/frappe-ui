@@ -207,6 +207,7 @@ request still waiting for its response, belong to the user who was signed in
 before. Without a reload, they can be shown to the new user and saved under
 the new user's key. Frappe's own login and logout pages reload the page.
 
-Other users' values stay in IndexedDB until the browser clears them. The v1
+When a different user signs in, the first cached read or write deletes every
+other user's saved values from IndexedDB. The guest cache stays. The v1
 resources (`createResource`, `createDocumentResource`) do not keep a cache per
 user.

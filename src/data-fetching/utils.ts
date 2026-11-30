@@ -1,5 +1,6 @@
 import { MaybeRef, toValue, MaybeRefOrGetter } from 'vue'
 import { FilterMap, FilterTuple, Filters } from './useList/types'
+import { idbStore } from './idbStore'
 
 export function makeGetParams(params: Record<string, any>) {
   let url = new URLSearchParams()
@@ -137,7 +138,30 @@ export function normalizeCacheKey(
 export function withCacheNamespace(key: string): string {
   const user = sessionUser()
   if (!user || user === 'Guest') return key
+  if (user !== purgedFor) {
+    purgedFor = user
+    void purgeOtherUsersCache(user)
+  }
   return `ns:${encodeURIComponent(user)}:${key}`
+}
+
+let purgedFor: string | null = null
+const LAST_USER_KEY = 'meta:cache-user'
+
+/**
+ * Deletes every other user's cache, so a shared browser keeps nothing of the
+ * previous account. Runs on the first cached access after the signed-in user
+ * changes. The last user is stored, so the key scan runs only on a switch,
+ * not on every page load. Guest keys are not namespaced and stay.
+ */
+export async function purgeOtherUsersCache(user: string) {
+  if ((await idbStore.get(LAST_USER_KEY)) === user) return
+  const own = `ns:${encodeURIComponent(user)}:`
+  const stale = (await idbStore.keys()).filter(
+    (key) => key.startsWith('ns:') && !key.startsWith(own),
+  )
+  await Promise.all(stale.map((key) => idbStore.delete(key)))
+  await idbStore.set(LAST_USER_KEY, user)
 }
 
 /** The `user_id` cookie, decoded. Frappe URL-encodes cookie values. */

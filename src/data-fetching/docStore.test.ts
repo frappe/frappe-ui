@@ -246,6 +246,7 @@ describe('docStore per user', () => {
       signInAs(user)
       await docStore.clearAll()
     }
+    await idbStore.delete('meta:cache-user')
     vi.unstubAllGlobals()
   })
 
@@ -257,26 +258,28 @@ describe('docStore per user', () => {
     return copy.value
   }
 
-  it('a doc one user cached is not read by another user or a guest', async () => {
+  it('a doc one user cached is not read by a guest or another user', async () => {
     signInAs('alice@example.com')
     await docStore.setDoc({ ...record }, LOCAL_WRITE)
 
-    expect(await cachedCopy('bob@example.com')).toBe(null)
     expect(await cachedCopy('Guest')).toBe(null)
     expect(await cachedCopy(null)).toBe(null)
     expect(await cachedCopy('alice@example.com')).toMatchObject(record)
+    expect(await cachedCopy('bob@example.com')).toBe(null)
+    // Bob's sign-in purged Alice's cache.
+    expect(await cachedCopy('alice@example.com')).toBe(null)
   })
 
   it("clearAll clears only the signed-in user's docs", async () => {
-    signInAs('alice@example.com')
-    await docStore.setDoc({ ...record }, LOCAL_WRITE)
+    signInAs(null)
+    await docStore.setDoc({ ...record, bio: 'public' }, LOCAL_WRITE)
     signInAs('bob@example.com')
     await docStore.setDoc({ ...record, bio: 'saved by bob' }, LOCAL_WRITE)
 
     await docStore.clearAll()
 
     expect(await cachedCopy('bob@example.com')).toBe(null)
-    expect(await cachedCopy('alice@example.com')).toMatchObject(record)
+    expect(await cachedCopy(null)).toMatchObject({ bio: 'public' })
   })
 
   it.each([
