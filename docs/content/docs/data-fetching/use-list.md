@@ -52,6 +52,21 @@ const todos = useList({
 A `like` value without `%` is wrapped in `%` on both sides, and an empty `like`
 value is left out.
 
+To apply more than one condition to the same field, use an array of
+`[fieldname, operator, value]` triples:
+
+```js
+const invoices = useList({
+  doctype: 'Sales Invoice',
+  filters: [
+    ['grand_total', '>', 100],
+    ['grand_total', '<', 500],
+  ],
+})
+```
+
+Triple values can be refs or getters too.
+
 ## Update a row
 
 `setValue.isLoading(name)` shows a loading state on one row while it saves:
@@ -89,7 +104,7 @@ time.
 | -------------- | ------------------------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `doctype`      | `string`                                   | required                      | The DocType to list.                                                                                         |
 | `fields`       | `Array`                                    | server default                | Fields per row: `'name'`, `'*'`, `'field as alias'`, `'link_field.fieldname'`, or a child table such as `{ items: ['item_code', 'qty'] }`. |
-| `filters`      | `MaybeRefOrGetter<Filters>`                |                               | Field names mapped to a value to match or an `[operator, value]` pair. Values can be refs or getters.       |
+| `filters`      | `MaybeRefOrGetter<Filters>`                |                               | Field names mapped to a value to match or an `[operator, value]` pair, or an array of `[fieldname, operator, value]` triples. Values can be refs or getters.|
 | `orderBy`      | `MaybeRefOrGetter<OrderBy>`                |                               | `'<field> asc'` or `'<field> desc'`.                                                                         |
 | `start`        | `number`                                   | `0`                           | The offset of the first row.                                                                                 |
 | `limit`        | `number`                                   | `20`                          | The page size.                                                                                               |
