@@ -79,6 +79,8 @@ import {
 } from 'echarts/components'
 import { registerChartModules, useChart } from './core/useChart'
 import { usePlotKeyboard } from './core/usePlotKeyboard'
+import { clearHover } from './core/clearHover'
+import { clientPoint } from './core/clientPoint'
 import { useTooltipDismiss } from './core/useTooltipDismiss'
 import {
   buildCalendarHeatmapGrid,
@@ -87,7 +89,8 @@ import {
 } from './calendarHeatmapOptions'
 import { formatDate, formatLabel, formatValue } from './format'
 import { useChartTokens, useResolvedConfig } from './tokens'
-import { chartAriaLabel, documentDir, plotReading } from './utils'
+import { chartAriaLabel, plotReading } from './utils'
+import { documentDir } from '../utils/document'
 import ChartContainer from './components/ChartContainer.vue'
 import ChartScale from './components/ChartScale.vue'
 import ChartTooltip from './components/ChartTooltip.vue'
@@ -190,6 +193,7 @@ useTooltipDismiss({
   close: () => {
     tooltip.open = false
   },
+  clearHover: () => clearHover(chart.value),
 })
 
 const dayIndexes = computed(
@@ -224,8 +228,9 @@ const {
   },
   onZrEvents: {
     mousemove: (e: any) => {
-      pointer.x = e.event?.clientX ?? pointer.x
-      pointer.y = e.event?.clientY ?? pointer.y
+      const at = clientPoint(e.event)
+      pointer.x = at?.x ?? pointer.x
+      pointer.y = at?.y ?? pointer.y
       if (tooltip.open) {
         tooltip.x = pointer.x
         tooltip.y = pointer.y
