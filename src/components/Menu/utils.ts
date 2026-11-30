@@ -16,7 +16,7 @@ export type NormalizedMenuGroup = MenuGroupOption & {
 
 export const menuClasses = {
   content:
-    'menu-content z-[100] min-w-40 max-h-[--reka-popper-available-height] overflow-y-auto divide-y divide-outline-elevation-2 rounded-6 bg-surface-elevation-2 shadow-2xl ring-1 ring-black ring-opacity-5 focus:outline-none',
+    'menu-content z-[100] min-w-40 max-w-[var(--menu-max-width,none)] max-h-[--reka-popper-available-height] overflow-y-auto divide-y divide-outline-elevation-2 rounded-6 bg-surface-elevation-2 shadow-2xl ring-1 ring-black ring-opacity-5 focus:outline-none',
   // The 1px gap keeps a highlighted row and a selected row next to it visibly separate.
   group: 'flex flex-col gap-px p-1.5',
   groupLabel:
@@ -35,6 +35,22 @@ export function isMenuGroupOption(item: MenuItem): item is MenuGroupOption {
 // These fire from computeds on every recompute; warn once per message, not
 // once per offending row per render.
 const warned = new Set<string>()
+
+/**
+ * The `--menu-max-width` styling hook as resolved on the trigger. Menu content
+ * is portaled out of the trigger's subtree, so a value set on the trigger or an
+ * ancestor does not inherit into it: the menu copies it onto its content.
+ * A trigger component's `$el` can be a text or comment node before its element,
+ * as in reka's `useForwardExpose`.
+ */
+export function readMenuMaxWidth(
+  node: Element | CharacterData | null | undefined,
+) {
+  const el = node instanceof Element ? node : node?.nextElementSibling
+  if (!el) return undefined
+  const value = getComputedStyle(el).getPropertyValue('--menu-max-width')
+  return value.trim() || undefined
+}
 
 export function warnRemoved(message: string) {
   if (!import.meta.env.DEV || warned.has(message)) return

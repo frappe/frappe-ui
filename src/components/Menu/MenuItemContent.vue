@@ -167,10 +167,17 @@ function handleSwitchChange(value: boolean) {
         :content="itemSlotsLabelContent"
       />
       <div v-else class="min-w-0">
-        <div :class="['truncate leading-tighter', getMenuTextColor(item)]">
+        <div
+          :class="['truncate leading-tighter', getMenuTextColor(item)]"
+          :title="item.label"
+        >
           {{ item.label }}
         </div>
-        <div v-if="item.description" class="truncate text-p-sm text-ink-gray-5">
+        <div
+          v-if="item.description"
+          class="truncate text-p-sm text-ink-gray-5"
+          :title="item.description"
+        >
           {{ item.description }}
         </div>
       </div>

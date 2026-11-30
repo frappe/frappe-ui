@@ -246,6 +246,12 @@ export default plugin(
       },
       { values: theme('spacing') },
     )
+    // Sugar for the menu styling hook (Dropdown, ContextMenu), on the
+    // max-width scale: `menu-max-w-80` instead of `[--menu-max-width:20rem]`.
+    matchUtilities(
+      { 'menu-max-w': (value) => ({ '--menu-max-width': value }) },
+      { values: theme('maxWidth') },
+    )
   },
   {
     corePlugins: { textOverflow: false },
