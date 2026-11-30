@@ -265,7 +265,13 @@ export function useDoc<TDoc extends { name: string }, TMethods = {}>(
       if (!written || current !== written) return
       // The whole chain reverts: with this object still stored, no response
       // for an older write in it has landed either.
-      docStore.setDoc({ ...current, ...base }, LOCAL_WRITE)
+      // A field the confirmed doc did not have is removed, not set to undefined.
+      const reverted: Record<string, unknown> = { ...current }
+      for (const field in base) {
+        if (base[field] === undefined) delete reverted[field]
+        else reverted[field] = base[field]
+      }
+      docStore.setDoc(reverted as typeof current, LOCAL_WRITE)
       listStore.revertRow(doctype, { ...base, name: docName }, current)
     }
   }

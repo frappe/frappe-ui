@@ -83,6 +83,9 @@ async function close(name) {
 Each submit sends its own request, so two rows can save or delete at the same
 time.
 
+`setValue` here is not optimistic: the row changes when the response lands.
+`useDoc().setValue` on a loaded document updates matching rows at once.
+
 ## Options
 
 | Name           | Type                                       | Default                       | Description                                                                                                  |
