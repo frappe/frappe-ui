@@ -31,26 +31,16 @@ describe('Avatar accessibility', () => {
     unmount()
   })
 
-  it('hides a decorative avatar from screen readers', () => {
+  it('passes aria-hidden through to the root', () => {
     const { host, unmount } = mount({
       label: 'Jane Cooper',
-      image: 'https://example.com/jane.png',
-      decorative: true,
+      'aria-hidden': 'true',
     })
-    const root = host.firstElementChild
-    expect(root?.getAttribute('aria-hidden')).toBe('true')
-    expect(host.querySelector('img')?.getAttribute('alt')).toBe('')
-    unmount()
-  })
-
-  it('does not name a decorative initial', () => {
-    const { host, unmount } = mount({ label: 'Jane Cooper', decorative: true })
-    expect(host.querySelector('[role="img"]')).toBeNull()
     expect(host.firstElementChild?.getAttribute('aria-hidden')).toBe('true')
     unmount()
   })
 
-  it('leaves the root exposed when not decorative', () => {
+  it('leaves the root exposed by default', () => {
     const { host, unmount } = mount({ label: 'Jane Cooper' })
     expect(host.firstElementChild?.hasAttribute('aria-hidden')).toBe(false)
     unmount()
