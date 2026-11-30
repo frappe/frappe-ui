@@ -3,6 +3,7 @@ import {
   type BeforeFetchContext,
   type UseFetchOptions,
 } from '@vueuse/core'
+import { getConfig } from '../utils/config'
 import { docStore } from './docStore'
 import { listStore } from './useList/listStore'
 import { LOCAL_WRITE, writeGate, type DispatchStamp } from './writeGate'
@@ -255,5 +256,13 @@ function setHeaders(headers: HeadersInit) {
     defaultHeaders['X-Frappe-CSRF-Token'] = csrfToken
   }
 
-  return { ...headers, ...defaultHeaders }
+  // `setConfig('requestHeaders')`, the same as `frappeRequest` reads it. Read
+  // on every request, so a function there picks up a token that was renewed
+  // since the last one. It overrides the defaults above, as it does there.
+  let configHeaders = getConfig('requestHeaders') || {}
+  if (typeof configHeaders === 'function') {
+    configHeaders = configHeaders()
+  }
+
+  return { ...headers, ...defaultHeaders, ...configHeaders }
 }
