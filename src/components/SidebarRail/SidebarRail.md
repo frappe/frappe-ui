@@ -75,9 +75,9 @@ pill, and counts above 99 show as "99+". `badgeStyle="dot"` shows a dot, and
 the tooltip spells out the number unless `description` is set.
 
 Both badges are drawn inside the item, so they scroll and clip with it. The
-pill sits 8px above the item and reaches 10px past its end edge, into the
-rail's gutter. A scrolling container around the items should span the rail's
-full width and leave 8px of padding above the first item.
+pill sits 8px above the item and stays within the item's width, so a scrolling
+container that shows the whole item shows the whole pill. Leave 8px of padding
+above the first item.
 
 ### Attributes
 
