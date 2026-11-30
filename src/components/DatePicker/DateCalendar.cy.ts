@@ -12,7 +12,7 @@ describe('DateCalendar', () => {
 
     cy.get('[role=dialog]').should('not.exist')
     cy.get('[role=grid]').should('exist')
-    cy.get(`[aria-label^="${getTodaysDate()}"]`).should('exist')
+    cy.get(`[data-value="${getTodaysDate()}"]`).should('exist')
   })
 
   it('opens on the month of its value', () => {
@@ -28,7 +28,7 @@ describe('DateCalendar', () => {
         onSelect: cy.spy().as('onSelect'),
       },
     })
-    cy.get('[aria-label="2025-06-16"]').click()
+    cy.get('[data-value="2025-06-16"]').click()
     cy.get('@onUpdate').should('have.been.calledWith', '2025-06-16')
     cy.get('@onSelect').should('have.been.calledWith', '2025-06-16')
   })
@@ -40,7 +40,7 @@ describe('DateCalendar', () => {
         onSelect: cy.spy().as('onSelect'),
       },
     })
-    cy.get('[aria-label="2025-06-15"]').click()
+    cy.get('[data-value="2025-06-15"]').click()
     cy.get('@onSelect').should('have.been.calledOnceWith', '2025-06-15')
   })
 
@@ -51,7 +51,7 @@ describe('DateCalendar', () => {
         onSelect: cy.spy().as('onSelect'),
       },
     })
-    cy.get('[aria-label="2025-07-01"]').click()
+    cy.get('[data-value="2025-07-01"]').click()
     cy.get('@onSelect').should('have.been.calledWith', '2025-07-01')
     cy.get('[aria-label=cycle-calendar-view]').should('have.text', 'Jun 2025')
   })
@@ -99,27 +99,27 @@ describe('DateCalendar', () => {
         'onUpdate:modelValue': cy.spy().as('onUpdate'),
       },
     })
-    cy.get('[aria-label="2025-06-09"]').should(
+    cy.get('[data-value="2025-06-09"]').should(
       'have.attr',
       'aria-disabled',
       'true',
     )
-    cy.get('[aria-label="2025-06-10"]').should('not.have.attr', 'aria-disabled')
-    cy.get('[aria-label="2025-06-09"]').click({ force: true })
+    cy.get('[data-value="2025-06-10"]').should('not.have.attr', 'aria-disabled')
+    cy.get('[data-value="2025-06-09"]').click({ force: true })
     cy.get('@onUpdate').should('not.have.been.called')
   })
 
   describe('keyboard navigation', () => {
     it('arrow-right moves focus one day', () => {
       cy.mount(DateCalendar, { props: { modelValue: '2025-06-15' } })
-      cy.get('[aria-label="2025-06-15"]').focus()
+      cy.get('[data-value="2025-06-15"]').focus()
       cy.focused().trigger('keydown', { key: 'ArrowRight' })
       cy.focused().should('have.attr', 'data-value', '2025-06-16')
     })
 
     it('arrowing past the end of the month steps the view', () => {
       cy.mount(DateCalendar, { props: { modelValue: '2025-06-30' } })
-      cy.get('[aria-label="2025-06-30"]').focus()
+      cy.get('[data-value="2025-06-30"]').focus()
       cy.focused().trigger('keydown', { key: 'ArrowRight' })
       cy.focused().should('have.attr', 'data-value', '2025-07-01')
       cy.get('[aria-label=cycle-calendar-view]').should('have.text', 'Jul 2025')
@@ -132,7 +132,7 @@ describe('DateCalendar', () => {
           'onUpdate:modelValue': cy.spy().as('onUpdate'),
         },
       })
-      cy.get('[aria-label="2025-06-15"]').focus()
+      cy.get('[data-value="2025-06-15"]').focus()
       cy.focused().trigger('keydown', { key: 'ArrowRight' })
       cy.focused().trigger('keydown', { key: 'Enter' })
       cy.get('@onUpdate').should('have.been.calledWith', '2025-06-16')
@@ -143,7 +143,7 @@ describe('DateCalendar', () => {
         ({ wrapper }) => wrapper.setProps({ modelValue: '2025-09-03' }),
       )
       cy.get('[aria-label=cycle-calendar-view]').should('have.text', 'Sep 2025')
-      cy.get('[aria-label="2025-09-03"]').should('have.attr', 'tabindex', '0')
+      cy.get('[data-value="2025-09-03"]').should('have.attr', 'tabindex', '0')
     })
   })
 })
