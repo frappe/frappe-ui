@@ -107,6 +107,45 @@ describe('resolveSeriesColors', () => {
     ])
   })
 
+  describe('on a ramp of five dark and light pairs', () => {
+    const pairs = ['d1', 'l1', 'd2', 'l2', 'd3', 'l3', 'd4', 'l4', 'd5', 'l5']
+    const colorsOn = (series: AxisChartSeriesConfig[]) =>
+      Object.values(
+        resolveSeriesColors(config({ series }), {
+          ...tokens,
+          categorical: pairs,
+        }),
+      )
+
+    it('keeps bars and a lone line among them on the sequential ramp', () => {
+      expect(colorsOn(named(3))).toEqual(['#000011', '#000022', '#000033'])
+      expect(colorsOn([{ name: 'a' }, { name: 'b', type: 'line' }])).toEqual([
+        '#000033',
+        '#000011',
+      ])
+    })
+
+    it('keeps a bar among two lines on the sequential ramp', () => {
+      expect(
+        colorsOn([
+          { name: 'a' },
+          { name: 'b', type: 'line' },
+          { name: 'c', type: 'line' },
+        ]),
+      ).toEqual(['#000033', '#000011', '#000022'])
+    })
+
+    it('draws two or more lines and nothing else in separate hues', () => {
+      expect(
+        colorsOn([
+          { name: 'a', type: 'line' },
+          { name: 'b', type: 'line' },
+          { name: 'c', type: 'line' },
+        ]),
+      ).toEqual(['d1', 'l2', 'd3'])
+    })
+  })
+
   it('cycles an explicit color list from palette', () => {
     expect(colorsFor({ palette: ['a', 'b'] }).sales).toBe('a')
     expect(colorsFor({ palette: ['a', 'b'] }).refunds).toBe('b')
@@ -544,6 +583,39 @@ describe('bar chart option series', () => {
     )
   })
 
+  it('prints data labels in the series format', () => {
+    const option = build({
+      series: [{ name: 'sales', showDataLabels: true, format: (v) => `$${v}` }],
+    })
+    expect(option.series[0].label.formatter({ value: ['Jan', 2500] })).toBe(
+      '$2500',
+    )
+  })
+
+  it('prints data labels in the format of the axis they are drawn against', () => {
+    const series: AxisChartSeriesConfig[] = [
+      { name: 'sales', showDataLabels: true },
+      { name: 'share', type: 'line', axis: 'y2', showDataLabels: true },
+    ]
+    const format = {
+      y: (v: number) => `$${v}`,
+      y2: (v: number) => `${v * 100}%`,
+    }
+    const labels = (horizontal: boolean) =>
+      (
+        buildAxisChartOption(config({ series, horizontal }), {
+          tokens,
+          format,
+        }) as any
+      ).series.map((s: any) =>
+        s.label.formatter({ value: horizontal ? [0.3, 'Jan'] : ['Jan', 0.3] }),
+      )
+
+    expect(labels(false)).toEqual(['$0.3', '30%'])
+    // A horizontal chart draws one value axis, so `y2` series read on it.
+    expect(labels(true)).toEqual(['$0.3', '$0.3'])
+  })
+
   it('moves data labels to the bar end when horizontal', () => {
     expect(
       build({ horizontal: true, series: [{ name: 'sales' }] }).series[0].label
@@ -594,6 +666,7 @@ describe('bar chart option series', () => {
 })
 
 describe('bar chart option second value axis', () => {
+  // What `y: 'sales', y2: 'refunds'` normalizes to.
   const dualSeries = [
     { name: 'sales' },
     { name: 'refunds', axis: 'y2' as const },
@@ -607,7 +680,7 @@ describe('bar chart option second value axis', () => {
     expect(option.series.map((s: any) => s.yAxisIndex)).toEqual([0, 1])
   })
 
-  it('ignores the second axis on horizontal bars, where the value axis is x', () => {
+  it('ignores y2 on horizontal bars, where the value axis is x', () => {
     const option = build({
       horizontal: true,
       y2Axis: { title: 'rate' },
