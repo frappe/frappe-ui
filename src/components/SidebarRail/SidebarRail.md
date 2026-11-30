@@ -45,14 +45,17 @@ middle list can overflow, wrap it in your own `overflow-y-auto` container.
 
 ### Tooltips
 
-Each item shows its `label` in a tooltip to the right. `description` adds a
+Each item shows its `label` in a tooltip that opens away from the navigation:
+to the right, or to the left in a `DesktopShell` with `navSide="right"`. `description` adds a
 second line, such as "12 members". The rail shares one tooltip context across
 its items, so moving between items shows each tooltip with no delay.
 
 ### Variants
 
-- `variant="subtle"` (default) is a filled cell with a bar on its left edge when
-  active. Use the default slot for an image, an avatar or initials.
+- `variant="subtle"` (default) is a filled cell with a bar on its outer edge (left,
+  or right when the shell's `navSide` is `right`) when active. Use the default slot for an image, an avatar or initials. When the
+  slot holds an `<img>`, the cell paints no fill, so the image's rounded corners
+  show no gray rim. The bar still marks the active item.
 - `variant="ghost"` is transparent until hovered, and raised when active. Pass
   an `icon` for a shortcut such as Search or Notifications.
 
@@ -69,8 +72,12 @@ current route.
 
 `badge` takes an unread count. `badgeStyle="count"` (default) shows it as a
 pill, and counts above 99 show as "99+". `badgeStyle="dot"` shows a dot, and
-the tooltip spells out the number unless `description` is set. The pill is
-rendered outside the rail, so an `overflow-hidden` container does not clip it.
+the tooltip spells out the number unless `description` is set.
+
+Both badges are drawn inside the item, so they scroll and clip with it. The
+pill sits 8px above the item and stays within the item's width, so a scrolling
+container that shows the whole item shows the whole pill. Leave 8px of padding
+above the first item.
 
 ### Attributes
 

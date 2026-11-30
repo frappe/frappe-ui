@@ -54,6 +54,21 @@ function mountEditor(
   return value
 }
 
+function pastePlainText(text: string) {
+  cy.get('.ProseMirror').click()
+  cy.get('.ProseMirror').then(($el) => {
+    const clipboardData = new DataTransfer()
+    clipboardData.setData('text/plain', text)
+    $el[0].dispatchEvent(
+      new ClipboardEvent('paste', {
+        clipboardData,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+  })
+}
+
 describe('v1 editor browser behavior', () => {
   it('hides slash commands whose capabilities are unavailable', () => {
     mountEditor({
@@ -200,6 +215,38 @@ describe('v1 editor browser behavior', () => {
     cy.get('.ProseMirror').click('bottomRight', { force: true })
 
     cy.contains('a', 'https://example.com').should('not.exist')
+  })
+
+  it('pastes an embeddable URL as a link and embeds it on request', () => {
+    const value = mountEditor()
+
+    pastePlainText('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+
+    cy.contains('.ProseMirror a', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+    cy.get('.ProseMirror iframe').should('not.exist')
+
+    cy.contains('button', 'Embed').click()
+
+    cy.contains('button', 'Embed').should('not.exist')
+    cy.get('.ProseMirror a').should('not.exist')
+    cy.wrap(value)
+      .its('value')
+      .should('contain', 'youtube.com/embed/dQw4w9WgXcQ')
+  })
+
+  it('keeps the pasted link when the embed prompt is dismissed', () => {
+    const value = mountEditor()
+
+    pastePlainText('https://docs.google.com/document/d/abc/edit')
+    cy.contains('button', 'Embed').should('be.visible')
+
+    cy.get('.ProseMirror').type(' more')
+
+    cy.contains('button', 'Embed').should('not.exist')
+    cy.wrap(value)
+      .its('value')
+      .should('contain', 'href="https://docs.google.com/document/d/abc/edit"')
+      .and('not.contain', '<iframe')
   })
 
   it('opens the image viewer when a readonly image is clicked', () => {

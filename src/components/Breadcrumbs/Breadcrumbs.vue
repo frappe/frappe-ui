@@ -8,7 +8,7 @@
           </template>
         </Button>
       </Dropdown>
-      <span class="ml-1 mr-0.5 text-base text-ink-gray-4" aria-hidden="true">
+      <span class="ms-1 me-0.5 text-base text-ink-gray-4" aria-hidden="true">
         /
       </span>
     </template>
@@ -41,7 +41,7 @@
         </router-link>
         <a
           v-else-if="item.href"
-          :href="item.href"
+          :href="safeHref(item.href)"
           @click="onLinkClick(item, $event)"
           :aria-current="i == crumbs.length - 1 ? 'page' : undefined"
           class="flex items-center rounded-4 px-0.5 py-1 text-lg-medium leading-tighter"
@@ -97,6 +97,7 @@ import { useRouter } from 'vue-router'
 import { Dropdown } from '../Dropdown'
 import { Button } from '../Button'
 import type { BreadcrumbsProps } from './types'
+import { safeHref } from '../../utils/url-safety'
 import { ref, computed, nextTick, useTemplateRef } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
 import type { BreadcrumbItem } from './types'

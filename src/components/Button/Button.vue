@@ -91,8 +91,8 @@ export default defineComponent({
     // A function, not a computed: `attrs` isn't reactive, so it's read fresh
     // on every render.
     function accessibleName() {
-      if (props.label) return props.label
       if (attrs['aria-label']) return attrs['aria-label'] as string
+      if (props.label) return props.label
       if (isIconButton.value && props.tooltip) return props.tooltip
       return undefined
     }
@@ -378,6 +378,8 @@ export default defineComponent({
         ...rootProps,
         ...restAttrs,
         class: [attrClass, buttonClasses.value],
+        // An explicit aria-label wins: it can describe the action better than
+        // the visible label, e.g. "Open record SO-0001" for a button labelled "SO-0001".
         'aria-label': accessibleName(),
         'aria-busy': props.loading || undefined,
       }

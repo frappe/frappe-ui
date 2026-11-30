@@ -7,9 +7,9 @@ import {
   type Ref,
 } from 'vue'
 import { moduleSingleton } from './moduleSingleton'
+import { useId } from './useId'
 import Dialog from '../components/Dialog/Dialog.vue'
 import { Button } from '../components/Button'
-import FormControl from '../components/FormControl/FormControl.vue'
 import ErrorMessage from '../components/ErrorMessage/ErrorMessage.vue'
 import type { DialogSize, DialogTheme } from '../components/Dialog/types'
 import type { ButtonProps } from '../components/Button'
@@ -445,6 +445,17 @@ export function confirm(args: ConfirmArgs): DialogHandle {
 
 // -- prompt --------------------------------------------------------------
 
+// FormControl imports every input type (date, time, combobox, select, …), and
+// this module is reachable from the package index, so a static import would
+// put all of them in every app's first download. Load it on the first prompt.
+let formControl: Promise<Component> | undefined
+function loadFormControl() {
+  formControl ??= import('../components/FormControl/FormControl.vue').then(
+    (module) => module.default,
+  )
+  return formControl
+}
+
 // Initial value for a prompt field. Checkbox defaults to false; everything
 // else (text/textarea/select/combobox) defaults to an empty string so the
 // `required` check has something concrete to compare against.
@@ -551,8 +562,8 @@ export function prompt(args: PromptArgs): DialogHandle {
     if (state.loading) return
     const missing = checkRequired()
     if (missing) {
-      // Match the previous behavior — silently no-op so HTML5 required UI
-      // can take over via the underlying FormControl.
+      // Required fields are checked here because the form is `novalidate`.
+      // An empty required field blocks submit without a message.
       return
     }
     state.loading = true
@@ -579,6 +590,14 @@ export function prompt(args: PromptArgs): DialogHandle {
 
   const resolvedIcon = resolveIcon(args.theme, args.icon)
   const buttonTheme = themeToButtonTheme(args.theme)
+
+  const autofocusField = args.fields.find(
+    (field) =>
+      !field.type || field.type === 'text' || field.type === 'textarea',
+  )
+
+  // Set before the dialog joins the stack, at the end of this function.
+  let FormControl: Component
 
   const renderField = (field: PromptField) => {
     const onUpdate = (val: any) => {
@@ -609,6 +628,7 @@ export function prompt(args: PromptArgs): DialogHandle {
         label: field.label,
         description: field.description,
         type: (field.type as any) || 'text',
+        autofocus: field === autofocusField || undefined,
         required: field.required,
         placeholder: field.placeholder,
         options,
@@ -637,6 +657,7 @@ export function prompt(args: PromptArgs): DialogHandle {
   const component = defineComponent({
     name: 'ImperativePromptDialog',
     setup() {
+      const formId = useId()
       return () =>
         h(
           Dialog,
@@ -655,17 +676,31 @@ export function prompt(args: PromptArgs): DialogHandle {
           },
           {
             default: () =>
-              h('div', { class: 'space-y-3' }, [
-                args.message
-                  ? h(
-                      'p',
-                      { class: 'text-p-base text-ink-gray-7' },
-                      args.message,
-                    )
-                  : null,
-                ...args.fields.map(renderField),
-                state.error ? h(ErrorMessage, { message: state.error }) : null,
-              ]),
+              h(
+                'form',
+                {
+                  id: formId,
+                  class: 'space-y-3',
+                  novalidate: true,
+                  onSubmit: (event: Event) => {
+                    event.preventDefault()
+                    onSubmit()
+                  },
+                },
+                [
+                  args.message
+                    ? h(
+                        'p',
+                        { class: 'text-p-base text-ink-gray-7' },
+                        args.message,
+                      )
+                    : null,
+                  ...args.fields.map(renderField),
+                  state.error
+                    ? h(ErrorMessage, { message: state.error })
+                    : null,
+                ],
+              ),
             actions: () =>
               h('div', { class: 'flex flex-row-reverse gap-2' }, [
                 h(Button, {
@@ -673,7 +708,8 @@ export function prompt(args: PromptArgs): DialogHandle {
                   variant: 'solid',
                   theme: buttonTheme,
                   loading: state.loading,
-                  onClick: onSubmit,
+                  type: 'submit',
+                  form: formId,
                 }),
                 h(Button, {
                   label: args.cancelLabel || 'Cancel',
@@ -687,7 +723,12 @@ export function prompt(args: PromptArgs): DialogHandle {
     },
   })
 
-  assignedId = add(component)
+  // Join the stack only once FormControl has loaded, so the dialog's first
+  // frame already holds its fields. A dialog closed before then never shows.
+  loadFormControl().then((loaded) => {
+    FormControl = loaded
+    if (state.open) assignedId = add(component)
+  })
   return { close }
 }
 

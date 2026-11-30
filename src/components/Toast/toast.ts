@@ -85,3 +85,13 @@ export const toast = Object.assign(toastFn, sonnerToast, {
   ) =>
     sonnerToast.promise(promise, withSafeDescription(data))) as typeof sonnerToast.promise,
 }) as typeof sonnerToast
+
+// vue-sonner keeps a toast made before any <Toaster> listens, but never shows
+// it. The first ToastProvider to mount re-creates those by id, which shows them.
+let replayed = false
+export function showEarlyToasts() {
+  if (replayed) return
+  replayed = true
+  for (const t of sonnerToast.getToasts())
+    if (!('dismiss' in t)) sonnerToast(t.title ?? '', t)
+}

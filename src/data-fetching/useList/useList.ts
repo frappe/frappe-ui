@@ -13,7 +13,11 @@ import {
   OnFetchErrorContext,
   UseFetchOptions,
 } from '@vueuse/core'
-import { FrappeResponseError, useFrappeFetch } from '../useFrappeFetch'
+import {
+  FrappeResponseError,
+  trackNewestRequest,
+  useFrappeFetch,
+} from '../useFrappeFetch'
 import { useAction } from '../useAction'
 import { parseFilters, makeGetParams, normalizeCacheKey } from '../utils'
 import { UseListOptions, UseListResponse } from './types'
@@ -114,9 +118,13 @@ export function useList<T extends { name: string }>(
     return transform ? applyTransform(structuredClone(rows), transform) : rows
   }
 
+  // `error` is destructured below, after `fetchOptions` is built.
+  const requests = trackNewestRequest(() => error.value)
+
   const fetchOptions: UseFetchOptions = {
     immediate,
     refetch,
+    beforeFetch: requests.beforeFetch,
     initialData: initialData || null,
     afterFetch: handleAfterFetch<T>({
       ...options,
@@ -129,7 +137,7 @@ export function useList<T extends { name: string }>(
       _limit,
       hasNextPage,
     }),
-    onFetchError: handleFetchError<T>(options),
+    onFetchError: requests.onFetchError(handleFetchError<T>(options)),
   }
 
   const {
@@ -207,6 +215,21 @@ export function useList<T extends { name: string }>(
     if (changed) {
       setRows([...rawRows])
     }
+  }
+
+  // Internal, for `listStore.revertRow`; not on the returned object.
+  const revertRow = (
+    doc: { name: string } & Record<string, unknown>,
+    expected: Record<string, unknown>,
+  ) => {
+    const row = allData.value?.find((row) => row.name === doc.name)
+    if (!row) return
+    const reverted: Record<string, unknown> = { name: doc.name }
+    for (const key in doc) {
+      const value = (row as Record<string, unknown>)[key]
+      if (value === expected[key]) reverted[key] = doc[key]
+    }
+    updateRow(reverted)
   }
 
   const removeRow = (name: string) => {
@@ -317,7 +340,7 @@ export function useList<T extends { name: string }>(
     delete: delete_,
   })
 
-  listStore.addList(doctype, out)
+  listStore.addList(doctype, { updateRow, removeRow, revertRow })
 
   return out
 }
@@ -412,5 +435,5 @@ function handleFetchError<T>({ onError }: UseListOptions<T>) {
       }
     }
     return ctx
-  } as UseFetchOptions['onFetchError']
+  }
 }

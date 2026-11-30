@@ -28,7 +28,7 @@ vi.mock('@tiptap/core', () => {
     editable: boolean
     storage: Record<string, any> = {}
     commands = {
-      setContent: vi.fn((content: any) => {
+      setContent: vi.fn((content: any, _options?: any) => {
         this.content = content
         this.options.onUpdate?.({ editor: this })
       }),
@@ -44,6 +44,10 @@ vi.mock('@tiptap/core', () => {
 
     chain() {
       const api: any = {
+        setContent: (content: any, options?: any) => {
+          this.commands.setContent(content, options)
+          return api
+        },
         joinAdjacentLists: () => api,
         setMeta: () => api,
         run: () => true,
@@ -62,6 +66,10 @@ vi.mock('@tiptap/core', () => {
       }
       editors.push(this)
     }
+
+    // A document with no unfinished uploads, so `serializeContent` reads the
+    // getters below.
+    state = { doc: { descendants() {} } }
 
     getHTML() {
       return typeof this.content === 'string' ? this.content : '<p>json</p>'

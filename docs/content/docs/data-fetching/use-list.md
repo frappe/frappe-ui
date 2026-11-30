@@ -52,6 +52,21 @@ const todos = useList({
 A `like` value without `%` is wrapped in `%` on both sides, and an empty `like`
 value is left out.
 
+To apply more than one condition to the same field, use an array of
+`[fieldname, operator, value]` triples:
+
+```js
+const invoices = useList({
+  doctype: 'Sales Invoice',
+  filters: [
+    ['grand_total', '>', 100],
+    ['grand_total', '<', 500],
+  ],
+})
+```
+
+Triple values can be refs or getters too.
+
 ## Update a row
 
 `setValue.isLoading(name)` shows a loading state on one row while it saves:
@@ -83,13 +98,16 @@ async function close(name) {
 Each submit sends its own request, so two rows can save or delete at the same
 time.
 
+`setValue` here is not optimistic: the row changes when the response lands.
+`useDoc().setValue` on a loaded document updates matching rows at once.
+
 ## Options
 
 | Name           | Type                                       | Default                       | Description                                                                                                  |
 | -------------- | ------------------------------------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `doctype`      | `string`                                   | required                      | The DocType to list.                                                                                         |
 | `fields`       | `Array`                                    | server default                | Fields per row: `'name'`, `'*'`, `'field as alias'`, `'link_field.fieldname'`, or a child table such as `{ items: ['item_code', 'qty'] }`. |
-| `filters`      | `MaybeRefOrGetter<Filters>`                |                               | Field names mapped to a value to match or an `[operator, value]` pair. Values can be refs or getters.       |
+| `filters`      | `MaybeRefOrGetter<Filters>`                |                               | Field names mapped to a value to match or an `[operator, value]` pair, or an array of `[fieldname, operator, value]` triples. Values can be refs or getters.|
 | `orderBy`      | `MaybeRefOrGetter<OrderBy>`                |                               | `'<field> asc'` or `'<field> desc'`.                                                                         |
 | `start`        | `number`                                   | `0`                           | The offset of the first row.                                                                                 |
 | `limit`        | `number`                                   | `20`                          | The page size.                                                                                               |
@@ -103,7 +121,7 @@ time.
 | `staleOnError` | `boolean`                                  | `false`                       | With `cacheKey`, a failed fetch keeps showing the cached rows. A Frappe error response still clears them.    |
 | `transform`    | `(rows: T[]) => T[]`                       |                               | Changes the rows before they go into `data`. It gets every row loaded so far, from all pages, and runs again after each new page or row change. It gets a copy, so it may change the rows in place. |
 | `onSuccess`    | `(rows: T[]) => void`                      |                               | Called with all loaded rows after each successful fetch.                                                     |
-| `onError`      | `(error: Error) => void`                   |                               | Called with the error after each failed fetch.                                                               |
+| `onError`      | `(error: Error) => void`                   |                               | Called with the error after each failed fetch. A fetch that a newer fetch replaces does not count: it is aborted silently. |
 | `url`          | `string`                                   | `/api/v2/document/<doctype>`  | Replaces the URL of the fetch. The list params are still added.                                              |
 | `baseUrl`      | `string`                                   | `''`                          | A prefix for every request URL.                                                                              |
 
@@ -123,7 +141,7 @@ time.
 | `canAbort`                      | `boolean`                 | `true` while a fetch that can be aborted is in flight.                                              |
 | `aborted`                       | `boolean`                 | `true` if the last fetch was aborted.                                                               |
 | `reload()`                      | `() => Promise`           | Fetches again from `start`. Resolves even if it fails, so check `error`. Also available as `execute()` and `fetch()`. |
-| `abort()`                       | `() => void`              | Aborts the fetch in flight.                                                                         |
+| `abort()`                       | `() => void`              | Aborts the fetch in flight. This sets `error` and calls `onError`.                                  |
 | `next()`                        | `() => void`              | Moves `start` forward one page and fetches it.                                                      |
 | `previous()`                    | `() => void`              | Moves `start` back one page and fetches it.                                                         |
 | `updateRow(doc)`                | `(doc) => void`           | Changes the row with the same `name` in `data`, without a request. Only fields the row has change. Pass values as the server sends them: `transform` runs again on the row. |
