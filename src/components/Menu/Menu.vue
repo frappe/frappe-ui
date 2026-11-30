@@ -94,7 +94,8 @@ async function handleItemSelect(item: MenuOption, event: Event) {
             <component
               :is="primitives.SubContent"
               data-slot="content"
-              :class="[menuClasses.content, menuClasses.contentMaxWidth]"
+              :class="menuClasses.content"
+              :style="{ '--menu-max-width': maxWidth }"
               :side-offset="4"
             >
               <Menu
@@ -102,6 +103,7 @@ async function handleItemSelect(item: MenuOption, event: Event) {
                 :close="close"
                 :slot-fns="slotFns"
                 :portal-to="portalTo"
+                :max-width="maxWidth"
                 :primitives="primitives"
               />
             </component>

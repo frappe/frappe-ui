@@ -6,9 +6,8 @@ import type { Knob } from 'frappe-ui/vitepress'
 const model = ref<number | null>(5445)
 
 const knobs: Knob[] = [
-  { name: 'label', type: 'text', default: 'Time spent', width: '12rem' },
-  { name: 'description', type: 'text', default: '', width: '20rem' },
-  { name: 'placeholder', type: 'text', default: '1h 30m 45s', width: '12rem' },
+  { name: 'label', type: 'text', default: 'Time spent' },
+  { name: 'description', type: 'text', default: '' },
   {
     name: 'format',
     type: 'tabs',
@@ -24,8 +23,25 @@ const knobs: Knob[] = [
     name: 'template',
     type: 'text',
     default: 'hh:mm:ss',
-    width: '14rem',
     visibleWhen: (v) => v.format === 'token',
+  },
+  {
+    name: 'largestUnit',
+    type: 'tabs',
+    default: 'hour',
+    options: [
+      { label: 'hour', value: 'hour' },
+      { label: 'day', value: 'day' },
+    ],
+  },
+  {
+    name: 'smallestUnit',
+    type: 'tabs',
+    default: 'second',
+    options: [
+      { label: 'second', value: 'second' },
+      { label: 'minute', value: 'minute' },
+    ],
   },
   {
     name: 'size',
@@ -63,9 +79,10 @@ function buildCode(v: Record<string, any>) {
   const attrs = []
   if (v.label) attrs.push(`label="${v.label}"`)
   if (v.description) attrs.push(`description="${v.description}"`)
-  if (v.placeholder !== '1h 30m 45s')
-    attrs.push(`placeholder="${v.placeholder}"`)
   if (format && format !== 'short') attrs.push(`format="${format}"`)
+  if (v.largestUnit !== 'hour') attrs.push(`largest-unit="${v.largestUnit}"`)
+  if (v.smallestUnit !== 'second')
+    attrs.push(`smallest-unit="${v.smallestUnit}"`)
   if (v.size !== 'sm') attrs.push(`size="${v.size}"`)
   if (v.variant !== 'subtle') attrs.push(`variant="${v.variant}"`)
   if (v.required) attrs.push('required')
@@ -83,8 +100,9 @@ function buildCode(v: Record<string, any>) {
           v-model="model"
           :label="values.label || undefined"
           :description="values.description || undefined"
-          :placeholder="values.placeholder || undefined"
           :format="resolveFormat(values) || 'short'"
+          :largest-unit="values.largestUnit"
+          :smallest-unit="values.smallestUnit"
           :size="values.size"
           :variant="values.variant"
           :required="values.required"

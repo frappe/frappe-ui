@@ -167,7 +167,10 @@ function handleSwitchChange(value: boolean) {
         :content="itemSlotsLabelContent"
       />
       <div v-else class="min-w-0">
-        <div :class="['truncate', getMenuTextColor(item)]" :title="item.label">
+        <div
+          :class="['truncate leading-tighter', getMenuTextColor(item)]"
+          :title="item.label"
+        >
           {{ item.label }}
         </div>
         <div
@@ -188,7 +191,7 @@ function handleSwitchChange(value: boolean) {
       />
       <Switch
         v-else-if="trailing === 'switch'"
-        class="ml-auto"
+        class="ms-auto"
         :disabled="item.disabled"
         :model-value="item.switchValue || false"
         @update:model-value="handleSwitchChange"
@@ -196,7 +199,7 @@ function handleSwitchChange(value: boolean) {
       <span
         v-else-if="trailing === 'submenu'"
         :class="[
-          'lucide-chevron-right',
+          'lucide-chevron-right rtl:rotate-180',
           menuClasses.chevronIcon,
           getMenuIconColor(item),
         ]"

@@ -10,10 +10,12 @@
         ref="contentRef"
         data-slot="content"
         data-motion="instant"
-        :class="[menuClasses.content, menuClasses.contentMaxWidth]"
+        :class="menuClasses.content"
+        :style="{ '--menu-max-width': maxWidth }"
       >
         <Menu
           :groups="groups"
+          :max-width="maxWidth"
           :close="close"
           :slot-fns="slots"
           :primitives="primitives"
@@ -38,7 +40,11 @@ import {
   ContextMenuTrigger,
 } from 'reka-ui'
 import Menu from '../Menu/Menu.vue'
-import { menuClasses, normalizeMenuOptions } from '../Menu/utils'
+import {
+  menuClasses,
+  normalizeMenuOptions,
+  readMenuMaxWidth,
+} from '../Menu/utils'
 import type {
   ContextMenuProps,
   ContextMenuSlots,
@@ -64,6 +70,10 @@ const portalTarget = usePortalTarget(() => props.portalTo)
 const groups = computed(() => normalizeMenuOptions(props.options))
 const triggerRef = ref<{ $el?: HTMLElement } | null>(null)
 const contentRef = ref<{ $el?: HTMLElement } | null>(null)
+// Read on each open, so the value follows the trigger's current styles.
+const maxWidth = computed(() =>
+  openModel.value ? readMenuMaxWidth(triggerRef.value?.$el) : undefined,
+)
 let setOpenRequest = 0
 
 const primitives = {

@@ -39,7 +39,7 @@
     <template #default="{ close, open, disabled, setOpen }">
       <div
         class="flex w-fit"
-        :class="$slots.actions ? 'divide-x divide-outline-gray-2' : ''"
+        :class="$slots.actions ? 'divide-x divide-outline-gray-2 rtl:divide-x-reverse' : ''"
       >
         <aside
           v-if="$slots.actions"
@@ -122,7 +122,9 @@ defineSlots<DateRangePickerSlots>()
 // ── Popover open state ───────────────────────────────────────────────────────
 
 const shellRef = ref<PickerShellExposed | null>(null)
-const isOpen = ref(false)
+// Seeded from the prop, so a parent that mounts the picker with `open` already
+// true gets an open panel. The watch below only sees later changes.
+const isOpen = ref(props.open === true)
 
 watch(
   () => props.open,
@@ -160,6 +162,10 @@ function onShellRequestFocus() {
 defineExpose<PickerExposed>({
   open: () => shellRef.value?.open(),
   close: () => shellRef.value?.close(),
+  /**
+   * Moves focus to the input. With a custom `#trigger`, it focuses the first
+   * focusable element inside it.
+   */
   focus: (options?: FocusOptions) => shellRef.value?.focus(options),
 })
 

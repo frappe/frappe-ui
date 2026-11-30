@@ -3,6 +3,7 @@
   import PropsTable from '@/components/Docs/PropsTable.vue'
   import SlotsTable from '@/components/Docs/SlotsTable.vue'
   import EmitsTable from '@/components/Docs/EmitsTable.vue'
+  import ExposedTable from '@/components/Docs/ExposedTable.vue'
 
   const propsData = [
   {
@@ -60,8 +61,8 @@
     type: 'string'
   },
   {
-    name: 'series',
-    description: 'Grouping column: one series per distinct value.',
+    name: 'splitBy',
+    description: 'Splits the points into one series per distinct value.',
     required: false,
     type: 'string'
   },
@@ -144,6 +145,11 @@
     type: 'any'
   },
   {
+    name: 'title-suffix',
+    description: 'A mark right after the title, on the same line. The title truncates\naround it and it keeps its width. It renders in the title\'s font size, so\ncontent sized in `em` is smaller on a NumberCard than on a chart.',
+    type: 'any'
+  },
+  {
     name: 'tooltip',
     description: 'Replaces the tooltip body. `items` holds the point\'s two measures, and\nits size when the chart draws one. `rows` holds the row behind the point,\nso a body can read a column the plot never drew.',
     type: 'ChartTooltipSlotProps'
@@ -162,6 +168,14 @@
     type: '[value: string[]]'
   }
 ]
+
+  const exposedData = [
+  {
+    name: 'chart',
+    description: 'The echarts instance, once the plot has a size to initialise into.',
+    type: 'EChartsType | undefined'
+  }
+]
 </script>
 
 ## API Reference
@@ -171,3 +185,5 @@
 <SlotsTable :data="slotsData"/>
 
 <EmitsTable :data="emitsData"/>
+
+<ExposedTable :data="exposedData"/>

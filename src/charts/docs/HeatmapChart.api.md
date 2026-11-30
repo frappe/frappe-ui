@@ -3,6 +3,7 @@
   import PropsTable from '@/components/Docs/PropsTable.vue'
   import SlotsTable from '@/components/Docs/SlotsTable.vue'
   import EmitsTable from '@/components/Docs/EmitsTable.vue'
+  import ExposedTable from '@/components/Docs/ExposedTable.vue'
 
   const propsData = [
   {
@@ -61,7 +62,7 @@
   },
   {
     name: 'min',
-    description: 'Bottom of the color scale. Defaults to the smallest value in the data.',
+    description: 'Bottom of the color scale. Defaults to 0 when no value is negative, else to\nthe smallest value in the data.',
     required: false,
     type: 'number'
   },
@@ -131,6 +132,11 @@
     type: 'any'
   },
   {
+    name: 'title-suffix',
+    description: 'A mark right after the title, on the same line. The title truncates\naround it and it keeps its width. It renders in the title\'s font size, so\ncontent sized in `em` is smaller on a NumberCard than on a chart.',
+    type: 'any'
+  },
+  {
     name: 'tooltip',
     description: 'Replaces the tooltip body. `items` holds the hovered cell alone, and\n`rows` the row behind it, so a body can read a column the grid never drew.',
     type: 'ChartTooltipSlotProps'
@@ -144,6 +150,14 @@
     type: '[event: HeatmapCellEvent]'
   }
 ]
+
+  const exposedData = [
+  {
+    name: 'chart',
+    description: 'The echarts instance, once the plot has a size to initialise into.',
+    type: 'EChartsType | undefined'
+  }
+]
 </script>
 
 ## API Reference
@@ -153,3 +167,5 @@
 <SlotsTable :data="slotsData"/>
 
 <EmitsTable :data="emitsData"/>
+
+<ExposedTable :data="exposedData"/>

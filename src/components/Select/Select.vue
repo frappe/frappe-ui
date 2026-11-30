@@ -36,6 +36,7 @@ import OptionIcon from '../shared/selection/OptionIcon.vue'
 import PopoverPanel from '../shared/popover/PopoverPanel.vue'
 import {
   EMPTY_VALUE_PREFIX,
+  checkedItemClasses,
   inputFontSizeClasses,
   itemClasses,
   itemRootSizeClasses,
@@ -215,9 +216,8 @@ const internalModel = computed<SelectOptionValue | undefined>({
 
 const selectedOption = computed(() => {
   return (
-    selectOptions.value.find(
-      (option) => option.value === currentValue.value,
-    ) ?? null
+    selectOptions.value.find((option) => option.value === currentValue.value) ??
+    null
   )
 })
 
@@ -303,7 +303,12 @@ function getOptionKey(option: SelectNormalizedOption, index: number) {
 
 defineSlots<SelectSlots>()
 
-const exposed: SelectionExposed = { clear, focus }
+const exposed: SelectionExposed = {
+  /** Clears the selection and sets the model to `null`. */
+  clear,
+  /** Moves focus to the trigger. */
+  focus,
+}
 defineExpose(exposed)
 </script>
 
@@ -362,7 +367,7 @@ defineExpose(exposed)
           >
             <SelectValue
               :placeholder="placeholder"
-              class="max-w-full truncate opacity-0"
+              class="max-w-full truncate leading-tighter opacity-0"
               :class="{ 'text-ink-gray-4': showPlaceholderForSelected }"
             >
               <template v-if="selectedOption">
@@ -397,10 +402,10 @@ defineExpose(exposed)
           />
           <slot v-else name="prefix" v-bind="controlSlotProps" />
 
-          <div class="grid min-w-0 text-left truncate">
+          <div class="grid min-w-0 text-start truncate">
             <SelectValue
               :placeholder="placeholder"
-              class="col-start-1 row-start-1 max-w-full truncate"
+              class="col-start-1 row-start-1 max-w-full truncate leading-tighter"
               :class="{ 'text-ink-gray-4': showPlaceholderForSelected }"
             >
               <template v-if="selectedOption">
@@ -421,7 +426,7 @@ defineExpose(exposed)
           <slot name="suffix" v-bind="controlSlotProps">
             <span
               data-slot="chevron"
-              class="lucide-chevron-down ml-auto size-4 shrink-0 text-ink-gray-4"
+              class="lucide-chevron-down ms-auto size-4 shrink-0 text-ink-gray-4"
             />
           </slot>
         </template>
@@ -462,7 +467,7 @@ defineExpose(exposed)
                   :disabled="internalOption.option.disabled"
                   :value="internalOption.internalValue"
                   data-slot="item"
-                  :class="[itemClasses, itemRootClasses]"
+                  :class="[itemClasses, checkedItemClasses, itemRootClasses]"
                 >
                   <!--
                   Full-row takeover precedence:
@@ -540,7 +545,7 @@ defineExpose(exposed)
                           name="item-label"
                           v-bind="getItemSlotProps(internalOption.option)"
                         >
-                          <div class="truncate">
+                          <div class="truncate leading-tighter">
                             {{ internalOption.option.label }}
                           </div>
                           <div
@@ -559,7 +564,7 @@ defineExpose(exposed)
                         v-bind="getItemSlotProps(internalOption.option)"
                       />
                       <SelectItemIndicator
-                        class="ml-1 inline-flex items-center justify-center"
+                        class="ms-1 inline-flex items-center justify-center"
                       >
                         <span class="lucide-check size-4 text-ink-gray-6" />
                       </SelectItemIndicator>

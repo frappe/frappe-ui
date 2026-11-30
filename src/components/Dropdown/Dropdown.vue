@@ -1,6 +1,7 @@
 <template>
   <DropdownMenuRoot v-model:open="openModel" v-slot="{ open }">
     <DropdownMenuTrigger
+      ref="triggerRef"
       as-child
       data-slot="trigger"
       :disabled="triggerDisabled"
@@ -28,10 +29,7 @@
       <DropdownMenuContent
         data-slot="content"
         data-motion="instant"
-        :class="[
-          menuClasses.content,
-          !matchTriggerWidth && menuClasses.contentMaxWidth,
-        ]"
+        :class="menuClasses.content"
         :side="side"
         :align="align"
         :side-offset="offset"
@@ -39,10 +37,12 @@
           width: matchTriggerWidth
             ? 'var(--reka-dropdown-menu-trigger-width)'
             : undefined,
+          '--menu-max-width': maxWidth,
         }"
       >
         <Menu
           :groups="groups"
+          :max-width="maxWidth"
           :portal-to="portalTo"
           :close="close"
           :slot-fns="slots"
@@ -54,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onScopeDispose, useAttrs } from 'vue'
+import { computed, onScopeDispose, ref, useAttrs } from 'vue'
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -69,7 +69,12 @@ import {
 import { Button } from '../Button'
 import Menu from '../Menu/Menu.vue'
 import type { DropdownProps, DropdownSlots } from './types'
-import { menuClasses, normalizeMenuOptions, warnRemoved } from '../Menu/utils'
+import {
+  menuClasses,
+  normalizeMenuOptions,
+  readMenuMaxWidth,
+  warnRemoved,
+} from '../Menu/utils'
 import { usePortalTarget } from '../../composables/usePortalTarget'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
 
@@ -89,6 +94,12 @@ const props = withDefaults(defineProps<DropdownProps>(), {
 })
 
 const portalTarget = usePortalTarget(() => props.portalTo)
+
+const triggerRef = ref<{ $el?: Element | CharacterData } | null>(null)
+// Read on each open, so the value follows the trigger's current styles.
+const maxWidth = computed(() =>
+  openModel.value ? readMenuMaxWidth(triggerRef.value?.$el) : undefined,
+)
 
 function close() {
   openModel.value = false

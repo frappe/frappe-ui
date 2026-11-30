@@ -5,6 +5,7 @@
 import { ref } from 'vue'
 import { http, HttpResponse } from 'msw'
 import { useCall } from '../index'
+import { useIsolatedCall } from '../useIsolatedCall'
 import { url, waitUntilValueChanges } from '../../mocks/utils'
 import { server } from '../../mocks/node'
 
@@ -138,6 +139,35 @@ describe('useCall', () => {
 
     expect(call.url).toContain('value=test')
     expect(call.data).toEqual({ value: 'test' })
+  })
+
+  it('sends object and array GET params as JSON the server can parse', async () => {
+    server.use(
+      http.get(url('/api/v2/method/get_count'), ({ request }) => {
+        const query = new URL(request.url).searchParams
+        return HttpResponse.json({
+          data: {
+            filters: JSON.parse(query.get('filters')!),
+            fields: JSON.parse(query.get('fields')!),
+          },
+        })
+      }),
+    )
+
+    const call = useCall({
+      url: url('/api/v2/method/get_count'),
+      params: { filters: { status: 'Open' }, fields: ['name', 'title'] },
+      immediate: false,
+    })
+
+    call.fetch()
+    await call.promise
+
+    expect(call.error).toBe(null)
+    expect(call.data).toEqual({
+      filters: { status: 'Open' },
+      fields: ['name', 'title'],
+    })
   })
 
   it('refetches automatically when a reactive param changes (refetch: true)', async () => {
@@ -585,6 +615,69 @@ describe('useCall', () => {
     await older.catch(() => {})
   })
 
+  // `useFetch` aborts the request in flight when a newer one starts. That
+  // abort is not an error of the call.
+  describe('when a newer request replaces an older one', () => {
+    const call = (v: string, onError: (error: Error) => void) =>
+      useCall<{ success: boolean; received: { v: string } }, { v: string }>({
+        url: url('/api/v2/method/post'),
+        method: 'POST',
+        params: { v },
+        immediate: false,
+        onError,
+      })
+
+    it('leaves error and onError alone', async () => {
+      const onError = vi.fn()
+      const posts = call('slow-one', onError)
+
+      await Promise.all([posts.reload(), posts.reload()])
+
+      expect(posts.data).toEqual({ success: true, received: { v: 'slow-one' } })
+      expect(posts.error).toBe(null)
+      expect(onError).not.toHaveBeenCalled()
+    })
+
+    it('reports the failure of the newest request once', async () => {
+      const onError = vi.fn()
+      const posts = call('slow-fail', onError)
+
+      await Promise.all([posts.reload(), posts.reload()])
+
+      expect(posts.error?.message).toContain('post failed')
+      expect(onError).toHaveBeenCalledOnce()
+      expect(onError).toHaveBeenCalledWith(posts.error)
+    })
+
+    it('still rejects the older submit, which did not land', async () => {
+      const onError = vi.fn()
+      const posts = call('unused', onError)
+
+      const older = posts.submit({ v: 'slow-one' })
+      const newer = posts.submit({ v: 'quick' })
+
+      await expect(older).rejects.toThrow()
+      await expect(newer).resolves.toEqual({
+        success: true,
+        received: { v: 'quick' },
+      })
+      expect(posts.error).toBe(null)
+      expect(onError).not.toHaveBeenCalled()
+    })
+
+    it('still reports a request aborted by abort()', async () => {
+      const onError = vi.fn()
+      const posts = call('slow-one', onError)
+
+      const reloading = posts.reload()
+      posts.abort()
+      await reloading
+
+      expect(posts.error).toBeTruthy()
+      expect(onError).toHaveBeenCalledOnce()
+    })
+  })
+
   // A request minted before the submit assigned its params is not the
   // submit's request, even when it is still in flight: it read the params of
   // the moment it left, which are not these. `fetch()` and `submit()` in the
@@ -662,6 +755,41 @@ describe('useCall', () => {
 
     await waitUntilValueChanges(() => secondCall.data)
     expect(secondCall.data).toBe('pong')
+  })
+
+  it('caches the response as the server sent it and transforms it once on read', async () => {
+    // `transform` parses a JSON string. Parsing it a second time throws, so
+    // the cache must never hand `transform` a value it already transformed.
+    server.use(
+      http.get(url('/api/v2/method/json-string'), () =>
+        HttpResponse.json({ data: JSON.stringify({ n: 1 }) }),
+      ),
+    )
+    const options = {
+      url: url('/api/v2/method/json-string'),
+      cacheKey: 'parsed-json-string',
+      transform: (data: string | { n: number }) => JSON.parse(data as string),
+    }
+
+    const call = useCall(options)
+    await vi.waitFor(() => expect(call.data).toEqual({ n: 1 }))
+
+    const reopened = useCall({ ...options, immediate: false })
+    await vi.waitFor(() => expect(reopened.data).toEqual({ n: 1 }))
+
+    // `useIsolatedCall` writes the same cache through its own path.
+    const isolated = useIsolatedCall({
+      ...options,
+      cacheKey: 'parsed-json-string-isolated',
+    })
+    await isolated.submit()
+    expect(isolated.data).toEqual({ n: 1 })
+
+    const reopenedIsolated = useIsolatedCall({
+      ...options,
+      cacheKey: 'parsed-json-string-isolated',
+    })
+    await vi.waitFor(() => expect(reopenedIsolated.data).toEqual({ n: 1 }))
   })
 
   it('keeps cached data visible when a refetch fails', async () => {

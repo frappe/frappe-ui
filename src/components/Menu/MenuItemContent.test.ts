@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'vitest'
 import { createApp } from 'vue'
 import MenuItemContent from './MenuItemContent.vue'
-import { menuClasses } from './utils'
 
 describe('MenuItemContent', () => {
   it('adds title tooltip to truncated label and description', () => {
@@ -30,12 +29,5 @@ describe('MenuItemContent', () => {
     )
 
     app.unmount()
-  })
-
-  it('defines max-width containment without clamping matchTriggerWidth', () => {
-    expect(menuClasses.contentMaxWidth).toBe(
-      'max-w-[min(26rem,calc(100vw-2rem))]',
-    )
-    expect(menuClasses.content).not.toContain('max-w-')
   })
 })

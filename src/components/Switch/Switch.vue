@@ -101,6 +101,7 @@ const controlAttrs = computed(() =>
 )
 
 defineExpose<InputExposed>({
+  /** Moves focus to the switch. */
   focus: (options?: FocusOptions) =>
     switchRef.value?.$el?.focus(options),
 })
@@ -138,10 +139,10 @@ const switchClasses = computed(() => {
     // The focus ring is applied globally via :focus-visible. In the padded
     // padded rows it is shown on the row instead, so suppress it on the control.
     props.padded ? 'focus:outline-none focus:ring-0' : '',
-    'disabled:cursor-not-allowed disabled:bg-surface-gray-3',
+    'disabled:cursor-not-allowed',
     model.value
-      ? 'bg-surface-gray-10 enabled:hover:bg-surface-gray-9 active:bg-surface-gray-8 group-hover:enabled:bg-surface-gray-9'
-      : 'bg-surface-gray-4 enabled:hover:bg-surface-gray-5 active:bg-surface-gray-6 group-hover:enabled:bg-surface-gray-5',
+      ? 'bg-surface-gray-10 enabled:hover:bg-surface-gray-9 active:bg-surface-gray-8 group-hover:enabled:bg-surface-gray-9 disabled:bg-surface-gray-7'
+      : 'bg-surface-gray-4 enabled:hover:bg-surface-gray-5 active:bg-surface-gray-6 group-hover:enabled:bg-surface-gray-5 disabled:bg-surface-gray-3',
     props.size === 'md'
       ? 'h-5 w-8 border-[3px]'
       : props.size === 'sm'
@@ -189,7 +190,10 @@ const controlPosition = computed(() => props.controlPosition ?? 'end')
 const switchGroupClasses = computed(() => {
   const hasLabel = props.label || slots.label
   const hasDescription = props.description || slots.description
-  if (!hasLabel && !hasDescription) return undefined
+  // A bare switch still gets `flex`: in a plain block the inline-flex control
+  // sits on a text line, and that line takes its height from the parent's
+  // line-height. In a 28px menu row that made the row 29px.
+  if (!hasLabel && !hasDescription) return 'flex'
 
   // `flex-row-reverse` / `justify-*` are inline-axis aware, so this flips
   // correctly under RTL without any physical left/right values.

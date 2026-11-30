@@ -7,14 +7,14 @@
 ```bash
 npm uninstall tailwindcss @tailwindcss/vite
 npm install -D tailwindcss@^3.4 postcss autoprefixer vite@^7 @vitejs/plugin-vue@^6
-npm install frappe-ui@beta vue-router@^4
+npm install frappe-ui vue-router@^4
 ```
 
 - **Tailwind v3.** frappe-ui ships a Tailwind v3 preset (`darkMode`, `theme`, `plugins`, `safelist`). Tailwind v4 ignores that shape and the design tokens never load.
 - **Vite 7, Node `>=20.19.0`.** frappe-ui builds and tests against `vite@^7.3.2` (`package.json` `engines`, `devDependencies`).
 - **`vue-router`.** It is a peer dependency (`vue-router@^4.1.6`). `<Button :route>`, `Breadcrumbs`, `SidebarItem`, `Tabs` and `PageHeaderBackButton` render `RouterLink` or call `useRouter()`, and warn without a router instance.
 - **Icons need no plugin.** frappe-ui draws icons from `lucide-<name>` class names, which the Tailwind plugin generates as CSS masks. The `lucideIcons` Vite sub-plugin is **off by default**; pass `lucideIcons: true` only if the app itself imports `~icons/lucide/*` or writes `<LucideX />` tags. `unplugin-icons`, `unplugin-auto-import`, `unplugin-vue-components` and `lucide-static` are already frappe-ui dependencies, so install none of them yourself.
-- **Tailwind is a peer dependency** (`tailwindcss@>=3.4.0 <4`), and so are `vite` and `vitepress` (both optional). Install Tailwind in the app.
+- **Tailwind is a peer dependency** (`tailwindcss@>=3.4.2 <4`), and so are `vite` and `vitepress` (both optional). Install Tailwind in the app.
 
 ## Import from the package `exports` subpaths
 
@@ -50,7 +50,7 @@ Every `frappeui()` sub-plugin except `lucideIcons` and `frappeTypes` is on by de
 frappeui({ frappeProxy: false, jinjaBootData: false, buildConfig: false })
 ```
 
-Leave `optimizeDeps` alone. The plugin declares its own `optimizeDeps.include` (`highlight.js/lib/core`, `reka-ui`, `vue-sonner`, `dompurify`), and its `barrelImports` sub-plugin expects Vite to pre-bundle an installed frappe-ui as one chunk.
+Leave `optimizeDeps` alone. The plugin declares its own `optimizeDeps.include` (`highlight.js/lib/core`, `reka-ui`, `vue-sonner`, `dompurify`) and its own `optimizeDeps.esbuildOptions.plugins` entry (`optimizeDeps.rolldownOptions.plugins` on Vite 8), which is how `codeLanguages` stubs a `@codemirror/lang-*` package the app did not install. Its `barrelImports` sub-plugin also expects Vite to pre-bundle an installed frappe-ui as one chunk. Your own `plugins` entries there survive: `mergeConfig` concatenates that array.
 
 ### Prototyping against a non-Frappe backend
 

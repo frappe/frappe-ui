@@ -1,7 +1,8 @@
+import type { InputExposed } from '../../composables/inputTypes'
 import type { RouteDestination } from '../shared/route'
 import type {
   TabIcon,
-  TabsSide,
+  TabsEdge,
   TabsSize,
   TabsVariant,
   TabValue,
@@ -37,8 +38,11 @@ export interface TabButtonsProps {
 
   vertical?: boolean
 
-  /** Edge the active browser tab attaches to. Only used when `variant='browser-tab'` and `vertical`. */
-  side?: TabsSide
+  /**
+   * browser-tab + vertical only: the edge of the list the tabs attach to.
+   * `start` is the left edge in left-to-right text.
+   */
+  edge?: TabsEdge
 
   /** Buttons stretch to fill the container width. */
   fluid?: boolean
@@ -47,6 +51,15 @@ export interface TabButtonsProps {
 export interface TabButtonsEmits {
   'update:modelValue': [value: TabButtonValue]
 }
+
+/**
+ * What a `<TabButtons>` template ref hands back. `focus()` moves focus to the
+ * selected option, or to the first enabled one when nothing is selected —
+ * the same element a `Tab` press reaches, since the group is one tabstop.
+ * A group with no options, or with every option disabled, has nothing to
+ * focus and the call does nothing.
+ */
+export interface TabButtonsExposed extends InputExposed {}
 
 export interface TabButtonsSlots {
   /** Slot before the tab button label. */
