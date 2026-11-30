@@ -101,9 +101,11 @@ outer menu item element themselves, so keep them for exceptional cases.
 | `--menu-max-width` | the widest the menu and its submenus can be | `none`  |
 
 Set it on the trigger, on any ancestor, or on `:root` for every menu in the
-app: `class="[--menu-max-width:20rem]"` or `:root { --menu-max-width: 20rem }`.
-The menu reads the value from its trigger each time it opens. Long labels and
-descriptions truncate and show the full text on hover.
+app. The frappe-ui preset has `menu-max-w-*` on the max-width scale:
+`class="menu-max-w-80"`. The raw `class="[--menu-max-width:20rem]"` and
+`:root { --menu-max-width: 20rem }` work too. The menu reads the value from
+its trigger each time it opens. Long labels and descriptions truncate and show
+the full text on hover.
 
 ## Accessibility
 

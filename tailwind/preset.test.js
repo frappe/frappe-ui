@@ -113,6 +113,19 @@ describe('list styling-hook sugar', () => {
   })
 })
 
+describe('menu styling-hook sugar', () => {
+  it('sets --menu-max-width from the max-width scale and arbitrary values', async () => {
+    const css = await compile(
+      '<div class="menu-max-w-80 menu-max-w-md menu-max-w-[30ch]"></div>',
+    )
+    expect(css).toMatch(/\.menu-max-w-80\s*\{\s*--menu-max-width: 20rem/)
+    expect(css).toMatch(/\.menu-max-w-md\s*\{\s*--menu-max-width: 28rem/)
+    expect(css).toMatch(
+      /\.menu-max-w-\\\[30ch\\\]\s*\{\s*--menu-max-width: 30ch/,
+    )
+  })
+})
+
 describe('radius scale', () => {
   it('reads every step from a CSS variable', () => {
     expect(theme.borderRadius[4]).toBe('var(--radius-4) /* 8px */')

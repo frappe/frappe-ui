@@ -26,7 +26,7 @@ const projects: DropdownOptions = [
   <div class="flex flex-wrap justify-center gap-3">
     <Dropdown :options="projects" :button="{ label: 'Grows to fit' }" />
     <Dropdown
-      class="[--menu-max-width:18rem]"
+      class="menu-max-w-72"
       :options="projects"
       :button="{ label: 'Capped at 18rem' }"
     />
