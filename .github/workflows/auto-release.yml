@@ -1,0 +1,104 @@
+name: Auto release
+
+# Merges the release PR ("chore(release): version packages") when at least
+# MIN_CHANGESETS changesets are pending or the last release is MAX_DAYS old,
+# and the public API did not change since that release. publish.yml then
+# publishes it, as it does for a manual merge. When the API changed, it asks
+# REVIEWER to review the PR and merge it by hand. Majors and prereleases are
+# always released by hand. See .github/scripts/auto-release.ts.
+#
+# A pull request that changes this workflow or its script runs it as a dry run.
+on:
+  schedule:
+    - cron: '30 5 * * 1-4'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only report the decision'
+        type: boolean
+        default: true
+      force:
+        description: 'Ignore MIN_CHANGESETS and MAX_DAYS (the API review still applies)'
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - .github/workflows/auto-release.yml
+      - .github/scripts/auto-release.ts
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  issues: write # create the review label
+  pull-requests: write # comment, label and request review on the release PR
+
+env:
+  MIN_CHANGESETS: 10
+  MAX_DAYS: 7
+  REVIEWER: netchampfaris
+  DRY_RUN: ${{ github.event_name == 'pull_request' || inputs.dry_run }}
+
+jobs:
+  auto-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+          cache: 'yarn'
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+        env:
+          CYPRESS_INSTALL_BINARY: 0
+
+      - name: Decide
+        id: decide
+        run: npx tsx .github/scripts/auto-release.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+
+      - name: Ask for an API review
+        if: steps.decide.outputs.decision == 'review' && env.DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.decide.outputs.pr }}
+        run: |
+          gh label create release:api-review --force --color FBCA04 \
+            --description 'Auto release waits for a review of public API changes'
+          gh pr edit "$PR" --add-label release:api-review --add-reviewer "$REVIEWER"
+          # One comment, updated on each run. The script starts it with a marker.
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.body | startswith("<!-- auto-release api review -->")) | .id' | tail -1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@api-diff.md >/dev/null
+          else
+            gh pr comment "$PR" --body-file api-diff.md
+          fi
+
+      # A push made with GITHUB_TOKEN does not start other workflows, so Tests
+      # and publish.yml would not run after the merge. The barista app token
+      # starts them.
+      - name: Mint barista app token
+        id: app-token
+        if: steps.decide.outputs.decision == 'merge' && env.DRY_RUN != 'true'
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.BARISTA_APP_ID }}
+          private-key: ${{ secrets.BARISTA_PRIVATE_KEY }}
+
+      # Fails if the release PR changed after the decision.
+      - name: Merge the release PR
+        if: steps.decide.outputs.decision == 'merge' && env.DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PR: ${{ steps.decide.outputs.pr }}
+          SHA: ${{ steps.decide.outputs.sha }}
+        run: gh pr merge "$PR" --merge --match-head-commit "$SHA"

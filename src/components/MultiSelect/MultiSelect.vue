@@ -46,6 +46,7 @@ import {
   triggerVariantClasses,
 } from './utils'
 import type { NormalizedOption } from './utils'
+import { withInvalidBorder } from '../../utils/invalidBorder'
 
 defineOptions({
   inheritAttrs: false,
@@ -256,6 +257,19 @@ function selectAll() {
   )
 }
 
+// A label click is forwarded to the trigger. When the list was open, the
+// label's pointerdown already closed it as an outside press, and the forwarded
+// click would open it again, so the label click is cancelled then (#715).
+let openOnLabelPress = false
+
+function handleLabelPointerdown() {
+  openOnLabelPress = open.value
+}
+
+function handleLabelClick(event: MouseEvent) {
+  if (openOnLabelPress) event.preventDefault()
+}
+
 function handleTriggerClick() {
   setOpen(!open.value)
 }
@@ -346,7 +360,10 @@ const triggerClasses = computed(() => [
   triggerBaseClasses,
   triggerSizeClasses(props.size),
   inputFontSizeClasses(props.size),
-  triggerVariantClasses(props.variant, Boolean(props.disabled)),
+  withInvalidBorder(
+    triggerVariantClasses(props.variant, Boolean(props.disabled)),
+    hasError.value && !props.disabled,
+  ),
 ])
 
 // Query filtering is gated on the user having typed since the popover opened.
@@ -398,6 +415,8 @@ defineSlots<MultiSelectSlots>()
       :for-id="inputId"
       :label="label"
       :required="required"
+      @pointerdown="handleLabelPointerdown"
+      @click="handleLabelClick"
     >
       <template v-if="$slots.label" #default="slotProps">
         <slot name="label" v-bind="slotProps" />
@@ -480,7 +499,7 @@ defineSlots<MultiSelectSlots>()
             :icon="singleSelectedOption.icon"
           />
 
-          <span class="grid min-w-0 flex-1 text-left font-normal">
+          <span class="grid min-w-0 flex-1 text-start font-normal">
             <span
               :class="[
                 'col-start-1 row-start-1 max-w-full truncate',
@@ -618,7 +637,7 @@ defineSlots<MultiSelectSlots>()
                   v-if="!allSelected"
                   variant="ghost"
                   size="sm"
-                  class="ml-auto"
+                  class="ms-auto"
                   @click="selectAll"
                 >
                   Select All

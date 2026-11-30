@@ -85,6 +85,8 @@ export function useVirtualRows<T>(
 function findScrollContainer(el: HTMLElement | null): HTMLElement | null {
   let node = el?.parentElement ?? null
   while (node) {
+    // ScrollArea sets its viewport's overflow after mount, so match it by slot.
+    if (node.dataset.slot === 'scroll-area-viewport') return node
     const { overflowY } = getComputedStyle(node)
     if (
       overflowY === 'auto' ||

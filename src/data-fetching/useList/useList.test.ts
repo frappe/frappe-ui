@@ -15,6 +15,51 @@ import { useList } from '../index'
 import { idbStore } from '../idbStore'
 
 describe('useList', () => {
+  it('sends repeated field conditions and refetches when a tuple value changes', async () => {
+    const received: unknown[] = []
+    server.use(
+      http.get(`${baseUrl}/api/v2/document/Invoice`, ({ request }) => {
+        received.push(
+          JSON.parse(new URL(request.url).searchParams.get('filters')!),
+        )
+        return HttpResponse.json({ data: [{ name: 'invoice-1' }] })
+      }),
+    )
+    const minimum = ref(100)
+    const invoices = useList({
+      baseUrl,
+      doctype: 'Invoice',
+      filters: [
+        ['amount', '>', minimum],
+        ['amount', '<', 500],
+      ],
+      immediate: false,
+    })
+    await invoices.fetch()
+    expect(received).toEqual([
+      [
+        ['amount', '>', 100],
+        ['amount', '<', 500],
+      ],
+    ])
+    expect(invoices.data).toEqual([{ name: 'invoice-1' }])
+
+    minimum.value = 200
+    await expect
+      .poll(() => received)
+      .toEqual([
+        [
+          ['amount', '>', 100],
+          ['amount', '<', 500],
+        ],
+        [
+          ['amount', '>', 200],
+          ['amount', '<', 500],
+        ],
+      ])
+    await expect.poll(() => invoices.loading).toBe(false)
+  })
+
   it('it returns expected object', async () => {
     interface User {
       name: string
@@ -609,7 +654,9 @@ describe('useList per user', () => {
     await waitUntilValueChanges(() => users.data)
 
     expect(
-      await idbStore.get('ns:alice%40example.com:["useList:v2","late-sign-in"]'),
+      await idbStore.get(
+        'ns:alice%40example.com:["useList:v2","late-sign-in"]',
+      ),
     ).toStrictEqual(users.data)
     expect(await idbStore.get('["useList:v2","late-sign-in"]')).toBe(null)
   })

@@ -54,6 +54,17 @@ The menu renders in `body`, or in the nearest host container that provides a
 portal target. Use `portalTo` when the menu must render inside a specific
 container.
 
+## Styling hooks
+
+| Variable           | Sets                                        | Default |
+| ------------------ | ------------------------------------------- | ------- |
+| `--menu-max-width` | the widest the menu and its submenus can be | `none`  |
+
+Set it on the trigger element, on any ancestor, or on `:root`, with the
+`menu-max-w-*` utility (`menu-max-w-80`) or a raw value. The menu reads
+the value from its trigger each time it opens. Long labels truncate and show
+the full text on hover.
+
 ## Accessibility
 
 | Keys                    | Action                                    |
