@@ -71,6 +71,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: yarn docs:check
 
+      # api/exports.api.md lists every public export with its type. The auto
+      # release workflow diffs it between releases, so it must match the source.
+      - name: Check the exports snapshot matches the source
+        if: ${{ !cancelled() }}
+        run: yarn api:check
+
       # Catches errors that only show up in a production bundle, in files the
       # specs never load.
       - name: Build the library
