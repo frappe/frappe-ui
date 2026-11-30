@@ -161,7 +161,9 @@ type FileUploaderProps: FileUploaderProps
 type FileUploaderSlotProps: FileUploaderSlotProps
 type FileUploaderValidationResult: string | void | Error | null | undefined
 class FileUploadHandler: typeof FileUploadHandler
-type Filters: Filters
+type FilterMap: FilterMap
+type Filters: FilterMap | FilterTuple[]
+type FilterTuple: [string, string, MaybeRefOrGetter<string | number | boolean | string[]>]
 type FilterValue: MaybeRefOrGetter<string | number | boolean> | [string, MaybeRefOrGetter<string | number | boolean | string[]>]
 function formatDuration: (totalSeconds: number | null | undefined, format?: DurationFormat, units?: DurationUnits) => string
 const FormControl: unknown
