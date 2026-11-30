@@ -184,6 +184,7 @@ function focus(options?: FocusOptions) {
 // type-checks the object literal itself, and a ComputedRef doesn't
 // structurally match the plain `HTMLInputElement | null` the type declares.
 defineExpose<TextInputExposed>({
+  /** Moves focus to the input. */
   focus,
   get inputElement() {
     return inputRef.value
@@ -252,7 +253,7 @@ const inputClasses = computed(() => {
     paddingClasses,
     variantClasses,
     textColor.value,
-    'transition-colors w-full dark:[color-scheme:dark]',
+    'leading-tighter transition-colors w-full dark:[color-scheme:dark]',
   ]
 })
 

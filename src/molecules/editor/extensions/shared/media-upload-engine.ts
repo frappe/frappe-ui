@@ -21,7 +21,7 @@
 import type { Editor } from '@tiptap/core'
 import fileToBase64 from '#utils/file-to-base64'
 import { fileSizeLimitMessage } from '#utils/fileSize'
-import { isSafeUrl } from '#molecules/editor/extensions/shared/url-safety'
+import { isSafeUrl } from '#utils/url-safety'
 import { findNodeByUploadId } from '#molecules/editor/extensions/shared/node-view'
 import {
   deleteLocalFile,
@@ -48,7 +48,7 @@ import type {
   MediaUploadEngine,
   MediaUploadOptions,
   MediaUploadRequestOptions,
-  UploadedFile,
+  UploadedMedia,
   UploadResult,
 } from '#molecules/editor/extensions/shared/media-upload-types'
 
@@ -58,7 +58,7 @@ export type {
   MediaUploadOptions,
   MediaUploadRequestOptions,
   UploadFunction,
-  UploadedFile,
+  UploadedMedia,
   UploadResult,
 } from '#molecules/editor/extensions/shared/media-upload-types'
 
@@ -97,7 +97,7 @@ export async function uploadFile(
   file: File,
   options: MediaUploadOptions,
   requestOptions?: MediaUploadRequestOptions,
-): Promise<UploadedFile> {
+): Promise<UploadedMedia> {
   if (!options.uploadFunction) {
     throw new Error('uploadFunction option is not provided')
   }

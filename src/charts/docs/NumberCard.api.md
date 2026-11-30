@@ -108,6 +108,12 @@
     type: 'NumberCardSparkline'
   },
   {
+    name: 'progress',
+    description: 'How far the reading has come towards a whole, drawn as a bar under it and its change.',
+    required: false,
+    type: 'NumberCardProgress'
+  },
+  {
     name: 'card',
     description: 'Draws the card surface: border, background, corner radius and padding. On\nby default. Set it to `false` for a chart the app has already placed inside\na card of its own, so a bordered box does not nest in a bordered box.',
     required: false,
@@ -135,6 +141,11 @@
   {
     name: 'actions',
     description: '',
+    type: 'any'
+  },
+  {
+    name: 'title-suffix',
+    description: 'A mark right after the title, on the same line. The title truncates\naround it and it keeps its width. It renders in the title\'s font size, so\ncontent sized in `em` is smaller on a NumberCard than on a chart.',
     type: 'any'
   },
   {

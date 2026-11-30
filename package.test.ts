@@ -144,13 +144,19 @@ describe('exports', () => {
     const missing = [...named(js)].filter((name) => !named(dts).has(name))
     expect(missing).toEqual([])
   })
+
+  // `frappe-ui/tailwind/tokens` had the same hazard until its `.d.ts` became a
+  // generated file. `tailwind/tokens/build.test.js` now holds that guard, and
+  // compares the whole file rather than the export names.
 })
 
 describe('peer dependencies', () => {
   it('pins Tailwind to v3.4 or later, below v4', () => {
     // The preset is a v3 config object, and the spacing scale relies on v3.4
-    // reading `theme('spacing')` for minWidth/maxWidth/minHeight.
-    expect(pkg.peerDependencies.tailwindcss).toBe('>=3.4.0 <4')
+    // reading `theme('spacing')` for minWidth/maxWidth/minHeight. The floor is
+    // 3.4.2 because 3.4.0 and 3.4.1 cannot load a config that uses
+    // `import.meta`, which lucideIconsPlugin.js and content.js both do.
+    expect(pkg.peerDependencies.tailwindcss).toBe('>=3.4.2 <4')
   })
 
   /**
@@ -195,6 +201,36 @@ describe('peer dependencies', () => {
       pkg as unknown as { peerDependenciesMeta: Record<string, unknown> }
     ).peerDependenciesMeta
     for (const name of optional) {
+      expect(pkg.peerDependencies[name], `${name} is not a peer`).toBeDefined()
+      expect(meta).toMatchObject({ [name]: { optional: true } })
+    }
+  })
+
+  /**
+   * The language packages are a fourth copy of the same ten, after
+   * `languages.ts`, `vite/codeLanguages.js` and the devDependencies. Read them
+   * out of `languages.ts` rather than listing them again: an eleventh language
+   * added there with no peer range ships as a hard resolve failure for every
+   * consumer, and this repo stays green because it installs all ten.
+   */
+  it('declares every language loadLanguage imports as an optional peer', () => {
+    const source = fs.readFileSync(
+      path.join(root, 'src/molecules/code-editor/languages.ts'),
+      'utf8',
+    )
+    // `[a-z0-9-]` rather than `[a-z]`: a package name with a digit is the
+    // silent miss this test exists to catch.
+    const languages = new Set(
+      [...source.matchAll(/'(@codemirror\/lang-[a-z0-9-]+)'/g)].map(
+        (match) => match[1],
+      ),
+    )
+    const meta = (
+      pkg as unknown as { peerDependenciesMeta: Record<string, unknown> }
+    ).peerDependenciesMeta
+
+    expect(languages.size).toBe(10)
+    for (const name of languages) {
       expect(pkg.peerDependencies[name], `${name} is not a peer`).toBeDefined()
       expect(meta).toMatchObject({ [name]: { optional: true } })
     }

@@ -101,6 +101,48 @@ describe('<SidebarRailItem />', () => {
     cy.get('[data-slot=sidebar-rail-item]').should('have.class', 'shadow-sm')
   })
 
+  it('keeps the indicator bar on the left and the tooltip on the right outside a shell', () => {
+    cy.mount(SidebarRailItem, { props: { label: 'Design', active: true } })
+    cy.get('[data-slot=sidebar-rail-item-indicator]')
+      .should('have.class', 'rounded-r-4')
+      .and('not.have.class', 'rounded-l-4')
+    cy.get('[data-slot=sidebar-rail-item]').focus()
+    cy.contains('[data-side]', 'Design').should(
+      'have.attr',
+      'data-side',
+      'right',
+    )
+  })
+
+  it('paints no fill behind an image, and keeps the indicator bar', () => {
+    const transparent = 'rgba(0, 0, 0, 0)'
+    const background = ($cell: JQuery<HTMLElement>) =>
+      getComputedStyle($cell[0]).backgroundColor
+
+    // Initials sit on the cell's own fill.
+    cy.mount(SidebarRailItem, {
+      props: { label: 'Design', active: true },
+      slots: { default: () => h('span', 'DE') },
+    })
+    cy.get('[data-slot=sidebar-rail-item]').should(($cell) =>
+      expect(background($cell)).to.not.equal(transparent),
+    )
+
+    // A fill under a rounded image would show at its corners as a gray rim.
+    for (const active of [true, false]) {
+      cy.mount(SidebarRailItem, {
+        props: { label: 'Design', active },
+        slots: { default: () => h('img', { alt: '' }) },
+      })
+      cy.get('[data-slot=sidebar-rail-item]').should(($cell) =>
+        expect(background($cell)).to.equal(transparent),
+      )
+      cy.get('[data-slot=sidebar-rail-item-indicator]').should(
+        active ? 'exist' : 'not.exist',
+      )
+    }
+  })
+
   it('derives active state from the current route', () => {
     const router = createTestRouter()
     cy.wrap(router.push('/search'))
@@ -143,8 +185,40 @@ describe('<SidebarRailItem />', () => {
         badgeStyle: 'count',
       },
     })
-    // The pill teleports to <body>.
-    cy.get('body').should('contain.text', '99+')
+    cy.get(
+      '[data-slot=sidebar-rail-item] [data-slot=sidebar-rail-item-badge]',
+    ).should('contain.text', '99+')
+  })
+
+  it('keeps the count pill on its item when a scroll area moves it', () => {
+    cy.mount({
+      render: () =>
+        h(
+          'div',
+          {
+            'data-testid': 'scroller',
+            class: 'h-20 w-[50px] overflow-y-auto pt-2',
+          },
+          [
+            h('div', { class: 'flex h-60 flex-col items-center pt-12' }, [
+              h(SidebarRailItem, { label: 'Design', badge: 3 }),
+            ]),
+          ],
+        ),
+    })
+    cy.get('[data-slot=sidebar-rail-item-badge]').should('be.visible')
+    cy.get('[data-testid=scroller]').then(($scroller) => {
+      const item = $scroller[0].querySelector('[data-slot=sidebar-rail-item]')!
+      const pill = item.querySelector('[data-slot=sidebar-rail-item-badge]')!
+      const pillOffset = () =>
+        pill.getBoundingClientRect().top - item.getBoundingClientRect().top
+
+      const before = pillOffset()
+      $scroller[0].scrollTop = 40
+      // Read in the same task as the scroll, before any scroll event fires: a
+      // pill that is moved after its item on scroll would still be 40px off here.
+      expect(pillOffset()).to.equal(before)
+    })
   })
 
   it('lets `description` replace the unread line under the tooltip label', () => {
@@ -178,6 +252,28 @@ describe('<SidebarRailItem />', () => {
       .should('contain.text', '12 members')
       // Only meaningful because the line above already waited for the tooltip to open.
       .and('not.contain.text', '3 unread')
+  })
+
+  it('passes fallthrough attrs to the cell, merging class with its own', () => {
+    cy.mount(SidebarRailItem, {
+      props: { label: 'Search', icon: 'lucide-search' },
+      attrs: { class: 'my-cell', 'data-testid': 'search-cell' },
+    })
+    cy.get('button[data-slot=sidebar-rail-item]')
+      .should('have.attr', 'data-testid', 'search-cell')
+      .and('have.class', 'my-cell')
+      // The component's own classes survive the merge.
+      .and('have.class', 'rounded-[7px]')
+
+    cy.mount(SidebarRailItem, {
+      props: { label: 'Docs', icon: 'lucide-book-open', href: '/docs' },
+      attrs: { class: 'my-cell', 'data-testid': 'docs-cell' },
+    })
+    cy.get('a[data-slot=sidebar-rail-item]')
+      .should('have.attr', 'data-testid', 'docs-cell')
+      .and('have.attr', 'href', '/docs')
+      .and('have.class', 'my-cell')
+      .and('have.class', 'rounded-[7px]')
   })
 
   it('folds the unread count into the accessible label', () => {

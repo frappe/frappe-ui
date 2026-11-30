@@ -66,16 +66,16 @@ describe('ScatterChart', () => {
   })
 
   it('splits the rows into groups the legend names', () => {
-    mountChart({ series: 'region' })
+    mountChart({ splitBy: 'region' })
     points().should('have.length', data.length)
-    cy.get('[data-slot="chart-legend"] button')
+    cy.get('[data-slot="chart-legend"] [aria-pressed]')
       .should('have.length', 2)
       .and('contain.text', 'EU')
     cy.get('[data-slot="chart-legend"]').should('contain.text', 'US')
   })
 
   it('colors a group from the palette', () => {
-    mountChart({ series: 'region' })
+    mountChart({ splitBy: 'region' })
     points().then((els) => {
       const fills = [...els].map((el) => el.getAttribute('fill'))
       expect(new Set(fills).size).to.eq(2)
@@ -83,9 +83,9 @@ describe('ScatterChart', () => {
   })
 
   it('takes a group out of the plot when its legend entry is pressed', () => {
-    mountChart({ series: 'region' })
+    mountChart({ splitBy: 'region' })
     points().should('have.length', 4)
-    cy.get('[data-slot="chart-legend"] button').first().click()
+    cy.get('[data-slot="chart-legend"] [aria-pressed]').first().click()
     points().should('have.length', 2)
   })
 
@@ -136,13 +136,19 @@ describe('ScatterChart', () => {
     cy.get('[data-slot="chart-tooltip"]').should('contain.text', '$400')
   })
 
-  it('heads the plot with the y axis title and puts the x title on its axis', () => {
+  it('heads the plot with the y axis title and puts the x title on its axis, as given', () => {
     mountChart({
-      xAxis: { title: 'spend' },
-      yAxis: { title: 'revenue' },
+      xAxis: { title: 'requests/s' },
+      yAxis: { title: 'net_revenue' },
     })
-    cy.get('[data-slot="chart-container"]').should('contain.text', 'Revenue')
-    cy.get('[data-slot="chart-plot"] svg text').should('contain.text', 'Spend')
+    cy.get('[data-slot="chart-container"]').should(
+      'contain.text',
+      'net_revenue',
+    )
+    cy.get('[data-slot="chart-plot"] svg text').should(
+      'contain.text',
+      'requests/s',
+    )
   })
 
   describe('point labels', () => {
@@ -162,7 +168,7 @@ describe('ScatterChart', () => {
     })
 
     it('labels the points of every group', () => {
-      mountChart({ label: 'account', series: 'region', showDataLabels: true })
+      mountChart({ label: 'account', splitBy: 'region', showDataLabels: true })
       cy.get('[data-slot="chart-plot"] svg text')
         .should('contain.text', 'Acme')
         .and('contain.text', 'Initech')
@@ -172,7 +178,7 @@ describe('ScatterChart', () => {
   describe('reference lines', () => {
     it('draws a labelled rule across the plot with no legend entry of its own', () => {
       mountChart({
-        series: 'region',
+        splitBy: 'region',
         referenceLines: [{ value: 1000, label: 'Target' }],
       })
       cy.get('[data-slot="chart-plot"] svg text').should(
@@ -180,7 +186,10 @@ describe('ScatterChart', () => {
         'Target',
       )
       // An annotation, not a series: the legend still lists the two groups.
-      cy.get('[data-slot="chart-legend"] button').should('have.length', 2)
+      cy.get('[data-slot="chart-legend"] [aria-pressed]').should(
+        'have.length',
+        2,
+      )
       points().should('have.length', data.length)
     })
 
@@ -199,10 +208,10 @@ describe('ScatterChart', () => {
 
     it('keeps the rule while a legend toggle hides a group', () => {
       mountChart({
-        series: 'region',
+        splitBy: 'region',
         referenceLines: [{ value: 1000, label: 'Target' }],
       })
-      cy.get('[data-slot="chart-legend"] button').first().click()
+      cy.get('[data-slot="chart-legend"] [aria-pressed]').first().click()
       points().should('have.length', 2)
       cy.get('[data-slot="chart-plot"] svg text').should(
         'contain.text',
@@ -223,7 +232,7 @@ describe('ScatterChart', () => {
                   data,
                   x: 'spend',
                   y: 'revenue',
-                  series: 'region',
+                  splitBy: 'region',
                   echartOptions: { animation: false },
                   referenceLines: [{ value: 1000, label: 'Target' }],
                   hiddenSeries: hidden.value,

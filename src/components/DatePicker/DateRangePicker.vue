@@ -39,7 +39,7 @@
     <template #default="{ close, open, disabled, setOpen }">
       <div
         class="flex w-fit"
-        :class="$slots.actions ? 'divide-x divide-outline-gray-2' : ''"
+        :class="$slots.actions ? 'divide-x divide-outline-gray-2 rtl:divide-x-reverse' : ''"
       >
         <aside
           v-if="$slots.actions"
@@ -81,7 +81,7 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, watch } from 'vue'
 import { dayjs } from '../../utils/dayjs'
-import { orderRange, rangeKey, stepRange } from './utils'
+import { orderRange, parseRangeInput, rangeKey, stepRange } from './utils'
 import DateRangeCalendar from './DateRangeCalendar.vue'
 import PickerShell from '../shared/picker/PickerShell.vue'
 import {
@@ -122,7 +122,9 @@ defineSlots<DateRangePickerSlots>()
 // ── Popover open state ───────────────────────────────────────────────────────
 
 const shellRef = ref<PickerShellExposed | null>(null)
-const isOpen = ref(false)
+// Seeded from the prop, so a parent that mounts the picker with `open` already
+// true gets an open panel. The watch below only sees later changes.
+const isOpen = ref(props.open === true)
 
 watch(
   () => props.open,
@@ -160,6 +162,10 @@ function onShellRequestFocus() {
 defineExpose<PickerExposed>({
   open: () => shellRef.value?.open(),
   close: () => shellRef.value?.close(),
+  /**
+   * Moves focus to the input. With a custom `#trigger`, it focuses the first
+   * focusable element inside it.
+   */
   focus: (options?: FocusOptions) => shellRef.value?.focus(options),
 })
 
@@ -191,17 +197,6 @@ function normalizeIncoming(val?: string[] | null): [string, string] {
   const from = coerceToDayjs(val[0] || '')
   const to = coerceToDayjs(val[1] || '')
   return [from?.format(DATE_FORMAT) || '', to?.format(DATE_FORMAT) || '']
-}
-
-function parseRangeInput(raw: string): [Dayjs | null, Dayjs | null] {
-  if (!raw.trim()) return [null, null]
-  const normalized = raw.replace(/\s+to\s+/i, ',').replace(/\s+-\s+/g, ',')
-  const parts = normalized
-    .split(',')
-    .map((p) => p.trim())
-    .filter(Boolean)
-  if (!parts.length) return [null, null]
-  return [coerceToDayjs(parts[0]), coerceToDayjs(parts[1])]
 }
 
 function pickIncoming(): string[] {
@@ -262,7 +257,7 @@ function commitInput(close = false): void {
     if (close && !shouldKeepOpen.value) isOpen.value = false
     return
   }
-  const [f, t] = parseRangeInput(raw)
+  const [f, t] = parseRangeInput(raw, coerceToDayjs)
   if (f && !checkUnavailable(f)) fromDate.value = f.format(DATE_FORMAT)
   if (t && !checkUnavailable(t)) toDate.value = t.format(DATE_FORMAT)
   else if (!t) toDate.value = ''

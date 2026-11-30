@@ -93,16 +93,28 @@ describe('buildScatterSeries', () => {
   })
 
   it('splits into one series per grouping value, first mention first', () => {
-    const built = series({ seriesColumn: 'region' })
+    const built = series({ splitByColumn: 'region' })
 
     expect(built.map((entry) => entry.name)).toEqual(['EU', 'US'])
     expect(built.map((entry) => entry.points.length)).toEqual([2, 2])
     expect(built[1].points.map((point) => point.x)).toEqual([200, 700])
   })
 
+  it('prints a grouping value as given', () => {
+    const built = series({
+      splitByColumn: 'os',
+      data: [
+        { spend: 1, revenue: 2, os: 'iOS' },
+        { spend: 1, revenue: 2, os: 'eno1 rx errors' },
+      ],
+    })
+
+    expect(built.map((entry) => entry.label)).toEqual(['iOS', 'eno1 rx errors'])
+  })
+
   it('reads a blank grouping value as (Blank)', () => {
     const built = series({
-      seriesColumn: 'region',
+      splitByColumn: 'region',
       data: [{ spend: 1, revenue: 2, region: null }],
     })
 
@@ -175,7 +187,7 @@ describe('buildScatterSeries', () => {
   })
 
   it('reads the size scale across every group, not within one', () => {
-    const built = series({ sizeColumn: 'seats', seriesColumn: 'region' })
+    const built = series({ sizeColumn: 'seats', splitByColumn: 'region' })
     const sized = built.flatMap((entry) =>
       entry.points.map((point) => [point.size, point.symbolSize]),
     )
@@ -227,7 +239,7 @@ describe('buildScatterSeries', () => {
   })
 
   it('colors the groups from the categorical palette by default', () => {
-    const built = series({ seriesColumn: 'region' })
+    const built = series({ splitByColumn: 'region' })
 
     expect(built.map((entry) => entry.color)).toEqual(
       paletteColors('categorical', tokens, 2),
@@ -235,7 +247,7 @@ describe('buildScatterSeries', () => {
   })
 
   it('reads a named palette off the config', () => {
-    const built = series({ seriesColumn: 'region', palette: 'sequential' })
+    const built = series({ splitByColumn: 'region', palette: 'sequential' })
 
     expect(built.map((entry) => entry.color)).toEqual(
       paletteColors('sequential', tokens, 2),
@@ -244,7 +256,7 @@ describe('buildScatterSeries', () => {
 
   it('cycles an explicit palette in the order it was written', () => {
     const built = series({
-      seriesColumn: 'account',
+      splitByColumn: 'account',
       palette: ['#aaaaaa', '#bbbbbb'],
     })
 
@@ -259,7 +271,7 @@ describe('buildScatterSeries', () => {
 
 describe('buildScatterOption', () => {
   it('draws one scatter series per group, points as coordinate pairs', () => {
-    const option = build({ seriesColumn: 'region' })
+    const option = build({ splitByColumn: 'region' })
 
     expect(option.series.map((entry: any) => entry.name)).toEqual(['EU', 'US'])
     expect(option.series[0].type).toBe('scatter')
@@ -281,7 +293,7 @@ describe('buildScatterOption', () => {
   })
 
   it('paints a group in its palette color, translucent enough to overlap', () => {
-    const option = build({ seriesColumn: 'region' })
+    const option = build({ splitByColumn: 'region' })
     const [eu] = paletteColors('categorical', tokens, 2)
 
     expect(option.series[0].itemStyle).toMatchObject({
@@ -299,7 +311,7 @@ describe('buildScatterOption', () => {
   })
 
   it('leaves a hidden group out of the option', () => {
-    const option = buildScatterOption(config({ seriesColumn: 'region' }), {
+    const option = buildScatterOption(config({ splitByColumn: 'region' }), {
       tokens,
       hiddenSeries: ['EU'],
     }) as any
@@ -335,13 +347,13 @@ describe('buildScatterOption', () => {
     expect(option.yAxis.min).toBe(100)
   })
 
-  it('draws the x axis title on the axis and leaves the y title to the chrome', () => {
+  it('draws the x axis title on the axis, as given, and leaves the y title to the chrome', () => {
     const option = build({
-      xAxis: { title: 'ad_spend' },
+      xAxis: { title: 'requests/s' },
       yAxis: { title: 'revenue' },
     })
 
-    expect(option.xAxis.name).toBe('Ad Spend')
+    expect(option.xAxis.name).toBe('requests/s')
     expect(option.xAxis.nameLocation).toBe('end')
     expect(option.yAxis.name).toBeUndefined()
   })
@@ -424,7 +436,7 @@ describe('point labels on a scatter', () => {
   })
 
   it('labels every group, not just the first', () => {
-    const option = labelled({ seriesColumn: 'region' })
+    const option = labelled({ splitByColumn: 'region' })
 
     expect(option.series).toHaveLength(2)
     expect(option.series.every((entry: any) => entry.label.show)).toBe(true)
@@ -624,7 +636,7 @@ describe('reference lines against the rest of the scatter', () => {
 
   it('keeps its host out of the legend and out of hiddenSeries', () => {
     const overrides = {
-      seriesColumn: 'region',
+      splitByColumn: 'region',
       referenceLines: [{ value: 1500 }],
     }
     const option = build(overrides)
@@ -641,7 +653,7 @@ describe('reference lines against the rest of the scatter', () => {
 
   it('draws its lines while every group is hidden', () => {
     const option = buildScatterOption(
-      config({ seriesColumn: 'region', referenceLines: [{ value: 1500 }] }),
+      config({ splitByColumn: 'region', referenceLines: [{ value: 1500 }] }),
       { tokens, hiddenSeries: ['EU', 'US'] },
     ) as any
 
@@ -661,17 +673,39 @@ describe('reference lines against the rest of the scatter', () => {
     expect(host.markLine.symbol).toBe('none')
   })
 
-  it('leaves the points and the scales exactly as they were', () => {
-    const bare = build({ seriesColumn: 'region' })
+  it('leaves the points alone and stretches each scale to its lines', () => {
+    const bare = build({ splitByColumn: 'region' })
     const annotated = build({
-      seriesColumn: 'region',
-      // A target far outside the data does not stretch the scale: it would
-      // flatten the cloud it is meant to be read against.
-      referenceLines: [{ value: 100000 }],
+      splitByColumn: 'region',
+      referenceLines: [{ value: 100000 }, { value: 50, axis: 'x' }],
     })
 
     expect(annotated.series.slice(0, 2)).toEqual(bare.series)
+    expect(annotated.yAxis).toMatchObject({ dataMin: 100000, dataMax: 100000 })
+    expect(annotated.xAxis).toMatchObject({ dataMin: 50, dataMax: 50 })
     expect(annotated.yAxis.max).toBeUndefined()
-    expect(annotated.xAxis.max).toBeUndefined()
+  })
+})
+
+describe('scatter value axes of whole numbers', () => {
+  it('ticks each axis in whole numbers when its column holds them', () => {
+    const option = build({
+      data: [
+        { spend: 1, revenue: 0.5 },
+        { spend: 2, revenue: 1.5 },
+      ],
+    })
+    expect(option.xAxis.minInterval).toBe(1)
+    expect(option.yAxis.minInterval).toBeUndefined()
+  })
+
+  it('takes `integer` over what the column says', () => {
+    const option = build({
+      xAxis: { integer: false },
+      yAxis: { integer: true },
+      data: [{ spend: 1, revenue: 0.5 }],
+    })
+    expect(option.xAxis.minInterval).toBeUndefined()
+    expect(option.yAxis.minInterval).toBe(1)
   })
 })

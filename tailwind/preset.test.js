@@ -13,6 +13,18 @@ import preset from './preset.js'
 
 const theme = resolveConfig({ content: [], presets: [preset] }).theme
 
+async function compile(html, directives = '@tailwind utilities') {
+  const { default: postcss } = await import('postcss')
+  const { default: tailwindcss } = await import('tailwindcss')
+  const { css } = await postcss([
+    tailwindcss({
+      presets: [preset],
+      content: [{ raw: html, extension: 'html' }],
+    }),
+  ]).process(directives, { from: undefined })
+  return css
+}
+
 describe('spacing scale', () => {
   it('has every integer from 1 to 128', () => {
     for (const n of [1, 13, 17, 40, 52, 64, 65, 112, 128]) {
@@ -64,11 +76,53 @@ describe('sizing reads the spacing scale', () => {
   })
 })
 
+/**
+ * Key order in `theme.boxShadow` is CSS source order. With `DEFAULT` last,
+ * `class="shadow shadow-xl"` resolves to `.shadow`, so the order is asserted
+ * here as well as in tokens.js#shadows. Nothing else checked the resolved
+ * theme, so deleting the `DEFAULT` branch in buildBoxShadowConfig left every
+ * tailwind test green.
+ */
+describe('boxShadow theme', () => {
+  it('points every key at its elevation variable, in order', () => {
+    expect(Object.keys(theme.boxShadow)).toEqual([
+      'none',
+      'sm',
+      'base',
+      'DEFAULT',
+      'md',
+      'lg',
+      'xl',
+      '2xl',
+    ])
+    expect(theme.boxShadow.none).toBe('none')
+    // `DEFAULT` is a Tailwind key name, not an elevation step: it shares the
+    // `base` variable so `shadow` and `shadow-base` paint the same thing.
+    expect(theme.boxShadow.DEFAULT).toBe('var(--elevation-base)')
+    for (const key of ['sm', 'base', 'md', 'lg', 'xl', '2xl']) {
+      expect(theme.boxShadow[key], key).toBe(`var(--elevation-${key})`)
+    }
+  })
+})
+
 describe('list styling-hook sugar', () => {
   it('offers a utility for every spacing key', () => {
     // `list-gap-*` and `list-row-px-*` are generated from `theme('spacing')`
     // (see plugin.js), so the new keys reach them too.
     expect(theme.spacing[16.5]).toBe('4.125rem')
+  })
+})
+
+describe('menu styling-hook sugar', () => {
+  it('sets --menu-max-width from the max-width scale and arbitrary values', async () => {
+    const css = await compile(
+      '<div class="menu-max-w-80 menu-max-w-md menu-max-w-[30ch]"></div>',
+    )
+    expect(css).toMatch(/\.menu-max-w-80\s*\{\s*--menu-max-width: 20rem/)
+    expect(css).toMatch(/\.menu-max-w-md\s*\{\s*--menu-max-width: 28rem/)
+    expect(css).toMatch(
+      /\.menu-max-w-\\\[30ch\\\]\s*\{\s*--menu-max-width: 30ch/,
+    )
   })
 })
 
@@ -152,18 +206,6 @@ describe('dark-theme checkbox marks', () => {
  * come late enough in the sheet to win.
  */
 describe('hover', () => {
-  const compile = async (html) => {
-    const { default: postcss } = await import('postcss')
-    const { default: tailwindcss } = await import('tailwindcss')
-    const result = await postcss([
-      tailwindcss({
-        presets: [preset],
-        content: [{ raw: html, extension: 'html' }],
-      }),
-    ]).process('@tailwind utilities', { from: undefined })
-    return result.css
-  }
-
   it('applies only where hovering is possible', async () => {
     // Reaches every app on the preset, so a dropped flag should fail here.
     expect(preset.future.hoverOnlyWhenSupported).toBe(true)
@@ -208,4 +250,39 @@ describe('arbitrary values', () => {
     expect(css).toMatch(/var\(--_page-header-mobile-title-inset\)/)
     expect(css).not.toMatch(/var\(--\s/)
   }, 60_000)
+})
+
+describe('truncate', () => {
+  const layers = '@tailwind components; @tailwind utilities;'
+  const html = (classes) => `<div class="${classes}"></div>`
+
+  it('clips only the inline axis, so a tight line keeps its descenders', async () => {
+    const css = await compile(html('truncate'), layers)
+    expect(css).toMatch(/\.truncate \{[^}]*overflow-x: clip/)
+    expect(css).not.toMatch(/overflow: hidden/)
+  })
+
+  it('sets the min sizes that overflow: hidden used to imply', async () => {
+    const css = await compile(html('truncate'), layers)
+    expect(css).toMatch(/\.truncate \{[^}]*min-width: 0/)
+    expect(css).toMatch(/\.truncate \{[^}]*min-height: 0/)
+  })
+
+  it('yields to overflow and min-width utilities on the same element', async () => {
+    const css = await compile(html('truncate overflow-hidden min-w-12'), layers)
+    const truncate = css.indexOf('.truncate {')
+    expect(truncate).toBeGreaterThan(-1)
+    expect(css.indexOf('.overflow-hidden {')).toBeGreaterThan(truncate)
+    expect(css.indexOf('.min-w-12 {')).toBeGreaterThan(truncate)
+  })
+
+  it('keeps the other classes of the plugin it replaces', async () => {
+    const css = await compile(
+      html('text-ellipsis overflow-ellipsis text-clip'),
+      layers,
+    )
+    expect(css).toMatch(/\.overflow-ellipsis \{\s*text-overflow: ellipsis/)
+    expect(css).toMatch(/\.text-ellipsis \{\s*text-overflow: ellipsis/)
+    expect(css).toMatch(/\.text-clip \{\s*text-overflow: clip/)
+  })
 })
