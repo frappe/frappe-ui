@@ -1,29 +1,25 @@
 <script setup lang="ts">
 // Site-wide controls shared by the marketing Navbar and the docs Header: the
-// GitHub link (when themeConfig names a repo) and the color scheme picker.
+// GitHub link (when themeConfig names a repo) and the color scheme toggle.
 import { computed } from 'vue'
 import { useData } from 'vitepress'
-import { Button, Select, useColorScheme } from 'frappe-ui'
-import type { ColorScheme } from 'frappe-ui'
+import { Button, useColorScheme } from 'frappe-ui'
 
 const { theme } = useData()
 const githubUrl = computed(() => theme.value.githubUrl ?? '')
 
-// A picker rather than a light/dark toggle: `system` is the default scheme, and
-// a two-state toggle gives no way back to it once the reader has picked a side.
-const { colorScheme, setColorScheme } = useColorScheme()
+// One click flips what the page shows. Landing on the OS scheme goes back to
+// `system`, so a reader is never stuck off it.
+const { setColorScheme, resolvedColorScheme } = useColorScheme()
+const isDark = computed(() => resolvedColorScheme.value === 'dark')
 
-const themeOptions = [
-  { label: 'Light', value: 'light', icon: 'lucide-sun' },
-  { label: 'Dark', value: 'dark', icon: 'lucide-moon-star' },
-  { label: 'System', value: 'system', icon: 'lucide-monitor' },
-]
-
-const themeIcon = computed(
-  () =>
-    themeOptions.find((option) => option.value === colorScheme.value)?.icon ??
-    'lucide-monitor',
-)
+function toggleTheme() {
+  const next = isDark.value ? 'light' : 'dark'
+  const os = matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light'
+  setColorScheme(next === os ? 'system' : next)
+}
 </script>
 
 <template>
@@ -47,22 +43,18 @@ const themeIcon = computed(
       </template>
     </Button>
 
-    <Select
-      :model-value="colorScheme"
-      :options="themeOptions"
+    <Button
       variant="ghost"
-      size="sm"
-      aria-label="Theme"
-      side="bottom"
-      align="end"
-      class="!h-7 !w-7 !min-h-7 !px-0 !rounded-4 justify-center"
-      @update:model-value="
-        (value) => value && setColorScheme(value as ColorScheme)
-      "
+      :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+      @click="toggleTheme"
     >
-      <template #trigger>
-        <span :class="themeIcon" class="size-4" aria-hidden="true" />
+      <template #icon>
+        <span
+          :class="isDark ? 'lucide-moon-star' : 'lucide-sun'"
+          class="size-4"
+          aria-hidden="true"
+        />
       </template>
-    </Select>
+    </Button>
   </div>
 </template>
