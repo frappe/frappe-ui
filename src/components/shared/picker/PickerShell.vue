@@ -12,7 +12,7 @@
     <template #trigger>
       <div
         ref="triggerWrapperRef"
-        v-bind="$attrs"
+        v-bind="wrapperAttrs"
         @keydown.down.prevent="onArrowDown"
       >
         <slot name="trigger" v-bind="triggerSlotProps">
@@ -38,6 +38,7 @@
             @click="onClick"
             @blur="onBlur"
             @keydown.enter.prevent="onEnter"
+            v-bind="ariaAttrs"
           >
             <template v-if="$slots.prefix" #prefix>
               <slot name="prefix" v-bind="triggerSlotProps" />
@@ -61,7 +62,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch, useAttrs } from 'vue'
 import Popover from '../../Popover/Popover.vue'
 import { TextInput } from '../../TextInput'
 import { useReactiveSlots } from '../../../composables/useReactiveSlots'
@@ -81,6 +82,18 @@ const props = withDefaults(defineProps<PickerShellProps>(), {
   readonly: false,
   displayLabel: '',
 })
+
+const attrs = useAttrs()
+
+const wrapperAttrs = computed(() => {
+  const { 'aria-label': _, 'aria-labelledby': __, ...rest } = attrs
+  return rest
+})
+
+const ariaAttrs = computed(() => ({
+  'aria-label': attrs['aria-label'],
+  'aria-labelledby': attrs['aria-labelledby'],
+}))
 
 const emit = defineEmits<{
   (e: 'focus'): void

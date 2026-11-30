@@ -361,6 +361,41 @@ describe('Dialog', () => {
     cy.get('[role=dialog]').contains('p', 'Just a message.').should('exist')
   })
 
+  it('aria-labelledby and aria-describedby point at elements that exist', () => {
+    const ids = (labelled: string, described: string | null) =>
+      cy.get('[role=dialog]').should(($d) => {
+        const l = $d.attr('aria-labelledby')!
+        expect(document.getElementById(l)?.textContent?.trim()).to.eq(labelled)
+        const d = $d.attr('aria-describedby')
+        if (described === null) expect(d).to.be.undefined
+        else
+          expect(document.getElementById(d!)?.textContent?.trim()).to.eq(
+            described,
+          )
+      })
+    cy.window().then((win) => cy.spy(win.console, 'warn').as('warn'))
+
+    cy.mount(Dialog, {
+      props: { open: true, title: 'Delete', message: 'Sure?' },
+    })
+    ids('Delete', 'Sure?')
+    cy.mount(Dialog, { props: { open: true, message: 'Just a message.' } })
+    ids('Dialog', 'Just a message.')
+    cy.mount(Dialog, {
+      props: { open: true, title: 'Edit', message: 'ignored' },
+      slots: { default: () => h('input') },
+    })
+    ids('Edit', null)
+    cy.mount(Dialog, { props: { open: true } })
+    ids('Dialog', null)
+    cy.get('[role=dialog] .sr-only').should('have.text', 'Dialog')
+
+    cy.get('@warn').should(
+      'not.have.been.calledWithMatch',
+      /DialogTitle|Description/,
+    )
+  })
+
   // ---- Canonical slots -------------------------------------------------------
 
   it('renders #default, #title, and #actions slots', () => {
