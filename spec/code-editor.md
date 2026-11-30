@@ -496,7 +496,8 @@ by the `@framework/ui` field spike, see Open questions.
 | `--code-radius`     | the box corner radius         |
 | `--code-focus-ring` | the focus ring colour         |
 | `--code-font-size`  | the code font size            |
-| `--code-padding`    | the content inset             |
+| `--code-padding-x`  | the content inline inset      |
+| `--code-padding-y`  | the content block inset       |
 | `--code-min-height` | the content min-height        |
 | `--code-max-height` | the height cap that drives §9 |
 
@@ -515,7 +516,8 @@ consumer's wrapper applies:
 }
 .my-code-field[data-size='sm'] {
   --code-font-size: 12px;
-  --code-padding: 6px 8px;
+  --code-padding-x: 8px;
+  --code-padding-y: 6px;
 }
 ```
 
@@ -613,12 +615,14 @@ package ends the production build (`Rollup failed to resolve import`) and ends
 optimization`), both before `loadLanguage` runs. `frappe-ui/vite`'s
 `codeLanguages` plugin, on by default, replaces an absent package with a module
 that throws `Cannot find module '<pkg>'` when it is evaluated. It covers the
-Rollup graph through `resolveId` and pre-bundling through an esbuild twin in
-`optimizeDeps.esbuildOptions.plugins`, which is the only hook that step runs.
-The build and the dev server then succeed and the runtime error is the install
-hint above. It stubs frappe-ui's own module only, found by resolving
-`frappe-ui/code-editor` in the app; an app that imports a language package
-itself still fails its build, because nothing catches that one.
+Rollup graph through `resolveId` and pre-bundling through a twin, because that
+step runs no user plugin hooks: the same `resolveId` in
+`optimizeDeps.rolldownOptions.plugins` on Vite 8, and an esbuild plugin in
+`optimizeDeps.esbuildOptions.plugins` before it. The build and the dev server
+then succeed and the runtime error is the install hint above. It stubs
+frappe-ui's own module only, found by resolving `frappe-ui/code-editor` in the
+app; an app that imports a language package itself still fails its build,
+because nothing catches that one.
 
 `loadLanguage` stays because two consumers already wrote the same
 key-to-language switch by hand: framework-ui's `Fields/fieldtypeToLanguage.ts`

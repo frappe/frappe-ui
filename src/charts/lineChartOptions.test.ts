@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildAxisChartOption, DEFAULT_LINE_WIDTH } from './axisChartOptions'
-import { dashedLine } from './axisChartCommon'
+import { AXIS_LABEL_FONT_SIZE, dashedLine } from './axisChartCommon'
+import { estimateTextWidth, formatValue } from './format'
 import type { ChartTokens } from './tokens'
 import type { AxisChartConfig } from './types'
 
@@ -50,8 +51,8 @@ describe('line chart option axes', () => {
     expect(option.yAxis.position).toBe('left')
   })
 
-  it('runs the line to the plot edge instead of insetting it', () => {
-    expect(build().xAxis.boundaryGap).toBe(false)
+  it('insets a line on a category axis half a slot, as a bar sits', () => {
+    expect(build().xAxis.boundaryGap).toBe(true)
   })
 
   it('draws horizontal gridlines only, in token ink', () => {
@@ -101,6 +102,125 @@ describe('line chart option axes', () => {
   })
 })
 
+describe('line chart option time axis inset', () => {
+  const WIDTH = 600
+  const INSET = 32
+  const DAY = 24 * 60 * 60 * 1000
+  const FIRST = new Date(2026, 0, 5).getTime()
+  const LAST = new Date(2026, 0, 25).getTime()
+  // The one-digit tick the value axis prints, and its margin.
+  const TICKS = Math.ceil(estimateTextWidth('1', AXIS_LABEL_FONT_SIZE)) + 8
+  const PLOT = WIDTH - 4 - TICKS
+
+  const dates = (days: number[]) =>
+    days.map((day) => ({
+      day: `2026-01-${String(day).padStart(2, '0')}`,
+      sales: 1,
+    }))
+
+  function buildOn(
+    overrides: Partial<AxisChartConfig> = {},
+    measured: number | null = WIDTH,
+  ) {
+    return buildAxisChartOption(
+      config({
+        data: dates([5, 15, 25]),
+        xAxis: { key: 'day', type: 'time', timeGrain: 'day' },
+        series: [{ name: 'sales' }],
+        ...overrides,
+      }),
+      { tokens, width: measured ?? undefined },
+    ) as any
+  }
+
+  it('pads each end of the axis by 32px of the plot', () => {
+    const { min, max } = buildOn().xAxis
+    const pixelsPerMs = PLOT / (max - min)
+    expect((FIRST - min) * pixelsPerMs).toBeCloseTo(INSET)
+    expect((max - LAST) * pixelsPerMs).toBeCloseTo(INSET)
+  })
+
+  it('holds the pad at 32px as the plot narrows', () => {
+    const { min, max } = buildOn({}, 300).xAxis
+    const pixelsPerMs = (300 - 4 - TICKS) / (max - min)
+    expect((FIRST - min) * pixelsPerMs).toBeCloseTo(INSET)
+  })
+
+  it('pads nothing for a single date, a chart not yet measured, or a plot too narrow', () => {
+    for (const option of [
+      buildOn({ data: dates([5, 5]) }),
+      buildOn({}, null),
+      buildOn({}, 2 * INSET + 4 + TICKS),
+    ]) {
+      expect(option.xAxis.min).toBeUndefined()
+      expect(option.xAxis.max).toBeUndefined()
+    }
+  })
+
+  it('pads a series too long to spread into Math.min', () => {
+    const start = new Date(2000, 0, 1).getTime()
+    const data = Array.from({ length: 200_000 }, (_, index) => ({
+      day: new Date(start + index * 60_000).toISOString(),
+      sales: 1,
+    }))
+    expect(buildOn({ data }).xAxis.min).toBeLessThan(start)
+  })
+
+  it('leaves an axis whose caller set an end, labels and all', () => {
+    const option = buildOn({
+      xAxis: {
+        key: 'day',
+        type: 'time',
+        timeGrain: 'day',
+        echartOptions: { min: FIRST - 3 * DAY },
+      },
+    })
+    expect(option.xAxis.min).toBe(FIRST - 3 * DAY)
+    expect(option.xAxis.max).toBeUndefined()
+    expect(option.xAxis.axisLabel.formatter(FIRST - DAY)).toBe('4')
+  })
+
+  it('pads an area chart the same way', () => {
+    expect(buildOn({ type: 'area' }).xAxis.min).toBeLessThan(FIRST)
+  })
+
+  it('leaves a chart with a bar to echarts, which insets for it', () => {
+    const option = buildOn({
+      type: 'bar',
+      series: [{ name: 'sales' }, { name: 'refunds', type: 'line' }],
+    })
+    expect(option.xAxis.min).toBeUndefined()
+    expect(option.xAxis.max).toBeUndefined()
+    expect(option.xAxis.splitNumber).toBeUndefined()
+  })
+
+  it('leaves a row chart and a value axis as they were', () => {
+    expect(buildOn({ horizontal: true }).yAxis.min).toBeUndefined()
+    const value = buildOn({ xAxis: { key: 'sales', type: 'value' } })
+    expect(value.xAxis.min).toBeUndefined()
+  })
+
+  it('splits the padded span further, to keep the ticks as dense as unpadded', () => {
+    // Echarts divides the span by this to pick the interval, and a wider span
+    // otherwise tips it into a coarser one.
+    expect(buildOn().xAxis.splitNumber).toBeGreaterThan(6)
+  })
+
+  it('labels no tick that falls in the pad, past either end of the series', () => {
+    const { formatter } = buildOn().xAxis.axisLabel
+    expect(formatter(FIRST)).toBe('5')
+    expect(formatter(LAST)).toBe('25')
+    expect(formatter(FIRST - DAY)).toBe('')
+    expect(formatter(LAST + DAY)).toBe('')
+  })
+
+  it('labels every tick on an axis it did not pad', () => {
+    const { formatter } = buildOn({}, null).xAxis.axisLabel
+    expect(formatter(FIRST - DAY)).toBe('4')
+    expect(formatter(LAST + DAY)).toBe('26')
+  })
+})
+
 describe('line chart option series', () => {
   it('emits one line series per config entry as [category, value] pairs', () => {
     const option = build()
@@ -118,6 +238,17 @@ describe('line chart option series', () => {
     expect(option.series[0].lineStyle.color).toBe('#000011')
     expect(option.series[0].itemStyle.color).toBe('#000011')
     expect(option.series[1].lineStyle.color).toBe('#000033')
+  })
+
+  it('draws more than one line in separate hues on a ramp of five pairs', () => {
+    const pairs = ['d1', 'l1', 'd2', 'l2', 'd3', 'l3', 'd4', 'l4', 'd5', 'l5']
+    const option = buildAxisChartOption(config(), {
+      tokens: { ...tokens, categorical: pairs },
+    }) as any
+    expect(option.series.map((s: any) => s.lineStyle.color)).toEqual([
+      'd1',
+      'l2',
+    ])
   })
 
   it('honours explicit colors and palettes', () => {
@@ -150,6 +281,19 @@ describe('line chart option series', () => {
     ).toBe(true)
   })
 
+  it('keeps the symbols that carry data labels, drawn at no size', () => {
+    const labelled = build({
+      series: [{ name: 'sales', showDataLabels: true }],
+    }).series[0]
+    expect(labelled.showSymbol).toBe(true)
+    expect(labelled.symbolSize).toBe(0)
+
+    const both = build({
+      series: [{ name: 'sales', showDataLabels: true, showDataPoints: true }],
+    }).series[0]
+    expect(both.symbolSize).toBeGreaterThan(0)
+  })
+
   it('draws straight segments unless smoothing is asked for', () => {
     expect(build().series[0].smooth).toBe(false)
     expect(
@@ -176,7 +320,10 @@ describe('line chart option series', () => {
       ['Apr', null],
       ['May', 30],
     ])
-    expect(build({ connectNulls: true }).series[0].connectNulls).toBe(true)
+    expect(
+      build({ series: [{ name: 'sales', connectNulls: true }] }).series[0]
+        .connectNulls,
+    ).toBe(true)
   })
 
   it('never emphasises a line, so the others keep their opacity', () => {
@@ -192,6 +339,15 @@ describe('line chart option series', () => {
     expect(option.series[0].label.position).toBe('top')
     expect(option.series[0].label.formatter({ value: ['Jan', 2500] })).toBe(
       '2.5K',
+    )
+  })
+
+  it('prints data labels in the series format', () => {
+    const option = build({
+      series: [{ name: 'sales', showDataLabels: true, format: (v) => `$${v}` }],
+    })
+    expect(option.series[0].label.formatter({ value: ['Jan', 2500] })).toBe(
+      '$2500',
     )
   })
 
@@ -225,11 +381,17 @@ describe('line chart option chrome', () => {
     expect(option.tooltip.axisPointer.z).toBe(1)
   })
 
-  it('reserves room above the plot only when labels are shown', () => {
-    expect(build().grid.top).toBe(8)
+  it('leaves the room for data labels to the laid-out chart', () => {
+    // How far a label reaches depends on the axis ends echarts picks, so
+    // `useAxisChart` moves the edge after layout rather than guessing here.
     expect(
       build({ series: [{ name: 'sales', showDataLabels: true }] }).grid.top,
-    ).toBeGreaterThan(8)
+    ).toBe(8)
+  })
+
+  it('draws the x-axis title as given', () => {
+    const option = build({ xAxis: { key: 'month', title: 'requests/s' } })
+    expect(option.xAxis.name).toBe('requests/s')
   })
 
   it('leaves the y-axis title to the chrome above the plot', () => {

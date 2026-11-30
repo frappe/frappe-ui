@@ -155,6 +155,29 @@ describe('useNewDoc', () => {
     expect(user.loading).toBe(false)
   })
 
+  it('normalizes a numeric name from an autoincrement doctype', async () => {
+    const doc = useNewDoc<User>(
+      'AutoIncrementDoc',
+      { email: 'autoincrement@example.com' },
+      { baseUrl },
+    )
+
+    const created = await doc.submit()
+
+    expect(typeof created.name).toBe('string')
+    expect(created.name).toBe('42')
+    expect(docStore.getDoc('AutoIncrementDoc', '42').value?.name).toBe('42')
+    // #1034: useDoc called .trim() on the numeric name and threw.
+    expect(() =>
+      useDoc<User>({
+        doctype: 'AutoIncrementDoc',
+        name: created.name,
+        baseUrl,
+        immediate: false,
+      }),
+    ).not.toThrow()
+  })
+
   it('calls onSuccess with the created doc', async () => {
     const onSuccess = vi.fn()
     const user = useNewDoc<User>(

@@ -40,7 +40,7 @@
       <div
         class="flex"
         :class="
-          $slots.actions ? 'w-fit divide-x divide-outline-gray-2' : 'w-56'
+          $slots.actions ? 'w-fit divide-x divide-outline-gray-2 rtl:divide-x-reverse' : 'w-56'
         "
       >
         <aside
@@ -154,6 +154,10 @@ function onShellRequestFocus() {
 defineExpose<PickerExposed>({
   open: () => shellRef.value?.open(),
   close: () => shellRef.value?.close(),
+  /**
+   * Moves focus to the input. With a custom `#trigger`, it focuses the first
+   * focusable element inside it.
+   */
   focus: (options?: FocusOptions) => shellRef.value?.focus(options),
 })
 
@@ -248,6 +252,12 @@ function commitInput(close = false): void {
       clearSelection()
       if (close && !shouldKeepOpen.value) isOpen.value = false
     }
+    return
+  }
+  // An unedited blur keeps the value. Reading the shown text back would drop
+  // what the format leaves out, such as the seconds.
+  if (props.modelValue && raw === displayLabel.value) {
+    if (close && !shouldKeepOpen.value) isOpen.value = false
     return
   }
   const d = coerceToDayjs(raw)

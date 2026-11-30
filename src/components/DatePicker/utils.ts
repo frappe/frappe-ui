@@ -53,6 +53,59 @@ export function generateWeeks(
   return chunked
 }
 
+/** Text that starts like an ISO date (`2026-11-03`, `2026/11/03`), which a loose parse reads right. */
+export const ISO_DATE = /^\d{4}[-/]\d{1,2}[-/]\d{1,2}/
+
+// A format token, or a `[literal]` that must stay as written.
+const TOKEN_OR_LITERAL = /\[[^\]]*\]|[aA]/g
+
+// Each turns a format into one more a person may type under it.
+const TYPED_VARIANTS: ((format: string) => string)[] = [
+  (f) => f.replace(/(?<!D)DD(?!D)/, 'D'),
+  (f) => f.replace(/(?<!M)MM(?!M)/, 'M'),
+  (f) => f.replace(/(?<!Y)YYYY(?!Y)/, 'YY'),
+  (f) => f.replace(/(?<![Hh])(HH|hh)(?![Hh])/, (t) => t[0]),
+  (f) => f.replace(/:ss/, ''),
+  (f) => (/s/.test(f) ? f : f.replace(/mm/, 'mm:ss')),
+  (f) => f.replace(/\s+[Hh].*$/, ''),
+  // `PM` typed under `a`, or `pm` under `A`.
+  (f) =>
+    f.replace(TOKEN_OR_LITERAL, (t) => (t === 'a' ? 'A' : t === 'A' ? 'a' : t)),
+]
+
+const typedFormatCache = new Map<string, string[]>()
+
+/**
+ * The formats a person may type a date in under a display `format`, in its
+ * day-month-year order: a day, month or hour with no leading zero, a two-digit
+ * year, seconds added or left out, no time, or the other AM/PM case.
+ * `DD-MM-YYYY HH:mm:ss` takes `3-11-26 9:15` and `03-11-2026`. Pass the text
+ * through `withFormatSeparator` first, so `3/11/26` is read too.
+ */
+export function typedFormats(format: string): string[] {
+  const cached = typedFormatCache.get(format)
+  if (cached) return cached
+  let formats = [format]
+  for (const variant of TYPED_VARIANTS) {
+    formats = [...new Set(formats.flatMap((f) => [f, variant(f)]))]
+  }
+  typedFormatCache.set(format, formats)
+  return formats
+}
+
+/**
+ * `text` with `-`, `/` or `.` between its date numbers changed to the one
+ * `format` uses. Only the date, before the first space, changes: a time such
+ * as `9.15` keeps its own separator.
+ */
+export function withFormatSeparator(text: string, format: string): string {
+  const separator = /(?<=[DMY])[-/.](?=[DMY])/.exec(format)?.[0]
+  if (!separator) return text
+  return text.replace(/^\S+/, (date) =>
+    date.replace(/(?<=\d)[-/.](?=\d)/g, separator),
+  )
+}
+
 export function getDateValue(date: Date | string) {
   if (!date || date.toString() === 'Invalid Date') return ''
 
@@ -132,4 +185,34 @@ export function stepRange(
   const value = date.format('YYYY-MM-DD')
   if (!from || to) return [value, '']
   return orderRange([from, value])
+}
+
+/**
+ * Split what a user typed into a range input into its two date texts and
+ * parse each one with `coerce`. The ends are separated by "to" or " - ". A
+ * comma only separates them when the text is not itself one date, because a
+ * date format can contain a comma ("Oct 03, 2025").
+ */
+export function parseRangeInput(
+  raw: string,
+  coerce: (text?: string | null) => Dayjs | null,
+): [Dayjs | null, Dayjs | null] {
+  const text = raw.trim()
+  if (!text) return [null, null]
+  const parts = splitRangeText(text, coerce)
+  if (!parts.length) return [null, null]
+  return [coerce(parts[0]), coerce(parts[1])]
+}
+
+function splitRangeText(
+  text: string,
+  coerce: (text?: string | null) => Dayjs | null,
+): string[] {
+  const toParts = (list: string[]) => list.map((p) => p.trim()).filter(Boolean)
+  const byWord = toParts(text.split(/\s+to\s+/i))
+  if (byWord.length > 1) return byWord
+  const byDash = toParts(text.split(/\s+-\s+/))
+  if (byDash.length > 1) return byDash
+  if (coerce(text)) return [text]
+  return toParts(text.split(','))
 }

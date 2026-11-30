@@ -16,12 +16,13 @@ import {
 } from '@tiptap/core'
 import type { EditorOptions } from '@tiptap/core'
 import type { UploadFunction } from './extensions/shared/media-upload-types'
+import { serializeContent, type ContentFormat } from './serialize-content'
 
 type Editor = TiptapEditor
 
 export type UseEditorOptions = {
   content?: Ref<string | JSONContent | null | undefined>
-  format?: 'html' | 'json' | 'markdown'
+  format?: ContentFormat
   editable?: MaybeRefOrGetter<boolean>
   autofocus?: boolean
   /**
@@ -88,21 +89,22 @@ export function useEditor(
     )
   }
 
-  const serialize = (tiptapEditor: Editor) =>
-    format === 'json'
-      ? tiptapEditor.getJSON()
-      : format === 'markdown'
-        ? tiptapEditor.getMarkdown()
-        : tiptapEditor.getHTML()
-
   const editorOptions: Partial<EditorOptions> = {
     element: null,
     extensions,
     editable: toValue(options.editable) ?? true,
     autofocus: options.autofocus,
+    editorProps: {
+      handleDOMEvents: {
+        // ProseMirror's dragstart runs even when read-only and overwrites the drag
+        // data; claiming the event (without preventDefault) keeps the browser's
+        // native payload, such as a link URL.
+        dragstart: (view) => !view.editable,
+      },
+    },
     onUpdate: ({ editor: tiptapEditor }) => {
       if (!isCollaborationMode && options.content && !applyingExternalUpdate) {
-        const value = serialize(tiptapEditor)
+        const value = serializeContent(tiptapEditor, format)
         if (format === 'json') lastEmitted = value
         options.content.value = value
       }
@@ -172,18 +174,29 @@ export function useEditor(
         toRaw(content) === lastEmitted
       )
         return
-      if (format === 'html' && editor.value.getHTML() === content) return
-      if (format === 'markdown' && editor.value.getMarkdown() === content)
+      // Compare what v-model would carry, not `getHTML()`: an upload in
+      // progress is left out of the value, and must not count as a difference
+      // that resets the editor and loses the upload.
+      if (
+        format !== 'json' &&
+        serializeContent(editor.value, format) === content
+      )
         return
 
       applyingExternalUpdate = true
       try {
-        editor.value.commands.setContent(
-          content ?? '',
-          format === 'markdown'
-            ? { emitUpdate: false, contentType: 'markdown' }
-            : { emitUpdate: false },
-        )
+        // Kept out of history: a document loaded from outside is not an edit,
+        // so undo must not revert it (e.g. back to empty before a draft loaded).
+        editor.value
+          .chain()
+          .setContent(
+            content ?? '',
+            format === 'markdown'
+              ? { emitUpdate: false, contentType: 'markdown' }
+              : { emitUpdate: false },
+          )
+          .setMeta('addToHistory', false)
+          .run()
         // Same reason as at construction: while unmounted there are no
         // plugins, so nothing normalizes what `setContent` just parsed.
         // No-op when there is nothing to join.

@@ -18,12 +18,14 @@ import {
   MARK_Z,
   type AxisChartOptionContext,
 } from './axisChartCommon'
+import { seriesFormatter } from './axisFormat'
 import { buildReferenceLineSeries } from './referenceLines'
 import { mergeDeep } from './utils'
 import type {
   AxisChartConfig,
   AxisChartSeriesConfig,
   ChartMark,
+  ChartValueFormatter,
   ChartYAxisConfig,
 } from './types'
 
@@ -31,10 +33,6 @@ const BAR_MAX_WIDTH = 32
 /** Slim bars with an airy gap between categories. */
 const BAR_CATEGORY_GAP = '38%'
 const BAR_RADIUS = 4
-/** Room for a data label sitting past the end of a bar. */
-const BAR_LABEL_GUTTER = 40
-/** Room for a data label sitting above a point. */
-const LINE_LABEL_GUTTER = 24
 
 export const DEFAULT_LINE_WIDTH = 2
 /** Big enough to hit with a pointer, small enough not to read as a scatter plot. */
@@ -73,6 +71,8 @@ type SeriesContext = {
   carriesTip: (entry: PlottedSeries, rowIndex: number, value: number) => boolean
   /** Whether this area stacks onto another, i.e. reads as a band. */
   banded: boolean
+  /** Prints this series' values: its own format, or its axis'. */
+  format?: ChartValueFormatter
   /**
    * This series' share of its stack, row by row, on a normalized chart. Set
    * means the plot draws the share and prints it as a percentage; unset means
@@ -95,7 +95,7 @@ export type StackShares = Map<string, (number | null)[]>
  */
 export function buildAxisChartOption(
   config: AxisChartConfig,
-  { tokens, hiddenSeries = [], width }: AxisChartOptionContext,
+  { tokens, hiddenSeries = [], width, format = {} }: AxisChartOptionContext,
 ): EChartsCoreOption {
   const isRTL = config.dir === 'rtl'
   const horizontal = Boolean(config.horizontal)
@@ -113,7 +113,7 @@ export function buildAxisChartOption(
     (entry) => !hiddenSeries.includes(entry.series.name),
   )
   // Read over *every* series rather than the visible ones: hiding the last bar
-  // in the legend should not re-space the category axis under the plot.
+  // in the legend should not swap the pointer from a shade to a rule.
   const hasBars = plotted.some((entry) => entry.mark === 'bar')
   const categories = rows.map((row) => row[config.xAxis.key])
   // A point on a value axis carries its own coordinate; on the other two the
@@ -129,8 +129,8 @@ export function buildAxisChartOption(
     categories,
     horizontal,
     isRTL,
-    // Bars need a half-slot inset at each end to sit in; a line runs edge to edge.
-    boundaryGap: hasBars,
+    // Echarts pads a time axis for the bars it draws, so only the visible count.
+    inset: !horizontal && !visible.some((entry) => entry.mark === 'bar'),
     width,
   })
   const hasSecondary = hasSecondaryValueAxis(config, horizontal)
@@ -148,8 +148,6 @@ export function buildAxisChartOption(
     ...axisChartBase(tokens, hasBars ? 'shadow' : 'line'),
     grid: buildAxisGrid({
       horizontal,
-      isRTL,
-      labelGutter: dataLabelGutter(plotted),
       xAxisTitle: config.xAxis.title,
     }),
     xAxis: horizontal ? valueAxis : xColumnAxis,
@@ -163,6 +161,7 @@ export function buildAxisChartOption(
           isRTL,
           color: colors[entry.series.name],
           yAxisIndex: valueAxisIndex(entry.series, hasSecondary),
+          format: seriesFormatter(entry.series, format, horizontal),
           xValue,
           carriesTip,
           banded: isBanded(entry, plotted),
@@ -310,7 +309,7 @@ function pinNormalizedAxes(
     if (shares.has(entry.series.name)) continue
     if (!pinned.has(valueAxisIndex(entry.series, hasSecondary))) continue
     warn(
-      `\`stacked: "normalized"\` pins that value axis to 0-100, but series "${entry.series.name}" stacks with nothing — a line never stacks, and a mark alone in its stack has no whole to be part of — so it draws its own numbers against that scale. Give it \`axis: "y2"\`, or stack it with the rest.`,
+      `\`stacked: "normalized"\` pins that value axis to 0-100, but series "${entry.series.name}" stacks with nothing — a line never stacks, and a mark alone in its stack has no whole to be part of — so it draws its own numbers against that scale. Move it to \`y2\`, or stack it with the rest.`,
     )
   }
 
@@ -344,19 +343,6 @@ function pinValueAxis(
       axisLabel: { formatter: (value: number) => formatPercent(value) },
     }),
   }
-}
-
-/** Chart-wide room for the labels, i.e. whatever the hungriest mark needs. */
-function dataLabelGutter(plotted: PlottedSeries[]) {
-  let gutter = 0
-  for (const { series, mark, stack } of plotted) {
-    if (!series.showDataLabels) continue
-    // Stacked labels sit inside the fill, so they need no gutter.
-    const needed =
-      mark === 'bar' ? (stack ? 0 : BAR_LABEL_GUTTER) : LINE_LABEL_GUTTER
-    gutter = Math.max(gutter, needed)
-  }
-  return gutter
 }
 
 function buildSeries(
@@ -477,10 +463,7 @@ function buildBarSeries(entry: PlottedSeries, ctx: SeriesContext) {
           : tokens.dataLabel,
       fontSize: DATA_LABEL_FONT_SIZE,
       formatter: (params: any) =>
-        plottedLabel(
-          horizontal ? params.value?.[0] : params.value?.[1],
-          Boolean(ctx.share),
-        ),
+        plottedLabel(horizontal ? params.value?.[0] : params.value?.[1], ctx),
     },
     labelLayout: { hideOverlap: true },
   }
@@ -494,6 +477,9 @@ function buildLineSeries(
 ) {
   const { series, mark } = entry
   const { rows, color, tokens, yAxisIndex, banded } = ctx
+  // echarts draws a line's labels on its symbols, so labels alone keep the
+  // symbols but shrink them away. `symbol: 'none'` would drop the labels too.
+  const labelsOnly = Boolean(series.showDataLabels && !series.showDataPoints)
 
   const data = rows.map((row, index) => [
     ctx.xValue(row),
@@ -508,11 +494,11 @@ function buildLineSeries(
     z: MARK_Z[mark],
     stack: entry.stack,
     // Nulls read as gaps: bridging them invents data that was never measured.
-    connectNulls: Boolean(config.connectNulls),
+    connectNulls: Boolean(series.connectNulls),
     smooth: Boolean(series.smooth),
-    showSymbol: Boolean(series.showDataPoints),
+    showSymbol: Boolean(series.showDataPoints || series.showDataLabels),
     symbol: 'circle',
-    symbolSize: SYMBOL_SIZE,
+    symbolSize: labelsOnly ? 0 : SYMBOL_SIZE,
     itemStyle: { color },
     lineStyle: {
       color,
@@ -528,8 +514,7 @@ function buildLineSeries(
       position: 'top',
       color: tokens.dataLabel,
       fontSize: DATA_LABEL_FONT_SIZE,
-      formatter: (params: any) =>
-        plottedLabel(params.value?.[1], Boolean(ctx.share)),
+      formatter: (params: any) => plottedLabel(params.value?.[1], ctx),
     },
     labelLayout: { hideOverlap: true },
   }
@@ -546,9 +531,10 @@ function buildLineSeries(
  * What a data label prints. A normalized series plots a share, so printing it
  * as a number would read as a count of something.
  */
-function plottedLabel(value: any, normalized: boolean) {
+function plottedLabel(value: any, ctx: SeriesContext) {
   if (value === null || value === undefined || isNaN(value)) return ''
-  return normalized ? formatPercent(value) : formatValue(value, 1, true)
+  if (ctx.share) return formatPercent(value)
+  return ctx.format ? ctx.format(value) : formatValue(value, 1, true)
 }
 
 /**
