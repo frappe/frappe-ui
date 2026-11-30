@@ -87,6 +87,13 @@ stays in place and the body scrolls, so titles, search inputs and column
 headers never scroll away. `SettingsHeader` takes `title`, `description` and an
 `#actions` slot, or any content in its default slot.
 
+Once the body scrolls, a gray line shows under the header, so content does not
+run into the title. The line is drawn over the header's last pixel row, so the
+header does not change height. A header whose own default-slot content ends with
+a border, such as column labels, still shows a single line.
+
+<ComponentPreview name="SettingsDialog-PanelScroll" />
+
 ### Setting rows
 
 `SettingsRow` shows a setting's title and description on the left and its
