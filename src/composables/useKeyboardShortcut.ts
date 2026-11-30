@@ -96,21 +96,6 @@ function getCombo(config: KeyboardShortcutConfig): KeyboardShortcutCombo {
   return toValue(config.combo)
 }
 
-function isElementEditable(el: unknown): boolean {
-  if (!el || typeof el !== 'object') return false
-  let raw = el as Node
-  if (raw.nodeType === Node.TEXT_NODE) {
-    raw = raw.parentElement as Node
-  }
-  const target = raw as HTMLElement | null
-  if (!target) return false
-  return Boolean(
-    target.isContentEditable ||
-    target.tagName === 'INPUT' ||
-    target.tagName === 'TEXTAREA',
-  )
-}
-
 /**
  * True when the keypress belongs to whatever the user is typing in — an input,
  * a textarea, or a contenteditable. A shortcut that swallows those keys leaves
@@ -118,33 +103,21 @@ function isElementEditable(el: unknown): boolean {
  * this check.
  */
 export function isTargetEditable(e: KeyboardEvent): boolean {
-  if (isElementEditable(e.target)) return true
-  if (typeof e.composedPath === 'function') {
-    const path = e.composedPath()
-    if (path.length && isElementEditable(path[0])) return true
-  }
-  return false
+  // Inside a shadow root, e.target is the host; the path starts at the input.
+  const target = (e.composedPath()[0] ?? e.target) as HTMLElement | null
+  if (!target) return false
+  return (
+    target.isContentEditable ||
+    target.tagName === 'INPUT' ||
+    target.tagName === 'TEXTAREA'
+  )
 }
 
 /** True when the keypress came from inside an open dialog (focus-trap owned). */
 function isInsideDialog(e: KeyboardEvent): boolean {
-  const target = e.target
-  if (target instanceof Element && target.closest('[role="dialog"], dialog')) {
-    return true
-  }
-  if (typeof e.composedPath === 'function') {
-    for (const node of e.composedPath()) {
-      if (node instanceof Element) {
-        if (
-          node.getAttribute?.('role') === 'dialog' ||
-          node.tagName === 'DIALOG'
-        ) {
-          return true
-        }
-      }
-    }
-  }
-  return false
+  return e
+    .composedPath()
+    .some((n) => n instanceof Element && n.matches('[role="dialog"]'))
 }
 
 function globalKeydownHandler(e: KeyboardEvent) {

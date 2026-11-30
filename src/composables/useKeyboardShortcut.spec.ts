@@ -84,7 +84,7 @@ function mountKeptAlive(
   }
 }
 
-/** Dispatch a keydown on document with a given target. */
+/** Dispatch a keydown on a target, document by default. It bubbles to document. */
 function fireKey(
   init: KeyboardEventInit,
   target: EventTarget = document,
@@ -94,8 +94,7 @@ function fireKey(
     cancelable: true,
     ...init,
   })
-  Object.defineProperty(event, 'target', { value: target, writable: false })
-  document.dispatchEvent(event)
+  target.dispatchEvent(event)
   return event
 }
 
