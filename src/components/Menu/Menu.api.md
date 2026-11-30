@@ -31,6 +31,12 @@
     type: 'PortalTarget'
   },
   {
+    name: 'maxWidth',
+    description: '`--menu-max-width` read from the root trigger, set again on submenu content.',
+    required: false,
+    type: 'string'
+  },
+  {
     name: 'primitives',
     description: 'Reka-ui primitives supplied by the wrapping menu component.',
     required: true,
