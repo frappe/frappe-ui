@@ -187,4 +187,18 @@ describe('<MobileShell />', () => {
       cy.get('[data-test=second] header').should('not.exist')
     })
   })
+
+  it('lifts toasts above its nav bar', () => {
+    cy.mount(MobileShell, {
+      slots: {
+        default: () => h('div', 'page body'),
+        nav: () => h('nav', { style: 'height: 64px' }, 'tabs'),
+      },
+    })
+    cy.document().should((doc) =>
+      expect(
+        doc.documentElement.style.getPropertyValue('--toast-offset-bottom'),
+      ).to.equal('64px'),
+    )
+  })
 })
