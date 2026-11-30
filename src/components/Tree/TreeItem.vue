@@ -257,8 +257,7 @@ onBeforeUnmount(() => ctx.unregisterItem(key.value))
 }
 
 .frappe-tree [role='treeitem']:focus-visible > [data-slot='row'] {
-  outline: 2px solid var(--outline-blue-3, #2490ef);
-  outline-offset: -1px;
+  outline: var(--focus-outline-default);
 }
 .frappe-tree [role='treeitem']:focus {
   outline: none;

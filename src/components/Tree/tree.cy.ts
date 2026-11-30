@@ -334,11 +334,13 @@ describe('Tree', () => {
         render: () =>
           h(
             'div',
-            {
-              'data-theme': theme,
-              style: 'color: var(--outline-blue-3, #2490ef)',
-            },
+            { 'data-theme': theme },
             [
+              // The global focus ring, to compare the row's outline with.
+              h('span', {
+                id: 'ring',
+                style: 'outline: var(--focus-outline-default)',
+              }),
               h(Tree, {
                 nodes: makeNodes(),
                 nodeKey: 'id',
@@ -363,12 +365,16 @@ describe('Tree', () => {
         cy.focused().children('[data-slot="row"]').should('have.text', label)
         cy.get('[data-slot="row"]').should(($rows) => {
           for (const row of $rows) {
-            const style = row.ownerDocument.defaultView!.getComputedStyle(row)
+            const view = row.ownerDocument.defaultView!
+            const style = view.getComputedStyle(row)
+            const ring = view.getComputedStyle(
+              row.ownerDocument.getElementById('ring')!,
+            )
             if (row.parentElement === row.ownerDocument.activeElement) {
               expect(style.outlineStyle).to.eq('solid')
-              expect(style.outlineWidth).to.eq('2px')
+              expect(style.outlineWidth).to.eq(ring.outlineWidth)
               expect(style.outlineOffset).to.eq('-1px')
-              expect(style.outlineColor).to.eq(style.color)
+              expect(style.outlineColor).to.eq(ring.outlineColor)
             } else {
               expect(style.outlineStyle).to.eq('none')
             }
