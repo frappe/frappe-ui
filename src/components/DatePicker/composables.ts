@@ -122,7 +122,16 @@ export function useDateCoercion(getFormat: () => string | undefined) {
       }
     }
     const dLoose = dayjs(raw)
-    if (dLoose.isValid()) return dLoose
+    if (dLoose.isValid()) {
+      // Chrome reads a date with no year, like `15 oct`, as 2001. Adding this
+      // year must change only the year: text that already has a year turns the
+      // added one into a time (`2026-11-03 2026` reads as 20:26) or fails.
+      const dWithYear = dayjs(`${raw} ${dayjs().year()}`)
+      const sameDay = (d: Dayjs) => d.format('MM-DD HH:mm:ss')
+      return dWithYear.isValid() && sameDay(dWithYear) === sameDay(dLoose)
+        ? dWithYear
+        : dLoose
+    }
     const normalized = getDateValue(raw)
     if (normalized) {
       const dNorm = dayjs(normalized)

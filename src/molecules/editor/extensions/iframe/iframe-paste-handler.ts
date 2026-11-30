@@ -1,16 +1,17 @@
 /**
  * ProseMirror paste plugin for the iframe extension.
  *
- * Recognises (a) `<iframe>` embed snippets in pasted HTML/text and (b) bare
- * platform URLs in plain text, then inserts a validated iframe node. Replaces
- * the legacy handler that used a third hand-rolled URL regex, a blocking
- * `window.confirm`, and `console.log`. Validation now flows through
+ * Inserts a validated iframe node for `<iframe>` embed snippets in pasted
+ * HTML/text. A bare platform URL pastes as a link, with a prompt to embed it.
+ * Replaces the legacy handler that used a third hand-rolled URL regex, a
+ * blocking `window.confirm`, and `console.log`. Validation now flows through
  * {@link validateIframeUrl}; insertion through {@link dispatchIfAlive}.
  */
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
 import { dispatchIfAlive } from '#molecules/editor/extensions/shared/node-view'
 import { validateIframeUrl } from './iframe-allowlist'
+import { openEmbedPrompt } from './embed-prompt'
 import {
   processEmbedUrl,
   getOptimalDimensions,
@@ -74,12 +75,16 @@ export function createIframePastePlugin(
           if (embed && insertIframeNode(view, nodeName, embed, allowlist)) return true
         }
 
-        // 3. Bare platform URL in plain text — validated, not regex-sniffed.
+        // 3. Bare platform URL in plain text: the link extension pastes it as
+        // a link, then a prompt at the link offers to embed it.
         if (text) {
-          const trimmed = text.trim()
-          const processed = processEmbedUrl(trimmed)
-          if (validateIframeUrl(processed, { allowlist })) {
-            if (insertIframeNode(view, nodeName, { src: trimmed }, allowlist)) return true
+          const src = text.trim()
+          if (validateIframeUrl(processEmbedUrl(src), { allowlist })) {
+            setTimeout(() =>
+              openEmbedPrompt(view, () =>
+                insertIframeNode(view, nodeName, { src }, allowlist),
+              ),
+            )
           }
         }
 
