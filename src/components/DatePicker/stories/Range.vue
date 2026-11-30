@@ -43,7 +43,7 @@ function lastNDays(days: number): [Dayjs, Dayjs] {
 const rowCls =
   'w-full rounded-4 px-2 py-1.5 text-left text-base hover:bg-surface-gray-2'
 
-// 4. Project sprint — weekdays only, span limited to ~2 weeks via `max`
+// 4. Project sprint — Monday-first, weekdays only
 const sprint = ref<DateRangeValue>([])
 const sprintEnd = dayjs().add(60, 'day').format('YYYY-MM-DD')
 function isWeekend(date: Dayjs) {
@@ -211,11 +211,12 @@ const ret = computed(() =>
       </template>
     </DateRangePicker>
 
-    <!-- 4. Sprint window — weekdays only -->
+    <!-- 4. Sprint window — Monday-first, weekdays only -->
     <DateRangePicker
       v-model="sprint"
       label="Sprint window"
-      description="Pick start and end. Weekends are skipped."
+      description="Weeks start on Monday. Choose weekday start and end dates."
+      week-start="monday"
       :min="today"
       :max="sprintEnd"
       :is-date-unavailable="isWeekend"

@@ -26,8 +26,9 @@ with a `min` and a `max`, and `#actions` shortcuts that set a date and time.
 ### Time off, stays and reports {#date-range-picker}
 
 `DateRangePicker` with shortcuts in `#actions`, `dual-pane` for hotel stays,
-`isDateUnavailable` for a sprint on weekdays only, and a `#trigger` that splits
-the range into "Depart" and "Return" fields over one calendar.
+`week-start="monday"` and `isDateUnavailable` for a weekday sprint, and a
+`#trigger` that splits the range into "Depart" and "Return" fields over one
+calendar.
 
 <ComponentPreview name="DatePicker-Range" />
 
@@ -48,8 +49,8 @@ with `DateRangeValue`, exported from `frappe-ui`.
 
 `DatePicker` and `DateRangePicker` start the week on Sunday by default. Set
 `week-start` to a lowercase weekday name from `sunday` through `saturday`.
-The calendar starts each row on that day, and Home and End move to the first
-and last dates of the week.
+The calendar starts each row on that day. Home and End move to the first and
+last selectable dates of the current week.
 
 ```vue
 <DatePicker v-model="date" week-start="monday" />

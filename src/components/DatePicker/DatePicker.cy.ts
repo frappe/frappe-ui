@@ -460,6 +460,38 @@ describe('DatePicker', () => {
       cy.focused().should('have.attr', 'data-value', '2025-06-16')
     })
 
+    it('keeps Home and End in the current week when its edges are unavailable', () => {
+      cy.mount(DatePicker, {
+        props: {
+          modelValue: '2025-06-18',
+          weekStart: 'monday',
+          isDateUnavailable: (date) =>
+            ['2025-06-16', '2025-06-22'].includes(date.format('YYYY-MM-DD')),
+        },
+      })
+      cy.get('input').focus().type('{downArrow}')
+      cy.focused().trigger('keydown', { key: 'Home' })
+      cy.focused().should('have.attr', 'data-value', '2025-06-17')
+      cy.focused().trigger('keydown', { key: 'End' })
+      cy.focused().should('have.attr', 'data-value', '2025-06-21')
+    })
+
+    it('moves Home and End to date limits inside the current week', () => {
+      cy.mount(DatePicker, {
+        props: {
+          modelValue: '2025-06-18',
+          weekStart: 'monday',
+          min: '2025-06-17',
+          max: '2025-06-20',
+        },
+      })
+      cy.get('input').focus().type('{downArrow}')
+      cy.focused().trigger('keydown', { key: 'End' })
+      cy.focused().should('have.attr', 'data-value', '2025-06-20')
+      cy.focused().trigger('keydown', { key: 'Home' })
+      cy.focused().should('have.attr', 'data-value', '2025-06-17')
+    })
+
     it('keeps focus on the same date when changing the week start moves it to another row', () => {
       cy.mount(DatePicker, { props: { modelValue: '2025-06-16' } }).then(
         ({ wrapper }) => {

@@ -427,8 +427,9 @@ describe('DateRangePicker', () => {
       cy.mount(DateRangePicker, {
         props: {
           dualPane: true,
-          modelValue: ['2025-06-30', '2025-07-06'],
+          modelValue: ['2025-06-30', '2025-07-05'],
           weekStart: 'monday',
+          max: '2025-07-05',
         },
       })
       cy.get('input').focus().type('{downArrow}')
@@ -450,7 +451,7 @@ describe('DateRangePicker', () => {
         '2',
       )
       cy.focused().trigger('keydown', { key: 'End' })
-      cy.focused().should('have.attr', 'data-value', '2025-07-06')
+      cy.focused().should('have.attr', 'data-value', '2025-07-05')
       cy.focused().trigger('keydown', { key: 'Home' })
       cy.focused().should('have.attr', 'data-value', '2025-06-30')
     })

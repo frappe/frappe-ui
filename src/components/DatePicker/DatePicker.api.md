@@ -117,7 +117,7 @@
   },
   {
     name: 'weekStart',
-    description: 'First day of the calendar week. Defaults to `\'sunday\'`.',
+    description: 'First day of the calendar week.',
     required: false,
     type: '"sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday"',
     default: '"sunday"'
@@ -332,7 +332,7 @@
   },
   {
     name: 'weekStart',
-    description: 'First day of the calendar week. Defaults to `\'sunday\'`.',
+    description: 'First day of the calendar week.',
     required: false,
     type: '"sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday"',
     default: '"sunday"'

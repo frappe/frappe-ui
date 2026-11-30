@@ -78,7 +78,7 @@ export interface CommonDatePickerProps extends InputLabelingProps {
 }
 
 export interface WeekStartProps {
-  /** First day of the calendar week. Defaults to `'sunday'`. */
+  /** First day of the calendar week. */
   weekStart?: Weekday
 }
 

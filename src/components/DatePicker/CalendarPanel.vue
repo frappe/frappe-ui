@@ -114,10 +114,8 @@
                   shiftFocus(cell.date.subtract(7, 'day'), -1)
                 "
                 @keydown.down.prevent="shiftFocus(cell.date.add(7, 'day'), 1)"
-                @keydown.home.prevent="shiftFocus(week[0].date, -1)"
-                @keydown.end.prevent="
-                  shiftFocus(week[week.length - 1].date, 1)
-                "
+                @keydown.home.prevent="focusWeekEdge(week, -1)"
+                @keydown.end.prevent="focusWeekEdge(week, 1)"
                 @keydown.page-up.prevent="
                   shiftFocus(
                     $event.shiftKey
@@ -356,6 +354,12 @@ const isRtl = computed(() => documentDir() === 'rtl')
 
 function shiftDay(date: Dayjs, step: 1 | -1) {
   shiftFocus(date.add(step, 'day'), step)
+}
+
+function focusWeekEdge(week: CalendarPanelCell[], direction: 1 | -1) {
+  const orderedDays = direction === -1 ? week : [...week].reverse()
+  const target = orderedDays.find((cell) => !cell.isUnavailable)
+  if (target) shiftFocus(target.date, direction)
 }
 
 function shiftFocus(target: Dayjs, dir: 1 | -1, retried = false, steps = 0) {

@@ -62,8 +62,12 @@ Per-component additions:
   `false`) to render the current and next month side by side.
 - `DatePicker`, `DateRangePicker`: `weekStart` accepts a lowercase weekday
   name from `'sunday'` through `'saturday'` and defaults to `'sunday'`.
-  It sets the first column of every calendar pane and the week boundaries
-  for Home/End keyboard navigation, regardless of the Day.js locale.
+  It sets the first column of every calendar pane regardless of the Day.js
+  locale. Home and End move to the first and last selectable dates of the
+  current week.
+
+The standalone experimental `DateCalendar` and `DateRangeCalendar` accept the
+same weekday names and follow the Day.js locale when `weekStart` is omitted.
 
 A class on the component element reaches the trigger wrapper: `PickerShell`
 sets `inheritAttrs: false` and binds `$attrs` to the element around the input.
@@ -277,9 +281,8 @@ survives internally for change tracking only and is not public.
   decide what an empty input means. Either wire it up or drop it from the range
   picker's props.
 - **Locale, calendar systems, RTL.** Hardcoded to Gregorian. Post-v1.
-- **A public inline calendar.** `DateCalendar` and `DateRangeCalendar` exist as
-  internal components and are deliberately not exported, so there is no
-  supported way to render a grid outside a popover. Post-v1.
+- **A stable inline calendar.** `DateCalendar` and `DateRangeCalendar` are
+  available from `frappe-ui/experimental`. A stable standalone API is post-v1.
 
 ## Historical: execution checklist
 
