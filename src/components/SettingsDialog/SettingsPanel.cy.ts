@@ -50,19 +50,22 @@ describe('SettingsHeader scroll divider', () => {
         ]),
       ),
     )
-  const headerBorder = () => cy.contains('h2', 'General').closest('.border-b')
+  const headerBorder = () => cy.contains('h2', 'General').closest('.relative')
+  const lineColor = ($el: JQuery<HTMLElement>) =>
+    $el[0].ownerDocument.defaultView!.getComputedStyle($el[0], '::after')
+      .borderBottomColor
 
   it('shows a divider only once the body has scrolled', () => {
     mountPanel()
     headerBorder().should('not.have.attr', 'data-scrolled')
-    headerBorder().should('have.css', 'border-bottom-color', 'rgba(0, 0, 0, 0)')
+    headerBorder().should(($h) =>
+      expect(lineColor($h)).to.equal('rgba(0, 0, 0, 0)'),
+    )
 
     cy.get('[data-slot="scroll-area-viewport"]').scrollTo(0, 80)
     headerBorder().should('have.attr', 'data-scrolled')
-    headerBorder().should(
-      'not.have.css',
-      'border-bottom-color',
-      'rgba(0, 0, 0, 0)',
+    headerBorder().should(($h) =>
+      expect(lineColor($h)).not.to.equal('rgba(0, 0, 0, 0)'),
     )
 
     cy.get('[data-slot="scroll-area-viewport"]').scrollTo(0, 0)

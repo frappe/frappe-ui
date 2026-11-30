@@ -1,5 +1,5 @@
 ---
-'frappe-ui': minor
+'frappe-ui': patch
 ---
 
-SettingsHeader: 1rem of space under the header, and a gray border that shows once the panel's `SettingsBody` scrolls, so content no longer runs up under the title and description. The header's height does not change when the border appears. A header that puts its own content (a search input, column headers) in the default slot gets the same space and border; drop a bottom margin or border of your own there.
+SettingsHeader: a gray line shows under the header once the panel's `SettingsBody` scrolls, so content no longer runs up under the title and description. The line takes no space, so the header keeps its height, and it covers a bottom border of the header's own content (column labels) instead of doubling it.
