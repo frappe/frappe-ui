@@ -537,6 +537,13 @@ function useInputLabeling: (props: InputLabelingProps, options?: UseInputLabelin
 type WindowMode: "docked" | "floating" | "minimized"
 ```
 
+## frappe-ui/experimental/openui
+
+```ts
+const library: Library<ComponentRenderer<any>>
+const promptOptions: PromptOptions
+```
+
 ## frappe-ui/editor
 
 ```ts
