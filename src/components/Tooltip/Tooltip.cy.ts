@@ -278,15 +278,24 @@ describe('Tooltip', () => {
     })
 
     it('keeps focus when TextInput forwards trigger attributes to its inner input', () => {
-      cy.mount(
+      const size = ref('')
+      cy.mount(() =>
         host(
           h(Tooltip, { text: 'Font size' }, () =>
-            h(TextInput, { type: 'number', 'aria-label': 'Font size' }),
+            h(TextInput, {
+              type: 'number',
+              'aria-label': 'Font size',
+              modelValue: size.value,
+              'onUpdate:modelValue': (value: string) => (size.value = value),
+            }),
           ),
-        ),
+        )(),
       )
 
       cy.get('input').focus()
+      cy.get('[data-cy=host]').should(($host) =>
+        expect($host[0].childNodes.length).to.be.greaterThan(1),
+      )
       cy.focused().should('match', 'input').type('24')
       cy.get('input').should('have.value', '24')
     })
