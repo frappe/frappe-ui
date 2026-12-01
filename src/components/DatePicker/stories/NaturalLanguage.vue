@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { DatePicker, DateRangePicker } from 'frappe-ui'
+import { DatePicker, DateRangePicker, type DateRangeValue } from 'frappe-ui'
 
 const date = ref('')
-const range = ref<string[]>([])
+const range = ref<DateRangeValue>([])
 </script>
 
 <template>
