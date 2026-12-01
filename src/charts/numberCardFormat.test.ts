@@ -8,30 +8,55 @@ import {
 
 describe('deltaDirection', () => {
   it('reads the sign, and treats no delta as flat', () => {
-    expect(deltaDirection(4)).toBe('up')
-    expect(deltaDirection(-4)).toBe('down')
-    expect(deltaDirection(0)).toBe('flat')
-    expect(deltaDirection(null)).toBe('flat')
-    expect(deltaDirection(undefined)).toBe('flat')
-    expect(deltaDirection(NaN)).toBe('flat')
+    expect(deltaDirection({ delta: 4 })).toBe('up')
+    expect(deltaDirection({ delta: -4 })).toBe('down')
+    expect(deltaDirection({ delta: 0 })).toBe('flat')
+    expect(deltaDirection({ delta: null })).toBe('flat')
+    expect(deltaDirection({ delta: undefined })).toBe('flat')
+    expect(deltaDirection({ delta: NaN })).toBe('flat')
+  })
+
+  it('counts a delta that prints as zero as flat', () => {
+    expect(deltaDirection({ deltaSuffix: '%', delta: 0.04 })).toBe('flat')
+    expect(deltaDirection({ deltaSuffix: '%', delta: -0.04 })).toBe('flat')
+    expect(deltaDirection({ delta: 0.6 })).toBe('up')
+  })
+
+  it('follows the delta format, which decides what prints as zero', () => {
+    const twoDecimals = (value: number) => value.toFixed(2)
+    expect(deltaDirection({ deltaFormat: twoDecimals, delta: 0.04 })).toBe('up')
+    expect(deltaDirection({ deltaFormat: twoDecimals, delta: 0.004 })).toBe(
+      'flat',
+    )
+    expect(
+      deltaDirection({ deltaFormat: (v) => v.toFixed(0), delta: 0.4 }),
+    ).toBe('flat')
   })
 })
 
 describe('deltaTone', () => {
   it('colors a rise green by default', () => {
-    expect(deltaTone(4)).toBe('positive')
-    expect(deltaTone(-4)).toBe('negative')
+    expect(deltaTone({ delta: 4 })).toBe('positive')
+    expect(deltaTone({ delta: -4 })).toBe('negative')
   })
 
   it('flips for a metric where less is better', () => {
-    expect(deltaTone(4, true)).toBe('negative')
-    expect(deltaTone(-4, true)).toBe('positive')
+    expect(deltaTone({ delta: 4, negativeIsBetter: true })).toBe('negative')
+    expect(deltaTone({ delta: -4, negativeIsBetter: true })).toBe('positive')
   })
 
   it('stays neutral with no movement to report', () => {
-    expect(deltaTone(0)).toBe('neutral')
-    expect(deltaTone(0, true)).toBe('neutral')
-    expect(deltaTone(null)).toBe('neutral')
+    expect(deltaTone({ delta: 0 })).toBe('neutral')
+    expect(deltaTone({ delta: 0, negativeIsBetter: true })).toBe('neutral')
+    expect(deltaTone({ delta: null })).toBe('neutral')
+  })
+
+  it('stays neutral for a delta that prints as zero', () => {
+    expect(deltaTone({ delta: 0.04 })).toBe('neutral')
+    expect(deltaTone({ delta: -0.04, negativeIsBetter: true })).toBe('neutral')
+    expect(deltaTone({ deltaFormat: (v) => v.toFixed(2), delta: 0.04 })).toBe(
+      'positive',
+    )
   })
 })
 
@@ -41,23 +66,26 @@ describe('formatCardValue', () => {
     expect(formatCardValue({ suffix: ' MRR' }, 1200)).toBe('1,200 MRR')
   })
 
-  it('shortens on request', () => {
-    expect(formatCardValue({ compact: true }, 12345)).toBe('12.3K')
-    expect(formatCardValue({ compact: true, prefix: '$' }, 2_400_000)).toBe(
-      '$2.4M',
-    )
+  it('groups and keeps up to two decimals with no format', () => {
+    expect(formatCardValue({}, 12345)).toBe('12,345')
+    expect(formatCardValue({}, 1234.567)).toBe('1,234.57')
   })
 
-  it('honours an explicit precision', () => {
-    expect(formatCardValue({ precision: 2 }, 12)).toBe('12.00')
-    expect(formatCardValue({ precision: 0 }, 12.7)).toBe('13')
+  it('prints through format, inside the prefix and suffix', () => {
+    const compact = (value: number) =>
+      new Intl.NumberFormat('en-US', { notation: 'compact' }).format(value)
+    expect(formatCardValue({ format: compact }, 12345)).toBe('12K')
+    expect(formatCardValue({ format: compact, prefix: '$' }, 2_400_000)).toBe(
+      '$2.4M',
+    )
+    expect(formatCardValue({ format: (v) => v.toFixed(2) }, 12)).toBe('12.00')
   })
 
   it('prints a string reading exactly as given', () => {
     expect(formatCardValue({ prefix: '$', suffix: ' MRR' }, '2h 14m')).toBe(
       '2h 14m',
     )
-    expect(formatCardValue({ precision: 0, compact: true }, '1234.567')).toBe(
+    expect(formatCardValue({ format: () => 'formatted' }, '1234.567')).toBe(
       '1234.567',
     )
   })
@@ -76,6 +104,15 @@ describe('formatCardDelta', () => {
 
   it('shortens a large delta', () => {
     expect(formatCardDelta({}, 12400)).toBe('12.4K')
+  })
+
+  it('prints through deltaFormat, which takes the unsigned delta', () => {
+    expect(
+      formatCardDelta(
+        { deltaFormat: (v) => v.toFixed(1), deltaSuffix: '%' },
+        -3.14,
+      ),
+    ).toBe('3.1%')
   })
 
   it('prints nothing for a missing delta', () => {

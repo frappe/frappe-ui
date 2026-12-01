@@ -22,13 +22,19 @@
     name: 'slotFns',
     description: 'Dynamic `item-*` slot implementations resolved by name.',
     required: false,
-    type: 'Record<string, ((props?: any) => any)> | undefined'
+    type: 'MenuSlots'
   },
   {
     name: 'portalTo',
     description: 'Portal target for submenu content. Unset, an embedding host\'s target is used, else `body`.',
     required: false,
-    type: 'string | HTMLElement'
+    type: 'PortalTarget'
+  },
+  {
+    name: 'maxWidth',
+    description: '`--menu-max-width` read from the root trigger, set again on submenu content.',
+    required: false,
+    type: 'string'
   },
   {
     name: 'primitives',

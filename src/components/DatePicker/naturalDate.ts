@@ -258,15 +258,15 @@ export function parseNaturalRange(
     }
   }
 
-  // last 7 days, next 2 weeks, ...
+  // last 7 days, next 2 weeks, ... counting today, as both ends are included
   if (words.length === 3 && words[0] in en.modifiers) {
     const dir = en.modifiers[words[0]]
     const n = parseCount(words[1])
     const unit = en.units[words[2]]
-    if (dir !== 0 && n !== null && unit) {
+    if (dir !== 0 && n && unit) {
       return dir === 1
-        ? [anchor, anchor.add(n, unit)]
-        : [anchor.subtract(n, unit), anchor]
+        ? [anchor, anchor.add(n, unit).subtract(1, 'day')]
+        : [anchor.subtract(n, unit).add(1, 'day'), anchor]
     }
   }
 

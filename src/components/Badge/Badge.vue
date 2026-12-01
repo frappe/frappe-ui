@@ -1,24 +1,29 @@
+<!-- Spans, not divs: a badge often sits inside running text, a heading or a
+     table cell, where a <div> is invalid HTML. The label has its own span so a
+     `max-w-*` class on the badge truncates it with an ellipsis. -->
 <template>
-  <div
-    class="inline-flex select-none items-center gap-1 overflow-clip rounded-full whitespace-nowrap"
+  <span
+    class="inline-flex select-none items-center gap-1 overflow-clip rounded-full leading-tighter whitespace-nowrap"
     :class="classes"
   >
-    <div
+    <span
       v-if="$slots.prefix"
       class="inline-flex shrink-0 items-center justify-center"
       :class="iconSize"
     >
       <slot name="prefix"></slot>
-    </div>
-    <slot>{{ props.label?.toString() }}</slot>
-    <div
+    </span>
+    <span class="min-w-0 truncate"
+      ><slot>{{ props.label?.toString() }}</slot></span
+    >
+    <span
       v-if="$slots.suffix"
       class="inline-flex shrink-0 items-center justify-center"
       :class="iconSize"
     >
       <slot name="suffix"></slot>
-    </div>
-  </div>
+    </span>
+  </span>
 </template>
 
 <script lang="ts" setup>
@@ -32,7 +37,7 @@ const props = withDefaults(defineProps<BadgeProps>(), {
   variant: 'subtle',
 })
 
-// The semantic scale (Figma export → tailwind/generated/colors.json) is
+// The semantic scale (Figma export → tailwind/tokens/colors.js) is
 // consistent across all themes — gray is the only exception (`-7` is its
 // saturated step, since gray needs more headroom). Tailwind's JIT needs
 // literal class names so the per-theme strings are inlined below.

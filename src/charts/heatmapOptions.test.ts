@@ -30,10 +30,10 @@ const tokens: ChartTokens = {
   axisLabel: 'ink-5',
   axisTitle: 'ink-7',
   axisLine: 'outline-2',
-  splitLine: 'outline-1',
+  gridline: 'outline-1',
   dataLabel: 'ink-6',
   insideLabel: 'ink-8',
-  cellGap: '#ffffff',
+  backdrop: '#ffffff',
 }
 
 function config(
@@ -145,13 +145,24 @@ describe('buildHeatmapMatrix', () => {
     expect(built.yCategories).toEqual(['(Blank)'])
   })
 
-  it('defaults the scale to the range of the data', () => {
-    expect(matrix()).toMatchObject({ min: 10, max: 40 })
+  it('defaults the scale to run from 0 to the largest value', () => {
+    expect(matrix()).toMatchObject({ min: 0, max: 40 })
+  })
+
+  it('starts the scale at the smallest value when one is negative', () => {
+    const built = matrix({
+      data: [
+        { day: 'Mon', hour: '8am', orders: -5 },
+        { day: 'Mon', hour: '9am', orders: 40 },
+      ],
+    })
+
+    expect(built).toMatchObject({ min: -5, max: 40 })
   })
 
   it('lets the config pin either end of the scale', () => {
-    expect(matrix({ min: 0 })).toMatchObject({ min: 0, max: 40 })
-    expect(matrix({ max: 100 })).toMatchObject({ min: 10, max: 100 })
+    expect(matrix({ min: 10 })).toMatchObject({ min: 10, max: 40 })
+    expect(matrix({ max: 100 })).toMatchObject({ min: 0, max: 100 })
   })
 
   it('defaults a diverging scale symmetric around zero', () => {
@@ -177,7 +188,7 @@ describe('buildHeatmapMatrix', () => {
   })
 
   it('colors cells along the ramp, deepest at the top of the scale', () => {
-    const built = matrix()
+    const built = matrix({ min: 10 })
     const stops = heatmapRampStops(config(), tokens)
 
     expect(built.cells[0].color.toLowerCase()).toBe(stops[0].toLowerCase())
@@ -189,8 +200,8 @@ describe('buildHeatmapMatrix', () => {
   it('puts a flat grid at the top of the ramp, not the bottom', () => {
     const built = matrix({
       data: [
-        { day: 'Mon', hour: '8am', orders: 7 },
-        { day: 'Tue', hour: '8am', orders: 7 },
+        { day: 'Mon', hour: '8am', orders: 0 },
+        { day: 'Tue', hour: '8am', orders: 0 },
       ],
     })
     const stops = heatmapRampStops(config(), tokens)
@@ -203,18 +214,10 @@ describe('buildHeatmapMatrix', () => {
 })
 
 describe('heatmapRampStops', () => {
-  it('reverses the sequential ramp and trims its palest stops', () => {
-    const stops = heatmapRampStops(config(), tokens)
-
-    expect(stops).toEqual([
-      '#cccccc',
-      '#aaaaaa',
-      '#8a8a8a',
-      '#5a5a5a',
-      '#3a3a3a',
-      '#1a1a1a',
-      '#0a0a0a',
-    ])
+  it('reverses the sequential ramp, palest first', () => {
+    expect(heatmapRampStops(config(), tokens)).toEqual(
+      [...tokens.sequential].reverse(),
+    )
   })
 
   it('takes the diverging ramp as authored, cool end first', () => {
@@ -225,7 +228,9 @@ describe('heatmapRampStops', () => {
 
   it('takes an explicit list in the order it was written', () => {
     const colors = ['#ffffff', '#000000']
-    expect(heatmapRampStops(config({ palette: colors }), tokens)).toEqual(colors)
+    expect(heatmapRampStops(config({ palette: colors }), tokens)).toEqual(
+      colors,
+    )
   })
 })
 
@@ -287,7 +292,7 @@ describe('buildHeatmapOption', () => {
       type: 'continuous',
       show: false,
       calculable: false,
-      min: 10,
+      min: 0,
       max: 40,
       seriesIndex: 0,
     })
@@ -299,11 +304,11 @@ describe('buildHeatmapOption', () => {
 
   it('gives a flat grid a span for echarts to interpolate across', () => {
     const option = build({
-      data: [{ day: 'Mon', hour: '8am', orders: 7 }],
+      data: [{ day: 'Mon', hour: '8am', orders: 0 }],
     })
 
     // Every cell sits at the top of the ramp, which is where the matrix puts it.
-    expect(option.visualMap).toMatchObject({ min: 6, max: 7 })
+    expect(option.visualMap).toMatchObject({ min: -1, max: 0 })
   })
 
   it('separates cells with a border in the surface behind the plot', () => {
@@ -312,7 +317,7 @@ describe('buildHeatmapOption', () => {
     expect(itemStyle).toMatchObject({
       borderRadius: 2,
       borderWidth: 2,
-      borderColor: tokens.cellGap,
+      borderColor: tokens.backdrop,
     })
   })
 
@@ -325,7 +330,7 @@ describe('buildHeatmapOption', () => {
 
     // The resting border, restated: a hovered cell keeps the gap around it.
     expect(series.emphasis.itemStyle).toEqual({
-      borderColor: tokens.cellGap,
+      borderColor: tokens.backdrop,
       borderWidth: 2,
       shadowBlur: 0,
       shadowColor: 'transparent',
@@ -347,7 +352,9 @@ describe('buildHeatmapOption', () => {
       const resting = cells[index].color
       const hovered = item.emphasis.itemStyle.color
       expect(hovered).toBe(hoverCellColor(resting))
-      expect(hexToOklch(hovered).l).toBeGreaterThan(hexToOklch(resting).l)
+      expect(hexToOklch(hovered).l).toBeGreaterThanOrEqual(
+        hexToOklch(resting).l,
+      )
     })
   })
 })
@@ -383,7 +390,7 @@ describe('hoverCellColor', () => {
   })
 
   it('prints values in ink picked against each cell own fill', () => {
-    const series = build({ showValues: true }).series[0]
+    const series = build({ showDataLabels: true }).series[0]
 
     expect(series.label.show).toBe(true)
     expect(series.labelLayout).toEqual({ hideOverlap: true })
@@ -393,13 +400,13 @@ describe('hoverCellColor', () => {
   })
 
   it('shortens the printed value', () => {
-    const series = build({ showValues: true }).series[0]
+    const series = build({ showDataLabels: true }).series[0]
 
     expect(series.label.formatter({ value: [0, 0, 12400] })).toBe('12.4K')
   })
 
   it('prints the value through `format` when one is given', () => {
-    const option = buildHeatmapOption(config({ showValues: true }), {
+    const option = buildHeatmapOption(config({ showDataLabels: true }), {
       tokens,
       format: (value: number) => `${value} orders`,
     }) as any

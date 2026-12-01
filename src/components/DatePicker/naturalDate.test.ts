@@ -143,13 +143,13 @@ describe('parseNaturalRange', () => {
     expect(range('last year')).toEqual(['2024-01-01', '2024-12-31'])
   })
 
-  it('parses rolling "last N units" and "next N units"', () => {
-    expect(range('last 7 days')).toEqual(['2025-05-07', '2025-05-14'])
-    expect(range('last 2 weeks')).toEqual(['2025-04-30', '2025-05-14'])
-    expect(range('last 3 months')).toEqual(['2025-02-14', '2025-05-14'])
-    expect(range('last 12 months')).toEqual(['2024-05-14', '2025-05-14'])
-    expect(range('next 7 days')).toEqual(['2025-05-14', '2025-05-21'])
-    expect(range('next 1 year')).toEqual(['2025-05-14', '2026-05-14'])
+  it('parses rolling "last N units" and "next N units", counting today', () => {
+    expect(range('last 7 days')).toEqual(['2025-05-08', '2025-05-14'])
+    expect(range('last 2 weeks')).toEqual(['2025-05-01', '2025-05-14'])
+    expect(range('last 3 months')).toEqual(['2025-02-15', '2025-05-14'])
+    expect(range('last 12 months')).toEqual(['2024-05-15', '2025-05-14'])
+    expect(range('next 7 days')).toEqual(['2025-05-14', '2025-05-20'])
+    expect(range('next 1 year')).toEqual(['2025-05-14', '2026-05-13'])
   })
 
   it('parses "since <date>"', () => {
@@ -189,7 +189,7 @@ describe('parseNaturalRange', () => {
   })
 
   it('tolerates case and extra whitespace', () => {
-    expect(range('  Last 2 Weeks ')).toEqual(['2025-04-30', '2025-05-14'])
+    expect(range('  Last 2 Weeks ')).toEqual(['2025-05-01', '2025-05-14'])
     expect(range('May 4  TO  Next Friday')).toEqual([
       '2025-05-04',
       '2025-05-16',
@@ -203,6 +203,7 @@ describe('parseNaturalRange', () => {
     expect(range('may 4 to junk')).toBe(null)
     expect(range('junk to may 4')).toBe(null)
     expect(range('since junk')).toBe(null)
+    expect(range('last 0 days')).toBe(null)
     expect(range('32 may to june 1')).toBe(null)
     expect(range('friday')).toBe(null) // bare weekday is not a range
   })

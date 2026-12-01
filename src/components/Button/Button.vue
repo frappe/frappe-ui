@@ -3,7 +3,7 @@ import {
   computed,
   defineComponent,
   h,
-  ref,
+  onMounted,
   watchEffect,
   type Component,
   type SlotsType,
@@ -19,7 +19,17 @@ import { RouterLink } from 'vue-router'
 import Spinner from '../Spinner/Spinner.vue'
 import TooltipBubble from '../Tooltip/TooltipBubble.vue'
 import { warnUnsupportedIconString } from '../../utils/iconString'
+import { useReactiveSlots } from '../../composables/useReactiveSlots'
 import { buttonProps, type ThemeVariant } from './types'
+
+// Icons already warned about, so a toolbar of unlabeled buttons warns once
+// per icon instead of once per render.
+const warnedUnlabeledIcons = new Set<string>()
+
+/** Test-only: clear the dedup set so each test sees a fresh warning. */
+export function _resetUnlabeledIconWarning() {
+  warnedUnlabeledIcons.clear()
+}
 
 export default defineComponent({
   name: 'Button',
@@ -35,7 +45,12 @@ export default defineComponent({
     /** Content shown after the button label (right icon / custom content) */
     suffix: void
   }>,
-  setup(props, { attrs, slots, expose }) {
+  setup(props, { attrs, slots: rawSlots }) {
+    // The computeds below read the slots, and the object Vue hands to `setup`
+    // is mutated in place and never tracked. `typeof rawSlots` keeps the
+    // typing `slots: Object as SlotsType<...>` above declares.
+    const slots = useReactiveSlots<typeof rawSlots>()
+
     watchEffect(() => {
       warnUnsupportedIconString('Button', 'icon', props.icon)
       warnUnsupportedIconString('Button', 'iconLeft', props.iconLeft)
@@ -49,9 +64,15 @@ export default defineComponent({
     // group's skip-delay applies to this button instead of a private provider.
     const parentTooltipProvider = injectTooltipProviderContext(null)
 
+    // Re-reads the slots on every update, but its value is the slot function
+    // itself, so it only propagates when the slot actually changes. Without
+    // this gate the check below would materialize a throwaway vnode tree on
+    // every render of every text button.
+    const defaultSlot = computed(() => slots.default)
+
     // Render as an icon button when the default slot is exactly one lucide-* icon.
     const hasLucideIconInDefaultSlot = computed(() => {
-      const content = slots.default?.()
+      const content = defaultSlot.value?.()
       if (!Array.isArray(content)) return false
       const name = (content[0]?.type as { name?: string })?.name
       return typeof name === 'string' && name.startsWith('lucide-')
@@ -63,6 +84,30 @@ export default defineComponent({
         Boolean(slots.icon) ||
         hasLucideIconInDefaultSlot.value,
     )
+
+    // An icon-only button shows no text, so its name comes from `label`, or
+    // failing that its tooltip. Without either, screen readers announce just
+    // "button".
+    // A function, not a computed: `attrs` isn't reactive, so it's read fresh
+    // on every render.
+    function accessibleName() {
+      if (attrs['aria-label']) return attrs['aria-label'] as string
+      if (props.label) return props.label
+      if (isIconButton.value && props.tooltip) return props.tooltip
+      return undefined
+    }
+
+    onMounted(() => {
+      if (import.meta.env.PROD) return
+      if (!isIconButton.value || accessibleName()) return
+      if (attrs['aria-labelledby']) return
+      const icon = typeof props.icon === 'string' ? props.icon : 'icon slot'
+      if (warnedUnlabeledIcons.has(icon)) return
+      warnedUnlabeledIcons.add(icon)
+      console.warn(
+        `[frappe-ui] Button with icon "${icon}" has no label, so screen readers announce it as just "button". Set \`label\` (it stays hidden and becomes the aria-label) or \`tooltip\`.`,
+      )
+    })
 
     const slotClasses = computed(
       () => ({ xs: 'h-3.5', sm: 'h-4', md: 'h-4.5', lg: 'h-5' })[props.size],
@@ -230,9 +275,6 @@ export default defineComponent({
       ]
     })
 
-    const rootRef = ref()
-    expose({ rootRef })
-
     // The dynamic root: router link, external anchor, or native button. Using the
     // raw 'button' string (not <component :is>) sidesteps the historic recursion
     // with a globally-registered <Button> in consumer apps.
@@ -243,11 +285,11 @@ export default defineComponent({
       if (!isDisabled.value && props.route) {
         return { is: RouterLink, props: { to: props.route } }
       }
-      if (!isDisabled.value && props.link) {
+      if (!isDisabled.value && props.href) {
         return {
           is: 'a',
           props: {
-            href: props.link,
+            href: props.href,
             target: '_blank',
             rel: 'noreferrer noopener',
           },
@@ -313,7 +355,12 @@ export default defineComponent({
       }
       return h(
         'span',
-        { class: ['truncate', { 'sr-only': isIconButton.value }] },
+        {
+          class: [
+            'truncate leading-tighter',
+            { 'sr-only': isIconButton.value },
+          ],
+        },
         slots.default?.() ?? props.label,
       )
     }
@@ -331,9 +378,10 @@ export default defineComponent({
         ...rootProps,
         ...restAttrs,
         class: [attrClass, buttonClasses.value],
-        'aria-label': props.label ?? restAttrs['aria-label'],
+        // An explicit aria-label wins: it can describe the action better than
+        // the visible label, e.g. "Open record SO-0001" for a button labelled "SO-0001".
+        'aria-label': accessibleName(),
         'aria-busy': props.loading || undefined,
-        ref: rootRef,
       }
       const button =
         typeof is === 'string'

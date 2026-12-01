@@ -1,21 +1,27 @@
 <template>
   <component
+    ref="controlRef"
     :is="resolvedComponent"
     :id="id"
     v-bind="forwardedAttrs"
     :class="[fillWidth ? 'w-full' : null, attrs.class]"
     :style="attrs.style"
   >
-    <template v-for="name in Object.keys($slots)" :key="name" #[name]="slotProps">
+    <template
+      v-for="name in Object.keys($slots)"
+      :key="name"
+      #[name]="slotProps"
+    >
       <!-- @vue-ignore -->
       <slot :name="name" v-bind="slotProps" />
     </template>
   </component>
 </template>
 <script setup lang="ts">
-import { useAttrs, computed, watchEffect } from 'vue'
+import { useAttrs, computed, ref, watchEffect } from 'vue'
 import { useId } from '../../utils/useId'
 import { TextInput } from '../TextInput'
+import { Password } from '../Password'
 import { Select } from '../Select'
 import { Textarea } from '../Textarea'
 import { Checkbox } from '../Checkbox'
@@ -24,6 +30,7 @@ import { MultiSelect } from '../MultiSelect'
 import { DatePicker, DateRangePicker, DateTimePicker } from '../DatePicker'
 import { TimePicker } from '../TimePicker'
 import type { FormControlProps } from './types'
+import type { InputExposed } from '../../composables/inputTypes'
 
 defineOptions({
   inheritAttrs: false,
@@ -83,6 +90,10 @@ const resolvedComponent = computed(() => {
       return MultiSelect
     case 'textarea':
       return Textarea
+    // Password, not a TextInput with type="password", so the field gets the
+    // show/hide toggle like a standalone password field.
+    case 'password':
+      return Password
     case 'checkbox':
       return Checkbox
     case 'date':
@@ -105,8 +116,17 @@ const forwardedAttrs = computed(() => {
     if (key !== 'class' && key !== 'style') out[key] = attrs[key]
   }
 
-  out.size = props.size
-  out.variant = props.variant
+  // Checkbox is a toggle, not a text input: it renders on `ToggleSize`
+  // (`xs | sm | md`), which has no `lg`. Clamp rather than forward a value the
+  // control cannot draw — `FormControl` advertises the whole input scale, so
+  // `size="lg"` has to mean something for every type it dispatches to.
+  out.size =
+    props.type === 'checkbox' && props.size === 'lg' ? 'md' : props.size
+
+  // INP-Q8: forward only props the child supports. Checkbox draws no container
+  // surface, so it has no `variant`; forwarding one made an undeclared attr
+  // land on its `<input>` as `variant="subtle"`.
+  if (props.type !== 'checkbox') out.variant = props.variant
 
   if (props.label !== undefined) out.label = props.label
   if (props.description !== undefined) out.description = props.description
@@ -117,6 +137,9 @@ const forwardedAttrs = computed(() => {
   // composite types (select/combobox/multiselect/textarea/checkbox)
   // and lets the rest fall through to <TextInput :type="...">.
   const composite = new Set([
+    // Password sets the input type itself as it toggles between hidden and
+    // shown, so a forwarded `type` must not pin it.
+    'password',
     'select',
     'combobox',
     'multiselect',
@@ -132,6 +155,16 @@ const forwardedAttrs = computed(() => {
   }
 
   return out
+})
+
+// INP-Q5: a generic form holds a `FormControl` ref, not a ref to whichever
+// control the `type` resolved to. Every dispatched component implements
+// `InputExposed`, so the forward is unconditional.
+const controlRef = ref<InputExposed | null>(null)
+
+defineExpose<InputExposed>({
+  /** Moves focus to the control that `type` renders. */
+  focus: (options?: FocusOptions) => controlRef.value?.focus(options),
 })
 
 defineSlots<{

@@ -2,24 +2,28 @@
   <div class="flex min-w-0 items-center" ref="crumbsRef">
     <template v-if="overflowedX && items.length > 2">
       <Dropdown class="h-7" :options="dropdownItems">
-        <Button variant="ghost">
+        <Button variant="ghost" label="Show hidden pages">
           <template #icon>
             <span class="lucide-ellipsis size-4 text-ink-gray-5" />
           </template>
         </Button>
       </Dropdown>
-      <span class="ml-1 mr-0.5 text-base text-ink-gray-4" aria-hidden="true">
+      <span class="ms-1 me-0.5 text-base text-ink-gray-4" aria-hidden="true">
         /
       </span>
     </template>
 
-    <div class="flex min-w-0 items-center text-ellipsis whitespace-nowrap">
-      <template v-for="(item, i) in crumbs" :key="item.label">
+    <div
+      class="flex min-w-0 items-center text-ellipsis whitespace-nowrap leading-tighter"
+    >
+      <!-- Keyed by position: two crumbs can share a label. -->
+      <template v-for="(item, i) in crumbs" :key="i">
         <router-link
           v-if="item.route"
           :to="item.route"
           @click="item.onClick?.($event)"
-          class="flex items-center rounded-4 px-0.5 py-1 text-lg-medium"
+          :aria-current="i == crumbs.length - 1 ? 'page' : undefined"
+          class="flex items-center rounded-4 px-0.5 py-1 text-lg-medium leading-tighter"
           :class="[
             i == crumbs.length - 1
               ? 'min-w-0 text-ink-gray-9'
@@ -37,9 +41,10 @@
         </router-link>
         <a
           v-else-if="item.href"
-          :href="item.href"
+          :href="safeHref(item.href)"
           @click="onLinkClick(item, $event)"
-          class="flex items-center rounded-4 px-0.5 py-1 text-lg-medium"
+          :aria-current="i == crumbs.length - 1 ? 'page' : undefined"
+          class="flex items-center rounded-4 px-0.5 py-1 text-lg-medium leading-tighter"
           :class="[
             i == crumbs.length - 1
               ? 'min-w-0 text-ink-gray-9'
@@ -58,7 +63,8 @@
         <button
           v-else
           @click="item.onClick?.($event)"
-          class="flex items-center rounded-4 px-0.5 py-1 text-lg-medium"
+          :aria-current="i == crumbs.length - 1 ? 'page' : undefined"
+          class="flex items-center rounded-4 px-0.5 py-1 text-lg-medium leading-tighter"
           :class="[
             i == crumbs.length - 1
               ? 'min-w-0 text-ink-gray-9'
@@ -91,6 +97,7 @@ import { useRouter } from 'vue-router'
 import { Dropdown } from '../Dropdown'
 import { Button } from '../Button'
 import type { BreadcrumbsProps } from './types'
+import { safeHref } from '../../utils/url-safety'
 import { ref, computed, nextTick, useTemplateRef } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
 import type { BreadcrumbItem } from './types'
@@ -130,6 +137,9 @@ const dropdownItems = computed(() => {
       }
       if (item.route) {
         router.push(item.route)
+      } else if (item.href && !item.onClick) {
+        // A menu row isn't a link, so follow an href-only crumb ourselves.
+        window.location.assign(item.href)
       }
     }
     return {

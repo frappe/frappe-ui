@@ -1,4 +1,4 @@
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import BarChart from './BarChart.vue'
 import Dialog from '../components/Dialog/Dialog.vue'
 import './style.css'
@@ -81,8 +81,7 @@ describe('BarChart', () => {
       mountChart({ onSelect: cy.spy().as('onSelect') })
       bars().first().click()
       cy.get('@onSelect').should('have.been.calledWithMatch', {
-        seriesName: 'sales',
-        dataIndex: 0,
+        name: 'sales',
         value: 10,
         row: { month: 'Jan', sales: 10 },
       })
@@ -98,12 +97,68 @@ describe('BarChart', () => {
         .and('contain.text', 'Sales')
         .and('contain.text', '10')
     })
+
+    // `tooltipColumns` is the context in another unit — the count behind a
+    // rate. It reaches the tooltip and nothing else.
+    describe('a tooltip-only column', () => {
+      const withOrders = data.map((row, index) => ({
+        ...row,
+        orders: (index + 1) * 1000,
+      }))
+
+      const mountWithExtra = (props: Record<string, any> = {}) =>
+        mountChart({
+          data: withOrders,
+          tooltipColumns: [{ name: 'orders', label: 'Orders' }],
+          ...props,
+        })
+
+      it('prints in the tooltip', () => {
+        mountWithExtra()
+        cy.get('[data-slot="chart-plot"]').trigger('mousemove', 100, 150)
+        cy.get('[data-slot="chart-tooltip"]')
+          .should('contain.text', 'Orders')
+          .and('contain.text', '1,000')
+      })
+
+      it('carries no swatch, which would claim a mark on the plot', () => {
+        mountWithExtra()
+        cy.get('[data-slot="chart-plot"]').trigger('mousemove', 100, 150)
+        // Two series, and the column adds no third.
+        cy.get('[data-slot="chart-tooltip"] .size-2').should('have.length', 2)
+      })
+
+      it('draws no mark and takes no legend entry', () => {
+        mountWithExtra()
+        bars().should('have.length', data.length * 2)
+        cy.get('[data-slot="chart-legend"] [aria-pressed]').should(
+          'have.length',
+          2,
+        )
+        cy.get('[data-slot="chart-legend"]').should(
+          'not.contain.text',
+          'Orders',
+        )
+      })
+
+      it('stays in the tooltip when the legend hides a series', () => {
+        mountWithExtra()
+        cy.get('[aria-label="Hide Sales"]').click()
+        cy.get('[data-slot="chart-plot"]').trigger('mousemove', 100, 150)
+        cy.get('[data-slot="chart-tooltip"]')
+          .should('not.contain.text', 'Sales')
+          .and('contain.text', 'Orders')
+      })
+    })
   })
 
   describe('legend', () => {
     it('lists one entry per series, named as the chrome names them', () => {
       mountChart()
-      cy.get('[data-slot="chart-legend"] button').should('have.length', 2)
+      cy.get('[data-slot="chart-legend"] [aria-pressed]').should(
+        'have.length',
+        2,
+      )
       cy.get('[aria-label="Hide Sales"]').should(
         'have.attr',
         'aria-pressed',
@@ -166,7 +221,10 @@ describe('BarChart', () => {
 
     it('keeps a line series in the legend, and hides it like any other', () => {
       mountChart({ seriesConfig: { refunds: { type: 'line' } } })
-      cy.get('[data-slot="chart-legend"] button').should('have.length', 2)
+      cy.get('[data-slot="chart-legend"] [aria-pressed]').should(
+        'have.length',
+        2,
+      )
       cy.get('[aria-label="Hide Refunds"]').click()
       lines().should('not.exist')
       bars().should('have.length', data.length)
@@ -174,7 +232,9 @@ describe('BarChart', () => {
 
     it('measures a line series against a second axis', () => {
       mountChart({
-        seriesConfig: { refunds: { type: 'line', axis: 'y2' } },
+        y: 'sales',
+        y2: 'refunds',
+        seriesConfig: { refunds: { type: 'line' } },
       })
       bars().should('have.length', data.length)
       lines().should('have.length', 1)
@@ -189,6 +249,25 @@ describe('BarChart', () => {
       })
       bars().should('have.length', data.length * 2)
       lines().should('not.exist')
+    })
+  })
+
+  describe('value axis', () => {
+    const ticks = () => cy.get('[data-slot="chart-plot"] svg text')
+    const small = [
+      { month: 'Jan', tickets: 1 },
+      { month: 'Feb', tickets: 2 },
+    ]
+
+    it('ticks a small count in whole numbers', () => {
+      mountChart({ data: small, y: 'tickets' })
+      ticks().should('contain.text', '2')
+      ticks().should('not.contain.text', '.5')
+    })
+
+    it('splits a unit when told the axis is not a count', () => {
+      mountChart({ data: small, y: 'tickets', yAxis: { integer: false } })
+      ticks().should('contain.text', '.5')
     })
   })
 
@@ -222,6 +301,75 @@ describe('BarChart', () => {
     })
   })
 
+  describe('data labels', () => {
+    const plotText = () => cy.get('[data-slot="chart-plot"] svg text')
+
+    /** Every label and tick inside the canvas, on the side the bars grow to. */
+    function insideCanvas(side: 'top' | 'right') {
+      cy.get('[data-slot="chart-plot"] svg').then(($svg) => {
+        const canvas = $svg[0].getBoundingClientRect()
+        plotText().each(($text) => {
+          const box = $text[0].getBoundingClientRect()
+          if (side === 'top') expect(box.top).to.be.at.least(canvas.top)
+          else expect(box.right).to.be.at.most(canvas.right)
+        })
+      })
+    }
+
+    /** The tick at 20 and the label on the bar that reaches it, both drawn. */
+    const topLabelDrawn = () =>
+      plotText()
+        .filter((_, el) => el.textContent === '20')
+        .should('have.length', 2)
+
+    // Sales top out at 20, which is where echarts ends the scale.
+    const labelled = {
+      y: 'sales',
+      seriesConfig: { sales: { showDataLabels: true } },
+    }
+
+    it('raises the axis a tick for a label at the top of the scale', () => {
+      mountChart(labelled)
+      bars().should('have.length', data.length)
+      plotText().should('contain.text', '25')
+      topLabelDrawn()
+      insideCanvas('top')
+    })
+
+    it('leaves the axis alone when the labels already fit', () => {
+      mountChart({
+        ...labelled,
+        data: data.map((row) => ({ ...row, sales: row.sales - 7 })),
+      })
+      bars().should('have.length', data.length)
+      plotText().should('contain.text', '15').and('not.contain.text', '20')
+    })
+
+    it('raises the value axis of a row chart the same way', () => {
+      mountChart({ ...labelled, horizontal: true })
+      bars().should('have.length', data.length)
+      plotText().should('contain.text', '25')
+      topLabelDrawn()
+      insideCanvas('right')
+    })
+
+    it('makes room for a label at the top of the second axis', () => {
+      mountChart({
+        y: 'sales',
+        y2: 'refunds',
+        seriesConfig: { refunds: { showDataLabels: true } },
+      })
+      bars().should('have.length', data.length * 2)
+      insideCanvas('top')
+    })
+
+    it('keeps an axis end the caller fixed', () => {
+      mountChart({ ...labelled, yAxis: { max: 20 } })
+      bars().should('have.length', data.length)
+      plotText().should('not.contain.text', '25')
+    })
+  })
+
   describe('maxSeries', () => {
     const byRegion = [
       { month: 'Jan', region: 'East', amount: 50 },
@@ -234,10 +382,10 @@ describe('BarChart', () => {
       mountChart({
         data: byRegion,
         y: 'amount',
-        series: 'region',
+        splitBy: 'region',
         maxSeries: 3,
       })
-      cy.get('[data-slot="chart-legend"] button')
+      cy.get('[data-slot="chart-legend"] [aria-pressed]')
         .should('have.length', 3)
         .last()
         .should('contain.text', 'Others')
@@ -248,7 +396,7 @@ describe('BarChart', () => {
       mountChart({
         data: byRegion,
         y: 'amount',
-        series: 'region',
+        splitBy: 'region',
         maxSeries: 2,
         seriesConfig: { __others__: { label: 'Everywhere else' } },
       })
@@ -262,7 +410,7 @@ describe('BarChart', () => {
       mountChart({
         data: byRegion,
         y: 'amount',
-        series: 'region',
+        splitBy: 'region',
         maxSeries: 3,
         stacked: 'normalized',
       })
@@ -283,14 +431,14 @@ describe('BarChart', () => {
         'Target',
       )
       // An annotation, not a series: the legend still lists the two columns.
-      cy.get('[data-slot="chart-legend"] button').should('have.length', 2)
+      cy.get('[data-slot="chart-legend"] [aria-pressed]').should(
+        'have.length',
+        2,
+      )
       bars().should('have.length', data.length * 2)
     })
 
     it('keeps the rule while a legend toggle hides a series', () => {
-      // Inside refunds' own range, so the rule is still on the scale once the
-      // taller series goes: a line off the end of the axis is not drawn, which
-      // would pass this test for the wrong reason.
       mountChart({ referenceLines: [{ value: 5, label: 'Target' }] })
       cy.get('[aria-label="Hide Sales"]').click()
       bars().should('have.length', data.length)
@@ -298,6 +446,63 @@ describe('BarChart', () => {
         'contain.text',
         'Target',
       )
+    })
+
+    it('stretches the value axis to a target above the data', () => {
+      mountChart({ referenceLines: [{ value: 300, label: 'Goal' }] })
+      cy.get('[data-slot="chart-plot"] svg text')
+        .should('contain.text', 'Goal')
+        .and('contain.text', '300')
+    })
+
+    /** The label's box, wholly inside the canvas echarts draws on. */
+    function labelInsideCanvas(label: string) {
+      cy.get('[data-slot="chart-plot"] svg').then(($svg) => {
+        const canvas = $svg[0].getBoundingClientRect()
+        const text = [...$svg[0].querySelectorAll('text')].find(
+          (el) => el.textContent === label,
+        )
+        const box = text!.getBoundingClientRect()
+        expect(box.top).to.be.at.least(canvas.top)
+        expect(box.bottom).to.be.at.most(canvas.bottom)
+        expect(box.left).to.be.at.least(canvas.left)
+        expect(box.right).to.be.at.most(canvas.right)
+      })
+    }
+
+    // The scale ends at 25, so a goal there is drawn on the top edge of the plot.
+    it('keeps the label of a rule at the top of the scale on the canvas', () => {
+      mountChart({ referenceLines: [{ value: 25, label: 'Goal' }] })
+      cy.get('[data-slot="chart-plot"] svg text').should('contain.text', 'Goal')
+      labelInsideCanvas('Goal')
+    })
+
+    // 0 to 30 ticks every 5. Raised to 35, echarts would pick a step of 10 for
+    // the new span and leave 35 hanging off a 30 tick.
+    it('keeps the tick step when the axis goes up for a label', () => {
+      mountChart({ referenceLines: [{ value: 30, label: 'Goal' }] })
+      cy.get('[data-slot="chart-plot"] svg text')
+        .should('contain.text', '35')
+        .and('contain.text', '25')
+      labelInsideCanvas('Goal')
+    })
+
+    it('keeps the label of a rule at the end of a row chart on the canvas', () => {
+      mountChart({
+        horizontal: true,
+        referenceLines: [{ value: 25, label: 'Goal' }],
+      })
+      cy.get('[data-slot="chart-plot"] svg text').should('contain.text', 'Goal')
+      labelInsideCanvas('Goal')
+    })
+
+    it('keeps the label of a rule at the bottom of the scale on the canvas', () => {
+      mountChart({ referenceLines: [{ value: -5, label: 'Floor' }] })
+      cy.get('[data-slot="chart-plot"] svg text').should(
+        'contain.text',
+        'Floor',
+      )
+      labelInsideCanvas('Floor')
     })
 
     it('draws a rule down the plot at a category', () => {
@@ -393,6 +598,33 @@ describe('BarChart', () => {
       })
     })
 
+    it('lays them flat and thins them once even a tilt would crowd', () => {
+      const days = Array.from(
+        { length: 30 },
+        (_, i) => `${String(i + 1).padStart(2, '0')}-09-2026`,
+      )
+      cy.mount(
+        defineComponent({
+          setup() {
+            return () =>
+              h('div', { style: 'width: 420px; height: 300px' }, [
+                h(BarChart, {
+                  data: days.map((day, i) => ({ day, count: i % 4 })),
+                  x: 'day',
+                  y: 'count',
+                  echartOptions: { animation: false },
+                }),
+              ])
+          },
+        }),
+      )
+      const text = '[data-slot="chart-plot"] svg text'
+      cy.get(text).should('contain.text', '01-09-2026')
+      cy.get(text).should('contain.text', '30-09-2026')
+      cy.get(text).should('not.contain.text', '02-09-2026')
+      tilted().should('not.exist')
+    })
+
     it('stacks a row chart’s labels down the side, never tilted', () => {
       mountLongLabels({ horizontal: true })
       tilted().should('not.exist')
@@ -423,6 +655,18 @@ describe('BarChart', () => {
       mountChart({ data: [] })
       cy.contains('No data to show').should('be.visible')
       bars().should('not.exist')
+      container().should('have.attr', 'data-state', 'empty')
+    })
+
+    it('says so when no row carries a number for a series', () => {
+      mountChart({ y: ['typo'] })
+      cy.contains('No data to show').should('be.visible')
+      container().should('have.attr', 'data-state', 'empty')
+    })
+
+    it('says so once the legend has switched every series off', () => {
+      mountChart({ hiddenSeries: ['sales', 'refunds'] })
+      cy.contains('No data to show').should('be.visible')
       container().should('have.attr', 'data-state', 'empty')
     })
 
@@ -479,6 +723,15 @@ describe('BarChart', () => {
       cy.get('[data-slot="chart-header"]').should('contain.text', 'Week')
     })
 
+    // The mark belongs to the title, so it is forwarded to the container
+    // rather than folded into `#actions` at the far end of the row.
+    it('forwards a title suffix to the header', () => {
+      mountChart({ title: 'Revenue' }, {
+        'title-suffix': () => h('span', { id: 'lock' }, '*'),
+      } as any)
+      cy.get('[data-slot="chart-header"] #lock').should('exist')
+    })
+
     it('replaces the tooltip body with the app’s own', () => {
       // Opened from the keyboard rather than a hover: the cursor lands on a
       // known category, so the slot props are January's every run.
@@ -491,6 +744,126 @@ describe('BarChart', () => {
       cy.get('[data-slot="chart-tooltip"]')
         .should('contain.text', 'at Jan: 2')
         .and('not.contain.text', 'Sales')
+    })
+
+    describe('dismissal', () => {
+      function openTooltip() {
+        mountChart()
+        bars().should('have.length', data.length * 2)
+        plot().trigger('mousemove', 100, 150)
+        cy.get('[data-slot="chart-tooltip"]').should('exist')
+      }
+
+      it('closes when the page scrolls', () => {
+        openTooltip()
+        // Dispatched on the plot, not the window: a scroll event does not
+        // bubble, so this reaches the listener only through the capture phase.
+        // That is how a scroll inside a nested container arrives.
+        plot().then(($el) => $el[0].dispatchEvent(new Event('scroll')))
+        cy.get('[data-slot="chart-tooltip"]').should('not.exist')
+      })
+
+      it('closes when the window resizes', () => {
+        openTooltip()
+        cy.window().then((win) => win.dispatchEvent(new Event('resize')))
+        cy.get('[data-slot="chart-tooltip"]').should('not.exist')
+      })
+
+      it('closes when the pointer leaves the plot', () => {
+        openTooltip()
+        plot().trigger('pointerleave')
+        cy.get('[data-slot="chart-tooltip"]').should('not.exist')
+      })
+
+      // A finger leaves the plot when it lifts, at the end of the tap that
+      // opened the tooltip. echarts binds no touch events in this desktop
+      // Chrome, so the tooltip opens from the mouse and only the leave is a
+      // touch. Vue renders a close on the next tick, so wait for it.
+      it('stays open when a finger lifts off the plot', () => {
+        openTooltip()
+        plot().trigger('pointerleave', { pointerType: 'touch' })
+        cy.then(() => nextTick())
+        cy.get('[data-slot="chart-tooltip"]').should('contain.text', 'Jan')
+      })
+
+      it('closes when a touch lands outside the plot', () => {
+        openTooltip()
+        plot().trigger('pointerdown', { pointerType: 'touch' })
+        cy.then(() => nextTick())
+        cy.get('[data-slot="chart-tooltip"]').should('exist')
+        // The finger lifts, as it does at the end of a tap.
+        cy.document().then((doc) =>
+          doc.dispatchEvent(new Event('touchend', { bubbles: true })),
+        )
+        // On the body itself: `trigger` would fire at the body's centre, which
+        // the chart covers.
+        cy.document().then((doc) =>
+          doc.body.dispatchEvent(
+            Object.assign(new Event('pointerdown', { bubbles: true }), {
+              pointerType: 'touch',
+            }),
+          ),
+        )
+        cy.get('[data-slot="chart-tooltip"]').should('not.exist')
+      })
+
+      it('closes when the window goes away', () => {
+        openTooltip()
+        cy.window().then((win) => win.dispatchEvent(new Event('blur')))
+        cy.get('[data-slot="chart-tooltip"]').should('not.exist')
+      })
+
+      it('closes when the tab is hidden', () => {
+        openTooltip()
+        cy.document().then((doc) => {
+          Object.defineProperty(doc, 'hidden', {
+            value: true,
+            configurable: true,
+          })
+          doc.dispatchEvent(new Event('visibilitychange'))
+        })
+        cy.get('[data-slot="chart-tooltip"]').should('not.exist')
+      })
+
+      it('closes when the rows behind it change', () => {
+        const rows = ref(data)
+        cy.mount(
+          defineComponent({
+            setup() {
+              return () =>
+                h('div', { style: 'width: 480px; height: 300px' }, [
+                  h(BarChart, {
+                    data: rows.value,
+                    x: 'month',
+                    y: ['sales', 'refunds'],
+                    echartOptions: { animation: false },
+                  }),
+                ])
+            },
+          }),
+        )
+        bars().should('have.length', data.length * 2)
+        plot().trigger('mousemove', 100, 150)
+        cy.get('[data-slot="chart-tooltip"]').should('exist')
+        cy.then(() => {
+          rows.value = data.map((row) => ({ ...row, sales: row.sales * 2 }))
+        })
+        cy.get('[data-slot="chart-tooltip"]').should('not.exist')
+      })
+    })
+
+    it('hands the plotted row to the tooltip slot', () => {
+      // The row carries every column, `tooltipColumns` or not: a tooltip the
+      // app draws itself needs no prop to reach one.
+      mountChart({ data: data.map((row) => ({ ...row, orders: 1000 })) }, {
+        tooltip: ({ rows }: any) => h('span', `${rows[0].orders} orders`),
+      } as any)
+      bars().should('have.length', data.length * 2)
+      plot().focus()
+      cy.get('[data-slot="chart-tooltip"]').should(
+        'contain.text',
+        '1000 orders',
+      )
     })
   })
 
@@ -520,8 +893,7 @@ describe('BarChart', () => {
       plot().focus()
       plot().type('{rightarrow}{enter}')
       cy.get('@onSelect').should('have.been.calledWithMatch', {
-        seriesName: 'sales',
-        dataIndex: 1,
+        name: 'sales',
         value: 20,
         row: { month: 'Feb', sales: 20 },
       })
@@ -535,8 +907,7 @@ describe('BarChart', () => {
       plot().focus()
       plot().type('{downarrow}{enter}')
       cy.get('@onSelect').should('have.been.calledWithMatch', {
-        seriesName: 'refunds',
-        dataIndex: 0,
+        name: 'refunds',
         value: 4,
       })
     })
@@ -547,8 +918,7 @@ describe('BarChart', () => {
       plot().focus()
       plot().type('{downarrow}{uparrow}{enter}')
       cy.get('@onSelect').should('have.been.calledWithMatch', {
-        seriesName: 'sales',
-        dataIndex: 0,
+        name: 'sales',
         value: 10,
       })
     })
