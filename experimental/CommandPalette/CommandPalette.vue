@@ -185,19 +185,15 @@ watch(
   { flush: 'post' },
 )
 
-// Rows can change while the query stays put (a mode switch, late rows, a row
-// that stops matching). Keep one highlighted: the same value, else the first.
 watch(
   () => Array.from(items.value.values(), (item) => item.visible.value),
   () => {
     if (listbox.value?.highlightedElement?.isConnected) return
-    // Reka drops an unmounted row from its collection a tick later.
     nextTick(restoreHighlight)
   },
   { flush: 'post' },
 )
 
-// Reka clears the highlight on pointer leave; `activeValue` still holds the row.
 function onLeave() {
   nextTick(restoreHighlight)
 }
