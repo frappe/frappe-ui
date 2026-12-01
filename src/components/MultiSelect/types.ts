@@ -27,6 +27,7 @@ export interface MultiSelectItemSlots<TProps> {
 }
 
 export interface MultiSelectOption {
+  type?: 'option'
   label: string
   value: string | number
   icon?: string | Component
@@ -42,15 +43,42 @@ export interface MultiSelectOption {
   [key: string]: any
 }
 
+export type MultiSelectCustomOptionContext = {
+  query: string
+}
+
+/**
+ * A row that runs an action instead of toggling a value. It never enters the
+ * model, never shows a checkbox, and never comes back in `selectedOptions`.
+ */
+export type MultiSelectCustomOption = {
+  type: 'custom'
+  key: string
+  label: string
+  icon?: string | Component
+  description?: string
+  disabled?: boolean
+  /** Dispatches the row to the `#item-<slot>` template slot. */
+  slot?: string
+  /** Per-item inline slot implementations for the row shell. */
+  slots?: MultiSelectItemSlots<MultiSelectItemSlotProps>
+  onClick: (context: MultiSelectCustomOptionContext) => void
+  /** Leaves the popover open after the row is chosen. */
+  keepOpen?: boolean
+  /** Decides when the row shows. Runs before typing and under `filterable: false`. */
+  condition?: (context: MultiSelectCustomOptionContext) => boolean
+  [key: string]: any
+}
+
 export interface MultiSelectGroupedOption {
   key?: string | number
   group: string
   hideLabel?: boolean
-  options: MultiSelectOption[]
+  options: Array<MultiSelectOption | MultiSelectCustomOption>
 }
 
 export type MultiSelectOptions = Array<
-  MultiSelectOption | MultiSelectGroupedOption
+  MultiSelectOption | MultiSelectCustomOption | MultiSelectGroupedOption
 >
 
 export interface MultiSelectProps extends InputLabelingProps {
@@ -192,7 +220,7 @@ export interface MultiSelectSummarySlotProps extends MultiSelectSlotProps {
 
 export interface MultiSelectItemSlotProps {
   /** Item currently being rendered. */
-  item: MultiSelectOption
+  item: MultiSelectOption | MultiSelectCustomOption
 
   /** Current search query — empty when the user hasn't typed since opening. */
   query: string

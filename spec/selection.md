@@ -62,7 +62,7 @@ component. Write the class out in full — a name built at runtime
 `Combobox` and `MultiSelect` accept groups. A group is `{ group, options }`,
 with an optional `key` and `hideLabel`. `Select` takes a flat list only.
 
-`Combobox` also accepts an action row: `{ type: 'custom', key, label, onClick }`,
+`Combobox` and `MultiSelect` also accept an action row: `{ type: 'custom', key, label, onClick }`,
 with an optional `condition` deciding when it shows and `keepOpen` to leave the
 popover open after a click. Both callbacks receive `{ query }`.
 
@@ -361,6 +361,9 @@ than normalized copies, so extra fields survive.
 
 The footer holds Clear All and Select All. `#footer` replaces it and receives
 `selectAll` next to `clear`. `selectAll` skips disabled options.
+
+A `type: 'custom'` row behaves as it does in `Combobox` (see below). It never
+enters the model, has no checkbox, and `selectAll` skips it.
 
 For a chips trigger, take `#trigger` and render `selectedOptions` yourself.
 [`TagsTrigger.vue`](../src/components/MultiSelect/stories/TagsTrigger.vue) is
