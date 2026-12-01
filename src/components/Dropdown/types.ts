@@ -1,5 +1,10 @@
 import type { ButtonProps } from '../Button'
-import type { MenuOptions, MenuSlotProps, MenuSlots } from '../Menu/types'
+import type {
+  MenuDynamicSlots,
+  MenuFixedSlots,
+  MenuOptions,
+  MenuSlotProps,
+} from '../Menu/types'
 
 export type {
   MenuTheme as DropdownTheme,
@@ -9,7 +14,6 @@ export type {
   MenuActionOption as DropdownActionOption,
   MenuSwitchOption as DropdownSwitchOption,
   MenuSubmenuOption as DropdownSubmenuOption,
-  MenuComponentOption as DropdownComponentOption,
   MenuGroupOption as DropdownGroupOption,
   MenuOption as DropdownOption,
   MenuItem as DropdownItem,
@@ -18,8 +22,8 @@ export type {
   MenuItemSlotProps as DropdownItemSlotProps,
   MenuGroupSlotProps as DropdownGroupSlotProps,
 } from '../Menu/types'
+import type { PortalTarget } from '../../composables/usePortalTarget'
 
-export type DropdownPlacement = 'left' | 'right' | 'center'
 export type DropdownSide = 'top' | 'right' | 'bottom' | 'left'
 export type DropdownAlign = 'start' | 'center' | 'end'
 
@@ -36,12 +40,6 @@ export interface DropdownProps {
   /** Alignment of the dropdown content along the trigger edge. */
   align?: DropdownAlign
 
-  /**
-   * Placement of the dropdown relative to the trigger.
-   * @deprecated use `align` instead; `placement` remains as a back-compat alias through v1.x
-   */
-  placement?: DropdownPlacement
-
   /** Side of the trigger the dropdown appears on. */
   side?: DropdownSide
 
@@ -51,33 +49,34 @@ export interface DropdownProps {
   /** Whether the dropdown width should match the trigger element. */
   matchTriggerWidth?: boolean
 
-  /** Teleport target for dropdown portal content. */
-  portalTo?: string | HTMLElement
+  /** Teleport target for dropdown portal content. Unset, an embedding host's target is used, else `body`. */
+  portalTo?: PortalTarget
 }
 
 export interface DropdownTriggerSlotProps extends MenuSlotProps {
+  /** Fallthrough attributes passed to the trigger slot at runtime. */
+  [key: string]: any
+
   /** Whether the dropdown menu is currently open. */
   open: boolean
 
   /** Whether the trigger should render as disabled. */
   disabled: boolean
-
-  [key: string]: any
+  /** Sets the dropdown open state. */
+  setOpen: (value: boolean) => void
+  /** Closes the dropdown. */
+  close: () => void
 }
 
-export type DropdownSlots = Omit<MenuSlots, 'default' | 'trigger'> & {
-  /** Alternate trigger renderer. */
-  default?: (props: DropdownTriggerSlotProps) => any
-  /** Explicit trigger slot renderer. */
-  trigger?: (props: DropdownTriggerSlotProps) => any
-}
+export type DropdownSlots = MenuFixedSlots &
+  MenuDynamicSlots & {
+    /** Alternate trigger renderer. */
+    default?: (props: DropdownTriggerSlotProps) => any
+    /** Explicit trigger slot renderer. */
+    trigger?: (props: DropdownTriggerSlotProps) => any
+  }
 
 export interface DropdownEmits {
   /** Fired when the dropdown open state changes. */
   'update:open': [value: boolean]
-}
-
-export interface DropdownExposed {
-  /** Closes the dropdown menu. */
-  close: () => void
 }

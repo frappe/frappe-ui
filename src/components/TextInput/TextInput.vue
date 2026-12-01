@@ -2,7 +2,7 @@
   <LabelingWrapper
     :enabled="hasLabeling"
     :wrapper-class="['space-y-1.5', attrs.class]"
-    :wrapper-style="attrs.style"
+    :wrapper-style="attrs.style as StyleValue"
   >
     <InputLabel
       v-if="props.label || $slots.label"
@@ -10,7 +10,6 @@
       :for-id="inputId"
       :label="props.label"
       :required="props.required"
-      class="text-p-sm-medium text-ink-gray-7"
     >
       <template v-if="$slots.label" #default="slotProps">
         <slot name="label" v-bind="slotProps" />
@@ -68,23 +67,24 @@
     >
       <slot v-if="$slots.description" name="description" />
     </InputDescription>
-    <InputError
-      v-if="hasError"
-      :id="errorMessageId"
-      :lines="errorLines"
-    />
+    <InputError v-if="hasError" :id="errorMessageId" :lines="errorLines" />
   </LabelingWrapper>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useAttrs, useSlots } from 'vue'
+import { computed, ref, useAttrs } from 'vue'
+import type { StyleValue } from 'vue'
 import debounce from '../../utils/debounce'
+import { resolvePropValue } from '../../utils/resolvePropValue'
 import { useInputLabeling } from '../../composables/useInputLabeling'
+import { useReactiveSlots } from '../../composables/useReactiveSlots'
 import InputLabel from '../InputLabeling/InputLabel.vue'
 import InputDescription from '../InputLabeling/InputDescription.vue'
 import InputError from '../InputLabeling/InputError.vue'
 import LabelingWrapper from '../InputLabeling/LabelingWrapper.vue'
-import type { TextInputEmits, TextInputProps } from './types'
+import type { InputSize } from '../../composables/inputTypes'
+import type { TextInputEmits, TextInputExposed, TextInputProps } from './types'
+import { withInvalidBorder } from '../../utils/invalidBorder'
 
 defineOptions({
   inheritAttrs: false,
@@ -96,10 +96,35 @@ const props = withDefaults(defineProps<TextInputProps>(), {
   variant: 'subtle',
 })
 
-const emit = defineEmits<TextInputEmits>()
-const slots = useSlots()
+const SIZE_FALLBACK = 'sm'
+const SIZE_CONTEXT = { component: 'TextInput', prop: 'size' } as const
 
-defineSlots<{
+// Heights are fixed, not derived from line-height: 24/28/32/40px.
+const sizeClassesBySize: Record<InputSize, string> = {
+  xs: 'text-xs rounded-3 h-6',
+  sm: 'text-base rounded-4 h-7',
+  md: 'text-base rounded-4 h-8',
+  lg: 'text-lg rounded-5 h-10',
+}
+
+const prefixPaddingBySize: Record<InputSize, string> = {
+  xs: 'ps-1.5',
+  sm: 'ps-2',
+  md: 'ps-2.5',
+  lg: 'ps-3',
+}
+
+const suffixPaddingBySize: Record<InputSize, string> = {
+  xs: 'pe-1.5',
+  sm: 'pe-2',
+  md: 'pe-2.5',
+  lg: 'pe-3',
+}
+
+const emit = defineEmits<TextInputEmits>()
+const slots = useReactiveSlots<typeof declaredSlots>()
+
+const declaredSlots = defineSlots<{
   /** Content rendered before the input (left side) */
   prefix?: () => any
 
@@ -135,35 +160,49 @@ const {
   size: () => props.size,
   variant: () => props.variant,
   disabled: () => props.disabled,
+  hasLabelSlot: () => Boolean(slots.label),
+  hasDescriptionSlot: () => Boolean(slots.description),
 })
 
 const hasLabeling = computed(() => {
   return Boolean(
     props.label ||
-      props.description ||
-      hasError.value ||
-      slots.label ||
-      slots.description,
+    props.description ||
+    hasError.value ||
+    slots.label ||
+    slots.description,
   )
 })
 
 const inputRef = ref<HTMLInputElement | null>(null)
 
-defineExpose({ el: inputRef })
+function focus(options?: FocusOptions) {
+  inputRef.value?.focus(options)
+}
+
+// A getter rather than `computed(...)`: Vue unwraps a handed-back ref/computed
+// at the proxy boundary regardless, but `defineExpose<TextInputExposed>`
+// type-checks the object literal itself, and a ComputedRef doesn't
+// structurally match the plain `HTMLInputElement | null` the type declares.
+defineExpose<TextInputExposed>({
+  /** Moves focus to the input. */
+  focus,
+  get inputElement() {
+    return inputRef.value
+  },
+})
 
 const textColor = computed(() => {
   return props.disabled ? 'text-ink-gray-5' : 'text-ink-gray-8'
 })
 
 const inputClasses = computed(() => {
-  let sizeClasses = {
-    sm: 'text-base rounded h-7',
-    md: 'text-base rounded h-8',
-    lg: 'text-lg rounded-md h-10',
-    xl: 'text-2xl rounded-md h-10',
-  }[props.size]
-
-  let paddingClasses = {
+  const paddingBySize: Record<InputSize, string[]> = {
+    xs: [
+      'py-1',
+      slots.prefix ? 'ps-7' : 'ps-1.5',
+      slots.suffix ? 'pe-7' : 'pe-1.5',
+    ],
     sm: [
       'py-1.5',
       slots.prefix ? 'ps-8' : 'ps-2',
@@ -179,12 +218,21 @@ const inputClasses = computed(() => {
       slots.prefix ? 'ps-10' : 'ps-3',
       slots.suffix ? 'pe-10' : 'pe-3',
     ],
-    xl: [
-      'py-1.5',
-      slots.prefix ? 'ps-10' : 'ps-3',
-      slots.suffix ? 'pe-10' : 'pe-3',
-    ],
-  }[props.size]
+  }
+
+  let sizeClasses = resolvePropValue(
+    sizeClassesBySize,
+    props.size,
+    SIZE_FALLBACK,
+    SIZE_CONTEXT,
+  )
+
+  let paddingClasses = resolvePropValue(
+    paddingBySize,
+    props.size,
+    SIZE_FALLBACK,
+    SIZE_CONTEXT,
+  )
 
   let variant = props.disabled ? 'disabled' : props.variant
   let variantClasses = {
@@ -198,34 +246,36 @@ const inputClasses = computed(() => {
         ? 'border-outline-gray-2'
         : 'border-transparent',
     ],
-    ghost: 'border-0 focus:ring-0 focus-visible:outline-none',
+    ghost: 'border-0 bg-transparent focus:ring-0 focus-visible:outline-none',
   }[variant]
 
   return [
     sizeClasses,
     paddingClasses,
-    variantClasses,
+    typeof variantClasses === 'string'
+      ? withInvalidBorder(variantClasses, hasError.value)
+      : variantClasses,
     textColor.value,
-    'transition-colors w-full dark:[color-scheme:dark]',
+    'leading-tighter transition-colors w-full dark:[color-scheme:dark]',
   ]
 })
 
 let prefixClasses = computed(() => {
-  return {
-    sm: 'ps-2',
-    md: 'ps-2.5',
-    lg: 'ps-3',
-    xl: 'ps-3',
-  }[props.size]
+  return resolvePropValue(
+    prefixPaddingBySize,
+    props.size,
+    SIZE_FALLBACK,
+    SIZE_CONTEXT,
+  )
 })
 
 let suffixClasses = computed(() => {
-  return {
-    sm: 'pe-2',
-    md: 'pe-2.5',
-    lg: 'pe-3',
-    xl: 'pe-3',
-  }[props.size]
+  return resolvePropValue(
+    suffixPaddingBySize,
+    props.size,
+    SIZE_FALLBACK,
+    SIZE_CONTEXT,
+  )
 })
 
 let emitChange = (value: string) => {

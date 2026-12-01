@@ -4,9 +4,8 @@ import { hasRenderableContent } from '../../utils/vnode'
 import {
   isEmojiIconString,
   isLucideIconString,
-  warnFeatherIconUsage,
+  warnUnsupportedIconString,
 } from '../../utils/iconString'
-import FeatherIcon from '../FeatherIcon.vue'
 import ItemListRow from '../ItemListRow/ItemListRow.vue'
 import Switch from '../Switch/Switch.vue'
 import MenuRenderContent from './MenuRenderContent.vue'
@@ -19,7 +18,7 @@ const props = withDefaults(
     close: () => void
     reserveIconSpace?: boolean
     trailing?: 'none' | 'submenu' | 'switch'
-    slotFns?: Record<string, ((props?: any) => any) | undefined>
+    slotFns?: import('./types').MenuSlots
   }>(),
   {
     reserveIconSpace: false,
@@ -27,7 +26,7 @@ const props = withDefaults(
   },
 )
 
-const itemSlotName = computed(() => {
+const itemSlotName = computed<`item-${string}` | undefined>(() => {
   return props.item.slot ? `item-${props.item.slot}` : undefined
 })
 
@@ -36,7 +35,7 @@ const isSelected = computed(() => {
 })
 
 watchEffect(() => {
-  warnFeatherIconUsage('Dropdown', 'item.icon', props.item.icon)
+  warnUnsupportedIconString('Dropdown', 'item.icon', props.item.icon)
 })
 
 const userPrefixContent = computed(() => {
@@ -146,15 +145,9 @@ function handleSwitchChange(value: boolean) {
         aria-hidden="true"
         >{{ item.icon }}</span
       >
-      <FeatherIcon
-        v-else-if="item.icon && typeof item.icon === 'string'"
-        :name="item.icon"
-        :class="[menuClasses.itemIcon, getMenuIconColor(item)]"
-        aria-hidden="true"
-      />
       <component
         :is="item.icon"
-        v-else-if="item.icon"
+        v-else-if="item.icon && typeof item.icon !== 'string'"
         :class="[menuClasses.itemIcon, getMenuIconColor(item)]"
       />
       <div
@@ -174,10 +167,17 @@ function handleSwitchChange(value: boolean) {
         :content="itemSlotsLabelContent"
       />
       <div v-else class="min-w-0">
-        <div :class="['truncate', getMenuTextColor(item)]">
+        <div
+          :class="['truncate leading-tighter', getMenuTextColor(item)]"
+          :title="item.label"
+        >
           {{ item.label }}
         </div>
-        <div v-if="item.description" class="truncate text-p-sm text-ink-gray-5">
+        <div
+          v-if="item.description"
+          class="truncate text-p-sm text-ink-gray-5"
+          :title="item.description"
+        >
           {{ item.description }}
         </div>
       </div>
@@ -191,16 +191,15 @@ function handleSwitchChange(value: boolean) {
       />
       <Switch
         v-else-if="trailing === 'switch'"
-        class="ml-auto"
-        label-classes="cursor-pointer font-normal"
+        class="ms-auto"
         :disabled="item.disabled"
         :model-value="item.switchValue || false"
-        @change="handleSwitchChange"
+        @update:model-value="handleSwitchChange"
       />
       <span
         v-else-if="trailing === 'submenu'"
         :class="[
-          'lucide-chevron-right',
+          'lucide-chevron-right rtl:rotate-180',
           menuClasses.chevronIcon,
           getMenuIconColor(item),
         ]"

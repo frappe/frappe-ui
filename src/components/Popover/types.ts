@@ -1,20 +1,6 @@
+import type { PortalTarget } from '../../composables/usePortalTarget'
 export type PopoverSide = 'top' | 'right' | 'bottom' | 'left'
 export type PopoverAlign = 'start' | 'center' | 'end'
-
-/** Legacy placement union (deprecated — use `side` + `align`). */
-export type PopoverPlacement =
-  | 'top-start'
-  | 'top-end'
-  | 'bottom-start'
-  | 'bottom-end'
-  | 'right-start'
-  | 'right-end'
-  | 'left-start'
-  | 'left-end'
-  | 'top'
-  | 'bottom'
-  | 'right'
-  | 'left'
 
 export interface PopoverProps {
   /** Controls visibility (v-model:open). */
@@ -29,14 +15,36 @@ export interface PopoverProps {
   /** Distance in px between the trigger and the content. */
   offset?: number
 
-  /** Where to portal the content. */
-  portalTo?: string | HTMLElement
+  /** Where to portal the content. Unset, an embedding host's target is used, else `body`. */
+  portalTo?: PortalTarget
 
   /** Padding in px kept from the viewport edge during collision handling. */
   collisionPadding?: number
 
   /** Whether the popover closes on outside interaction (click/focus). */
   dismissible?: boolean
+
+  /**
+   * Whether the content takes focus when it opens. Set to `false` when typing
+   * in the trigger drives the panel, so the caret stays in the input.
+   * Default: `true`.
+   */
+  autoFocus?: boolean
+
+  /**
+   * What opens the popover. `click` toggles it from the trigger element.
+   * `manual` does nothing on click; only `v-model:open` opens and closes it.
+   * In `manual` mode the trigger gets no `aria-expanded` or `aria-controls`.
+   * Default: `click`.
+   */
+  trigger?: 'click' | 'manual'
+
+  /**
+   * Element to position the content against, instead of the trigger. Use it
+   * when the trigger is a labelled field, so the panel sits under the input row
+   * rather than under the description.
+   */
+  reference?: Element
 
   /** Whether the content's min-width matches the trigger width. */
   matchTriggerWidth?: boolean
@@ -52,64 +60,33 @@ export interface PopoverProps {
    * surface.
    */
   arrow?: boolean
-
-  // ---------------------------------------------------------------------------
-  // Deprecated props (kept working through v1.x — see Popover.vue back-compat).
-  // ---------------------------------------------------------------------------
-
-  /** @deprecated Use `open` / `v-model:open`. */
-  show?: boolean
-
-  /** @deprecated Use `<HoverCard>` for hover behavior. */
-  trigger?: 'click' | 'hover'
-
-  /** @deprecated Use `<HoverCard>` (`hoverDelay`, in seconds). */
-  hoverDelay?: number
-
-  /** @deprecated Use `<HoverCard>` (`leaveDelay`, in seconds). */
-  leaveDelay?: number
-
-  /** @deprecated Use `side` + `align`. */
-  placement?: PopoverPlacement
-
-  /** @deprecated Use the `data-slot` CSS hooks (no-op). */
-  popoverClass?: string | object | Array<string | object>
-
-  /** @deprecated Motion is now built in (no-op). */
-  transition?: 'default' | null
-
-  /** @deprecated Use `dismissible`. */
-  hideOnBlur?: boolean
-
-  /** @deprecated Use `matchTriggerWidth`. */
-  matchTargetWidth?: boolean
 }
 
 export interface PopoverEmits {
-  /** Fired when the open state changes (canonical). */
+  /** Fired when the open state changes. */
   (event: 'update:open', value: boolean): void
   /** Fired when the popover opens. */
   (event: 'open'): void
   /** Fired when the popover closes. */
   (event: 'close'): void
-  /** @deprecated Use `update:open`. */
-  (event: 'update:show', value: boolean): void
 }
 
-/** Slot props passed to the new `#trigger` / `#default` slots. */
+/** Slot props passed to the `#trigger` and `#default` slots. */
 export interface PopoverSlotProps {
-  open: () => void
+  /** Whether the popover is currently open. */
+  open: boolean
+  /** Closes the popover. No-op when it is already closed. */
   close: () => void
+  /** Sets the popover open state. */
+  setOpen: (value: boolean) => void
 }
 
-/**
- * Slot props passed to the deprecated `#target` / `#body` / `#body-main`
- * slots. Preserved verbatim so existing callers do not double-toggle.
- */
-export interface PopoverLegacySlotProps {
-  togglePopover: () => void
-  updatePosition: () => void
+/** What a `<Popover>` template ref exposes. */
+export interface PopoverExposed {
+  /** Opens the popover. No-op when it is already open. */
   open: () => void
+  /** Closes the popover. No-op when it is already closed. */
   close: () => void
-  isOpen: boolean
+  /** The content element. `null` while the popover is closed. */
+  contentEl: HTMLElement | null
 }

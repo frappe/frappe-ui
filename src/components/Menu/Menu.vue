@@ -5,11 +5,11 @@ import MenuItemContent from './MenuItemContent.vue'
 import MenuRenderContent from './MenuRenderContent.vue'
 import MenuRenderContentAsChild from './MenuRenderContentAsChild.vue'
 import type { MenuOption, MenuProps } from './types'
+import { usePortalTarget } from '../../composables/usePortalTarget'
 import {
   menuClasses,
   getMenuBackgroundColor,
   groupHasIcons,
-  isMenuComponentOption,
   isMenuSubmenuOption,
   isMenuSwitchOption,
   normalizeMenuOptions,
@@ -21,8 +21,9 @@ defineOptions({
 
 const props = withDefaults(defineProps<MenuProps>(), {
   groups: () => [],
-  portalTo: 'body',
 })
+
+const portalTarget = usePortalTarget(() => props.portalTo)
 
 const router = useRouter()
 
@@ -35,9 +36,9 @@ async function handleItemSelect(item: MenuOption, event: Event) {
     await router.push(item.route)
     return
   }
-  ;(item.onClick as ((event: PointerEvent) => void) | undefined)?.(
-    event as PointerEvent,
-  )
+  if (!isMenuSwitchOption(item) && !isMenuSubmenuOption(item)) {
+    item.onClick?.(event)
+  }
 }
 </script>
 
@@ -89,11 +90,12 @@ async function handleItemSelect(item: MenuOption, event: Event) {
             />
           </component>
 
-          <component :is="primitives.Portal" :to="portalTo">
+          <component :is="primitives.Portal" :to="portalTarget">
             <component
               :is="primitives.SubContent"
               data-slot="content"
               :class="menuClasses.content"
+              :style="{ '--menu-max-width': maxWidth }"
               :side-offset="4"
             >
               <Menu
@@ -101,6 +103,7 @@ async function handleItemSelect(item: MenuOption, event: Event) {
                 :close="close"
                 :slot-fns="slotFns"
                 :portal-to="portalTo"
+                :max-width="maxWidth"
                 :primitives="primitives"
               />
             </component>
@@ -111,7 +114,7 @@ async function handleItemSelect(item: MenuOption, event: Event) {
           v-else-if="isMenuSwitchOption(item)"
           data-slot="item"
           :data-disabled="item.disabled ? '' : undefined"
-          class="rounded"
+          class="rounded-4"
         >
           <MenuItemContent
             :item="item"
@@ -158,19 +161,6 @@ async function handleItemSelect(item: MenuOption, event: Event) {
 
         <component
           :is="primitives.Item"
-          v-else-if="isMenuComponentOption(item)"
-          as-child
-          data-slot="item"
-          :data-disabled="item.disabled ? '' : undefined"
-          :disabled="item.disabled"
-          class="data-[disabled]:cursor-not-allowed"
-          @select="handleItemSelect(item, $event)"
-        >
-          <component :is="item.component" :active="false" />
-        </component>
-
-        <component
-          :is="primitives.Item"
           v-else
           data-slot="item"
           :data-disabled="item.disabled ? '' : undefined"
@@ -199,40 +189,32 @@ async function handleItemSelect(item: MenuOption, event: Event) {
 
 <style scoped>
 /*
- * Shared menu entrance/exit. Both Dropdown and ContextMenu render this
- * component inside their `.menu-content` wrapper, so keeping the animated
- * keyframes + reduced-motion reset here guarantees they ship whenever either
- * menu is used (the package ships source and is tree-shaken per component).
- * Dropdown's keyboard-only `instant` motion stays in Dropdown.vue.
+ * Shared menu motion. Both Dropdown and ContextMenu render this component
+ * inside their `.menu-content` wrapper, so keeping the rule here guarantees it
+ * ships whenever either menu is used (the package ships source and is
+ * tree-shaken per component).
+ *
+ * Neither menu scales in. A menu appears at a fixed spot — under the trigger,
+ * or at the cursor — with no transform-origin tying it to that point, so the
+ * entrance grew it from its own middle and only added latency between the
+ * press and the content. The ~80ms fade that remains masks the 1-frame
+ * position-settle reka performs after mount.
  */
-@keyframes menu-in {
+:global(.menu-content[data-motion='instant'][data-state='open']) {
+  animation: menu-instant-fade 80ms linear;
+}
+
+:global(.menu-content[data-motion='instant'][data-state='closed']) {
+  animation: none;
+}
+
+@keyframes menu-instant-fade {
   from {
     opacity: 0;
-    transform: scale(0.95);
   }
   to {
     opacity: 1;
-    transform: scale(1);
   }
-}
-
-@keyframes menu-out {
-  from {
-    opacity: 1;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-}
-
-:global(.menu-content[data-motion='animated'][data-state='open']) {
-  animation: menu-in 100ms ease-out;
-}
-
-:global(.menu-content[data-motion='animated'][data-state='closed']) {
-  animation: menu-out 75ms ease-in;
 }
 
 @media (prefers-reduced-motion: reduce) {

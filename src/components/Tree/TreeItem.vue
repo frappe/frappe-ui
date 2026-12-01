@@ -18,8 +18,12 @@
   >
     <div
       data-slot="row"
-      class="frappe-tree-row group/row relative flex items-center gap-1.5 rounded-md px-1.5 hover:bg-surface-gray-2"
-      :class="ctx.draggable.value && !ctx.disabled.value ? 'cursor-grab' : ''"
+      class="frappe-tree-row group/row relative flex items-center gap-1.5 rounded-5 px-1.5"
+      :class="[
+        ctx.draggable.value && !ctx.disabled.value ? 'cursor-grab' : '',
+        // When the row is fully overridden via #item, the consumer owns its hover/selected surface
+        ctx.hasItemSlot.value ? '' : 'hover:bg-surface-gray-2',
+      ]"
       :draggable="ctx.draggable.value && !ctx.disabled.value"
       @click="onRowClick"
       @dragstart="ctx.onDragStart($event, node, parent)"
@@ -29,7 +33,7 @@
       @drop.prevent="ctx.onDrop(node, parent)"
     >
       <!-- Fully-overridden item -->
-      <slot v-if="$slots.item" name="item" v-bind="slotProps" />
+      <slot v-if="ctx.hasItemSlot.value" name="item" v-bind="slotProps" />
 
       <!-- Default node rendering -->
       <template v-else>
@@ -38,14 +42,14 @@
           type="button"
           data-slot="toggle"
           :data-state="expanded ? 'expanded' : 'collapsed'"
-          class="flex size-5 shrink-0 items-center justify-center rounded text-ink-gray-5 hover:bg-surface-gray-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-outline-gray-3"
+          class="flex size-5 shrink-0 items-center justify-center rounded-4 text-ink-gray-5 hover:bg-surface-gray-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-outline-gray-3"
           :aria-label="expanded ? 'Collapse' : 'Expand'"
           tabindex="-1"
           @click.stop="ctx.toggle(node)"
         >
           <svg
             class="size-3.5 transition-transform duration-150 motion-reduce:transition-none"
-            :style="{ transform: expanded ? 'rotate(90deg)' : 'none' }"
+            :class="expanded ? 'rotate-90' : 'rtl:rotate-180'"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -62,10 +66,12 @@
         <slot name="item-prefix" v-bind="itemSlotProps" />
 
         <slot name="item-label" v-bind="itemSlotProps">
-          <span class="truncate text-base text-ink-gray-8">{{ label }}</span>
+          <span class="truncate text-base leading-tighter text-ink-gray-8">{{
+            label
+          }}</span>
         </slot>
 
-        <span class="ml-auto flex items-center">
+        <span class="ms-auto flex items-center">
           <slot name="item-suffix" v-bind="itemSlotProps" />
         </span>
       </template>
@@ -82,16 +88,14 @@
         :index="childIndex"
         :set-size="children.length"
       >
-        <template v-if="$slots.item" #item="p"
-          ><slot name="item" v-bind="p"
-        /></template>
-        <template v-if="$slots['item-label']" #item-label="p"
+        <template #item="p"><slot name="item" v-bind="p" /></template>
+        <template #item-label="p"
           ><slot name="item-label" v-bind="p"
         /></template>
-        <template v-if="$slots['item-prefix']" #item-prefix="p"
+        <template #item-prefix="p"
           ><slot name="item-prefix" v-bind="p"
         /></template>
-        <template v-if="$slots['item-suffix']" #item-suffix="p"
+        <template #item-suffix="p"
           ><slot name="item-suffix" v-bind="p"
         /></template>
       </TreeItem>
@@ -176,7 +180,7 @@ onBeforeUnmount(() => ctx.unregisterItem(key.value))
   height: var(--_tree-row-height);
 }
 .frappe-tree-group {
-  padding-left: var(--_tree-indent);
+  padding-inline-start: var(--_tree-indent);
 }
 
 /* ---- Connector guides (elbow lines) ---- */
@@ -188,17 +192,17 @@ onBeforeUnmount(() => ctx.unregisterItem(key.value))
 .frappe-tree[data-guides='connectors'] [role='group'] > li::before {
   content: '';
   position: absolute;
-  left: calc(var(--_tree-indent) / -2);
+  inset-inline-start: calc(var(--_tree-indent) / -2);
   top: 0;
   bottom: 0;
-  border-left: 1px solid var(--outline-gray-2, #e5e7eb);
+  border-inline-start: 1px solid var(--outline-gray-2, #e5e7eb);
 }
 
 /* horizontal elbow reaching each node */
 .frappe-tree[data-guides='connectors'] [role='group'] > li::after {
   content: '';
   position: absolute;
-  left: calc(var(--_tree-indent) / -2);
+  inset-inline-start: calc(var(--_tree-indent) / -2);
   top: calc(var(--_tree-row-height) / 2);
   width: calc(var(--_tree-indent) / 2);
   border-top: 1px solid var(--outline-gray-2, #e5e7eb);
@@ -209,14 +213,14 @@ onBeforeUnmount(() => ctx.unregisterItem(key.value))
   bottom: auto;
   height: calc(var(--_tree-row-height) / 2);
   border-bottom: 1px solid var(--outline-gray-2, #e5e7eb);
-  border-bottom-left-radius: 6px;
+  border-end-start-radius: 6px;
 }
 
 /* ---- Simple vertical lines ---- */
 .frappe-tree[data-guides='lines'] [role='group'] {
-  margin-left: calc(var(--_tree-indent) / 2);
-  border-left: 1px solid var(--outline-gray-2, #e5e7eb);
-  padding-left: calc(var(--_tree-indent) / 2) !important;
+  margin-inline-start: calc(var(--_tree-indent) / 2);
+  border-inline-start: 1px solid var(--outline-gray-2, #e5e7eb);
+  padding-inline-start: calc(var(--_tree-indent) / 2) !important;
 }
 
 /* ---- Drop indicators ---- */
@@ -252,10 +256,8 @@ onBeforeUnmount(() => ctx.unregisterItem(key.value))
   opacity: 0.4;
 }
 
-.frappe-tree [role='treeitem']:focus-visible {
-  outline: 2px solid var(--outline-blue-3, #2490ef);
-  outline-offset: -1px;
-  border-radius: 6px;
+.frappe-tree [role='treeitem']:focus-visible > [data-slot='row'] {
+  outline: var(--focus-outline-default);
 }
 .frappe-tree [role='treeitem']:focus {
   outline: none;

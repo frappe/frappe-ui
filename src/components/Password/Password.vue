@@ -1,5 +1,6 @@
 <template>
   <TextInput
+    ref="textInputRef"
     v-model="model"
     :type="show ? 'text' : 'password'"
     :label="label"
@@ -11,8 +12,8 @@
     :disabled="disabled"
     :placeholder="placeholder"
     :id="id"
-    @keydown.meta.i.prevent="show = !show"
-    @keydown.ctrl.i.prevent="show = !show"
+    @keydown.meta.i.prevent="toggle"
+    @keydown.ctrl.i.prevent="toggle"
   >
     <template v-if="$slots.label" #label="slotProps">
       <slot name="label" v-bind="slotProps" />
@@ -25,42 +26,43 @@
     </template>
     <template #suffix>
       <Tooltip>
-        <template #body>
-          <div
-            class="rounded bg-surface-gray-10 py-1.5 px-2 text-xs text-ink-base shadow-xl"
-          >
-            <span class="flex items-center gap-1">
-              {{ show ? 'Hide Password' : 'Show Password' }}
-              <KeyboardShortcut
-                bg
-                combo="Mod+I"
-                class="!bg-surface-gray-8 !text-ink-gray-2 px-1"
-              />
-            </span>
-          </div>
+        <template #content>
+          <span class="flex items-center gap-1.5">
+            {{ toggleLabel }}
+            <KeyboardShortcut combo="Mod+I" />
+          </span>
         </template>
-        <div>
+        <button
+          v-show="showEye"
+          type="button"
+          :aria-label="toggleLabel"
+          :disabled="disabled"
+          class="grid size-5 place-items-center rounded-3 text-ink-gray-5 hover:bg-surface-gray-3 hover:text-ink-gray-7 disabled:pointer-events-none"
+          @pointerdown.prevent
+          @click="toggle"
+          @keydown.meta.i.prevent="toggle"
+          @keydown.ctrl.i.prevent="toggle"
+        >
           <span
-            v-show="showEye"
             :class="show ? 'lucide-eye-off' : 'lucide-eye'"
-            class="size-3 cursor-pointer mr-1"
-            @click="show = !show"
+            class="size-3.5"
+            aria-hidden="true"
           />
-        </div>
+        </button>
       </Tooltip>
     </template>
   </TextInput>
 </template>
 
 <script setup lang="ts">
-import KeyboardShortcut from '../KeyboardShortcut.vue'
+import KeyboardShortcut from '../KeyboardShortcut/KeyboardShortcut.vue'
 import TextInput from '../TextInput/TextInput.vue'
 import Tooltip from '../Tooltip/Tooltip.vue'
-import { warnDeprecated } from '../../utils/warnDeprecated'
 import type { PasswordProps } from './types'
-import { computed, ref, watchEffect } from 'vue'
+import type { TextInputExposed } from '../TextInput/types'
+import { computed, ref } from 'vue'
 
-const props = withDefaults(defineProps<PasswordProps>(), {
+withDefaults(defineProps<PasswordProps>(), {
   size: 'sm',
   variant: 'subtle',
 })
@@ -68,20 +70,17 @@ const props = withDefaults(defineProps<PasswordProps>(), {
 /** The current password value (controlled). */
 const model = defineModel<string>()
 
-watchEffect(() => {
-  if (props.value != null) {
-    warnDeprecated('Password.value', 'v-model / modelValue')
-    if (model.value == null || model.value === '') {
-      model.value = props.value ?? ''
-    }
-  }
-})
-
 const show = ref(false)
-const showEye = computed(() => {
-  let v = model.value || props.value
-  return !v?.includes('*')
-})
+// Hide the eye only for a fully masked value from the server, like
+// `********`. A `*` typed as part of a real password must not hide it.
+const showEye = computed(() => !/^\*+$/.test(model.value ?? ''))
+const toggleLabel = computed(() =>
+  show.value ? 'Hide password' : 'Show password',
+)
+
+function toggle() {
+  show.value = !show.value
+}
 
 defineSlots<{
   /** Content shown before the input field (left icon / custom content) */
@@ -91,4 +90,20 @@ defineSlots<{
   /** Overrides the rendered description content. */
   description?: () => any
 }>()
+
+const textInputRef = ref<InstanceType<typeof TextInput> | null>(null)
+
+function focus(options?: FocusOptions) {
+  textInputRef.value?.focus(options)
+}
+
+// A getter rather than `computed(...)`: see TextInput.vue's defineExpose for
+// why — a ComputedRef doesn't structurally match the type's plain element.
+defineExpose<TextInputExposed>({
+  /** Moves focus to the password input. */
+  focus,
+  get inputElement() {
+    return textInputRef.value?.inputElement ?? null
+  },
+})
 </script>

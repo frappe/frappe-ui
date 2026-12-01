@@ -9,10 +9,12 @@ import {
 } from 'vue'
 import { computePosition, flip, offset, shift } from '@floating-ui/dom'
 import { CellSelection, cellAround, isInTable, selectionCell } from '@tiptap/pm/tables'
+import { documentDir } from '../../utils/document'
 import { verticalScrollParent } from './extensions/table/drag-scroll'
 import MenuItems from './MenuItems.vue'
 import TableContextMenu from './components/TableContextMenu.vue'
 import { tableToolbar } from './menu'
+import { usePortalTarget } from '#composables/usePortalTarget'
 import type { Editor } from './useEditor'
 import { useResolvedEditor } from './editor-context'
 import {
@@ -34,6 +36,8 @@ import {
  * self-prune when the Table extension is absent, so it's inert in a comment
  * editor.
  */
+const portalTarget = usePortalTarget()
+
 const props = defineProps<{
   // Optional inside <Editor> — falls back to the provided editor context.
   editor?: Editor | null
@@ -164,7 +168,12 @@ function openContextMenu(ed: Editor, clientX: number, clientY: number) {
     },
     closeOnAnchorPointerDown: true,
     animate: true,
-    floatingOptions: { placement: 'right-start', strategy: 'fixed', offset: 0 },
+    // Open toward the reading end: to the left of the cursor on an RTL page.
+    floatingOptions: {
+      placement: documentDir() === 'rtl' ? 'left-start' : 'right-start',
+      strategy: 'fixed',
+      offset: 0,
+    },
   })
 }
 
@@ -197,7 +206,10 @@ function onContextMenu(event: MouseEvent) {
     const cellDom = ed.view.nodeDOM($cell.pos)
     if (!(cellDom instanceof HTMLElement)) return
     const rect = cellDom.getBoundingClientRect()
-    point = { x: rect.left + Math.min(rect.width / 2, 24), y: rect.bottom - 4 }
+    // Near the cell's start edge, which is its right edge on an RTL page.
+    const inset = Math.min(rect.width / 2, 24)
+    const x = documentDir() === 'rtl' ? rect.right - inset : rect.left + inset
+    point = { x, y: rect.bottom - 4 }
   }
   event.preventDefault()
   // Keep an existing multi-cell selection when the click lands inside it — the
@@ -266,13 +278,13 @@ onBeforeUnmount(closeContextMenu)
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport :to="portalTarget ?? 'body'">
     <Transition name="table-menu">
       <div
         v-show="visible && editor"
         ref="floating"
         data-slot="table-menu"
-        class="fixed left-0 top-0 z-[100] flex items-center gap-1 rounded-lg border border-outline-gray-2 bg-surface-elevation-2 p-1 shadow-sm"
+        class="fixed left-0 top-0 z-[100] flex items-center gap-1 rounded-6 border border-outline-gray-2 bg-surface-elevation-2 p-1 shadow-sm"
       >
         <MenuItems v-if="editor" :editor="editor" :items="tableToolbar" />
       </div>

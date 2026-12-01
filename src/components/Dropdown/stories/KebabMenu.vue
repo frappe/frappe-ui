@@ -53,7 +53,7 @@ function rowActions(task: Task): DropdownOptions {
 
 <template>
   <div
-    class="w-80 divide-y divide-outline-gray-1 rounded-lg border border-outline-gray-1 bg-surface-base"
+    class="w-80 divide-y divide-outline-gray-1 rounded-6 border border-outline-gray-1 bg-surface-base"
   >
     <div
       v-for="task in tasks"
@@ -66,12 +66,11 @@ function rowActions(task: Task): DropdownOptions {
       </div>
 
       <Dropdown align="end" :options="rowActions(task)">
-        <template #trigger="{ open }">
+        <template #trigger>
           <Button
             variant="ghost"
             icon="lucide-more-horizontal"
-            :active="open"
-            aria-label="Row actions"
+            label="Row actions"
           />
         </template>
       </Dropdown>

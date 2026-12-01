@@ -7,13 +7,12 @@ import {
 } from 'reka-ui'
 import Checkbox from '../Checkbox/Checkbox.vue'
 import ItemListRow from '../ItemListRow/ItemListRow.vue'
-import LoadingIndicator from '../LoadingIndicator.vue'
+import { Spinner } from '../Spinner'
 import OptionIcon from '../shared/selection/OptionIcon.vue'
 import type { MultiSelectItemSlotProps, MultiSelectSize } from './types'
 import { createItemSlotRender } from '../shared/selection/createItemSlotRender'
 import { useEmptyValueMapping } from '../shared/selection/useEmptyValueMapping'
 import {
-  CREATE_OPTION_VALUE,
   EMPTY_VALUE_PREFIX,
   itemClasses,
   itemRootSizeClasses,
@@ -27,20 +26,15 @@ const props = defineProps<{
   groups: NormalizedGroup[]
   size: MultiSelectSize
   query: string
-  selectedValues: string[]
+  selectedValues: Array<string | number>
   loading: boolean
   hideSearch: boolean
   emptyText: string
-  showCreateOption: boolean
   showEmpty: boolean
   /** Parent's `useSlots()` result — forwarded so nested templates can dispatch. */
   slotFns: SlotFns
   /** All selectable options across groups; drives value ↔ internal-id mapping. */
   allOptions: NormalizedOption[]
-}>()
-
-const emit = defineEmits<{
-  selectCreate: [event: Event]
 }>()
 
 const ItemSlotRender = createItemSlotRender('MultiSelectItemSlotRender')
@@ -87,30 +81,13 @@ function getItemTextValue(item: NormalizedOption) {
       data-slot="loading"
       class="flex items-center gap-2 px-2 py-1.5 text-base text-ink-gray-5"
     >
-      <LoadingIndicator class="size-4" />
+      <Spinner class="size-4" />
       <span>Loading...</span>
     </div>
 
     <template v-else>
-      <ComboboxItem
-        v-if="showCreateOption"
-        :value="CREATE_OPTION_VALUE"
-        data-slot="item"
-        data-create="true"
-        :data-size="size"
-        :class="[itemClasses, itemRootSizeClasses(size)]"
-        text-value="Create value"
-        @select="emit('selectCreate', $event)"
-      >
-        <ItemListRow :size="toItemListSize(size)">
-          <template #label>
-            <div class="min-w-0 truncate">Create &quot;{{ query }}&quot;</div>
-          </template>
-        </ItemListRow>
-      </ComboboxItem>
-
       <div
-        v-else-if="showEmpty"
+        v-if="showEmpty"
         data-slot="empty"
         class="px-2 py-1.5 text-base text-ink-gray-5"
       >
@@ -132,7 +109,7 @@ function getItemTextValue(item: NormalizedOption) {
             <ComboboxLabel
               v-if="group.group && !group.hideLabel"
               data-slot="group-label"
-              class="flex h-7 items-center px-2 text-sm-medium text-ink-gray-4"
+              class="flex h-7 items-center px-2 text-sm-medium leading-tighter text-ink-gray-4"
             >
               <component
                 :is="ItemSlotRender"
@@ -162,7 +139,7 @@ function getItemTextValue(item: NormalizedOption) {
                      is intentionally more specific than the generic
                      `#item` fallback.
                   2. global `#item` template slot
-                  3. item.slots.item (or legacy function-form item.render)
+                  3. item.slots.item
                   4. default row shell
               -->
               <component
@@ -228,13 +205,6 @@ function getItemTextValue(item: NormalizedOption) {
 
                   <component
                     :is="ItemSlotRender"
-                    v-else-if="slotFns['option']"
-                    :render="slotFns['option']"
-                    :slot-props="{ item }"
-                  />
-
-                  <component
-                    :is="ItemSlotRender"
                     v-else-if="item.resolvedSlots.label"
                     :render="item.resolvedSlots.label"
                     :slot-props="getItemSlotProps(item)"
@@ -276,10 +246,9 @@ function getItemTextValue(item: NormalizedOption) {
 
 <style scoped>
 /*
- * The outer item row paints its own bg via data-[highlighted] /
- * data-[state=checked] utilities — including the combined hover+selected
- * state. Clear ItemListRow's own bg so the outer color always shows
- * through; text emphasis on selected stays.
+ * The outer item row paints its own bg via data-[highlighted]. Clear
+ * ItemListRow's own bg, so a checked row is not filled: the checkbox shows
+ * the state. Text emphasis on selected stays.
  */
 [data-slot='item'] [data-slot='item-list-row'] {
   background-color: transparent;

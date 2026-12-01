@@ -1,6 +1,7 @@
 import {
   matchesByLabelOrValue,
-  resolveItemSlotsFromRaw as resolveItemSlotsFromRawShared,
+  readGroupOptions,
+  resolveItemSlots,
 } from '../shared/selection/utils'
 import type {
   ComboboxCustomOption,
@@ -14,6 +15,7 @@ import type {
 } from './types'
 
 export {
+  checkedItemClasses,
   inputFontSizeClasses,
   itemClasses,
   itemRootSizeClasses,
@@ -24,9 +26,8 @@ export {
 
 export { triggerBaseClassesFocusWithin as triggerBaseClasses } from '../shared/selection/utils'
 
-/** Sentinel values used internally — never exposed to consumers. */
+/** Sentinel value used internally — never exposed to consumers. */
 export const EMPTY_SELECTABLE_VALUE_PREFIX = '__frappe_ui_combobox_empty__:'
-export const CREATE_OPTION_VALUE = '__frappe_ui_combobox_create__'
 
 export type ResolvedItemSlots = ComboboxItemSlots<ComboboxItemSlotProps>
 
@@ -64,12 +65,6 @@ export function isSelectableOption(
   return item.type === 'option'
 }
 
-export function resolveItemSlotsFromRaw(
-  raw: ComboboxSelectableOption | ComboboxCustomOption,
-): ResolvedItemSlots {
-  return resolveItemSlotsFromRawShared<ResolvedItemSlots>(raw, 'Combobox')
-}
-
 export function normalizeSimpleOption(
   option: ComboboxSimpleOption | null | undefined,
 ): NormalizedItem | null {
@@ -88,8 +83,10 @@ export function normalizeSimpleOption(
     return {
       ...option,
       type: 'custom',
-      slot: option.slot ?? option.slotName,
-      resolvedSlots: resolveItemSlotsFromRaw(option),
+      resolvedSlots: resolveItemSlots<ResolvedItemSlots>(
+        option.slots,
+        'Combobox',
+      ),
     }
   }
 
@@ -100,8 +97,10 @@ export function normalizeSimpleOption(
   return {
     ...option,
     type: 'option',
-    slot: option.slot ?? option.slotName,
-    resolvedSlots: resolveItemSlotsFromRaw(option),
+    resolvedSlots: resolveItemSlots<ResolvedItemSlots>(
+      option.slots,
+      'Combobox',
+    ),
   }
 }
 
@@ -128,7 +127,7 @@ export function normalizeComboboxOptions(
     if (isGroupedOption(option)) {
       flushUngrouped()
 
-      const normalizedOptions = option.options
+      const normalizedOptions = readGroupOptions(option, 'Combobox')
         .map(normalizeSimpleOption)
         .filter((item): item is NormalizedItem => Boolean(item))
 
@@ -162,16 +161,35 @@ export function matchesSelectableOption(
   return matchesByLabelOrValue(item, currentQuery)
 }
 
+/**
+ * Consumer-declared visibility for a `type: 'custom'` row.
+ *
+ * `condition` is authoritative and runs even before the user has typed, so a
+ * custom row can gate itself on selection state. It is NOT client filtering,
+ * which is why `filterable: false` does not switch it off.
+ */
+export function customOptionIsVisible(
+  item: NormalizedCustomOption,
+  currentQuery: string,
+) {
+  if (!item.condition) return true
+  return item.condition(buildCustomOptionContext(currentQuery))
+}
+
+/**
+ * Client-side query filter for custom rows that declare no `condition`.
+ *
+ * This is ordinary substring filtering, so it runs on the same path as
+ * selectable rows and is disabled by `filterable: false` — otherwise a
+ * server-search combobox would silently lose its condition-less action rows.
+ * Rows that declare a `condition` opt out entirely: `condition` already
+ * decided, and filtering again would override it.
+ */
 export function matchesCustomOption(
   item: NormalizedCustomOption,
   currentQuery: string,
 ) {
-  const context = buildCustomOptionContext(currentQuery)
-
-  if (item.condition) {
-    return item.condition(context)
-  }
-
+  if (item.condition) return true
   if (!currentQuery) return true
 
   return item.label.toLowerCase().includes(currentQuery.toLowerCase())
@@ -180,8 +198,8 @@ export function matchesCustomOption(
 export function buildCustomOptionContext(
   query: string,
 ): ComboboxCustomOptionContext {
-  return { query, searchTerm: query }
+  return { query }
 }
 
 export const inputClasses =
-  'min-w-0 flex-1 border-0 bg-transparent p-0 text-ink-gray-8 outline-none ring-0 placeholder:text-ink-gray-4 focus:border-0 focus:outline-none focus:ring-0'
+  'min-w-0 flex-1 border-0 bg-transparent p-0 text-ink-gray-8 disabled:text-ink-gray-4 outline-none ring-0 placeholder:text-ink-gray-4 focus:border-0 focus:outline-none focus:ring-0'

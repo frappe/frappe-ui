@@ -1,5 +1,5 @@
 import Dropdown from './Dropdown.vue'
-import { defineComponent, h } from 'vue'
+import { h } from 'vue'
 
 const options = [
   { label: 'Edit', icon: 'lucide-edit' },
@@ -64,12 +64,6 @@ const nestedSubmenuActions = [
   },
 ]
 
-const ComponentItem = defineComponent({
-  render() {
-    return h('button', { 'data-cy': 'component-item' }, 'Archive')
-  },
-})
-
 describe('Dropdown', () => {
   it('Rendering', () => {
     cy.mount(Dropdown, { props: { options } })
@@ -78,7 +72,17 @@ describe('Dropdown', () => {
     cy.get('[aria-haspopup=menu]').click()
     cy.get('[role=menu]').should('exist')
 
-    cy.get('[role=menuitem]').eq(1).should('contain.text', 'Delete').click()
+    cy.get('[role=menuitem]')
+      .eq(1)
+      .should('contain.text', 'Delete')
+      .within(() => {
+        // Danger rows use the same ink as the ghost red Button; ink-red-5
+        // is too dim against the dark-mode menu surface.
+        cy.contains('Delete').should('have.class', 'text-ink-red-7')
+        cy.get('.lucide-trash-2').should('have.class', 'text-ink-red-7')
+      })
+
+    cy.get('[role=menuitem]').eq(1).click()
 
     cy.get('[role=menu]').should('not.exist')
   })
@@ -121,15 +125,102 @@ describe('Dropdown', () => {
     cy.get('[role=menu]').should('not.exist')
   })
 
-  it('keeps component items as the outer menuitem element', () => {
+  it('keeps slots.item rows as the outer menuitem element', () => {
     cy.mount(Dropdown, {
       props: {
-        options: [{ component: ComponentItem }],
+        options: [
+          {
+            label: 'Archive',
+            slots: {
+              item: () => h('button', { 'data-cy': 'slots-item' }, 'Archive'),
+            },
+          },
+        ],
       },
     })
 
     cy.get('[aria-haspopup=menu]').click()
-    cy.get('[data-cy="component-item"]').should('have.attr', 'role', 'menuitem')
+    cy.get('[data-cy="slots-item"]').should('have.attr', 'role', 'menuitem')
+  })
+
+  it('opens on pointer press, not on release', () => {
+    cy.mount(Dropdown, { props: { options } })
+
+    cy.get('[aria-haspopup=menu]').trigger('pointerdown', {
+      button: 0,
+      pointerType: 'mouse',
+    })
+    cy.get('[role=menu]').should('exist')
+
+    // The click that ends the same press must not toggle the menu back shut.
+    // Sent bare, with no fresh pointerdown: a real press releases into exactly
+    // one click, while `.click()` would synthesize a whole new press. Pointer
+    // clicks carry `detail: 1` (0 marks keyboard/script clicks).
+    // `force` because the open modal menu puts `pointer-events: none` on body.
+    cy.get('[aria-haspopup=menu]').trigger('pointerup', {
+      button: 0,
+      force: true,
+    })
+    cy.get('[aria-haspopup=menu]').trigger('click', { detail: 1, force: true })
+    cy.get('[role=menu]').should('exist')
+  })
+
+  it('stops swallowing clicks once the opening press ends without one', () => {
+    cy.mount(Dropdown, { props: { options } })
+
+    // The press opens the menu and arms the trailing-click swallow…
+    cy.get('[aria-haspopup=menu]').trigger('pointerdown', {
+      button: 0,
+      pointerType: 'mouse',
+    })
+    cy.get('[role=menu]').should('exist')
+
+    // …but this press ends without a click (released outside the window,
+    // canceled). A fresh press+click is an independent gesture and must
+    // toggle normally, closing the open menu.
+    // `force` because the open modal menu puts `pointer-events: none` on body.
+    cy.get('[aria-haspopup=menu]').click({ force: true })
+    cy.get('[role=menu]').should('not.exist')
+  })
+
+  it('lets a pointerless click through after a canceled press', () => {
+    cy.mount(Dropdown, { props: { options } })
+
+    // The press opens the menu and arms the trailing-click swallow…
+    cy.get('[aria-haspopup=menu]').trigger('pointerdown', {
+      button: 0,
+      pointerType: 'mouse',
+    })
+    cy.get('[role=menu]').should('exist')
+
+    // …but the press ends without a click, and Escape dismisses the menu.
+    // Keydown sent bare: `.type()` would click the menu to focus it first,
+    // and that pointerdown would (correctly) disarm the swallow.
+    cy.get('[role=menu]').trigger('keydown', { key: 'Escape', force: true })
+    cy.get('[role=menu]').should('not.exist')
+
+    // A keyboard or assistive-tech activation emits a bare click
+    // (`detail: 0`) with no pointerdown: it must reach reka's trigger.
+    // Dispatched by hand — cy.trigger() ignores a custom `detail`.
+    cy.get('[aria-haspopup=menu]').then(($trigger) => {
+      $trigger[0].dispatchEvent(
+        new MouseEvent('click', { bubbles: true, detail: 0 }),
+      )
+    })
+    cy.get('[role=menu]').should('exist')
+  })
+
+  it('leaves touch presses to the click path', () => {
+    cy.mount(Dropdown, { props: { options } })
+
+    cy.get('[aria-haspopup=menu]').trigger('pointerdown', {
+      button: 0,
+      pointerType: 'touch',
+    })
+    cy.get('[role=menu]').should('not.exist')
+
+    cy.get('[aria-haspopup=menu]').click()
+    cy.get('[role=menu]').should('exist')
   })
 
   it('Custom Trigger', () => {
@@ -139,5 +230,226 @@ describe('Dropdown', () => {
     })
 
     cy.get('[aria-haspopup=menu]').should('have.text', 'Trigger')
+  })
+
+  it('exposes open controls and disabled state to the trigger slot', () => {
+    let controls: any
+    cy.mount(Dropdown, {
+      props: { options },
+      slots: {
+        trigger: (props) => {
+          controls = props
+          return h('button', { 'data-cy': 'trigger' }, String(props.open))
+        },
+      },
+    })
+
+    cy.get('[data-slot="trigger"]').should('exist')
+    cy.then(() => {
+      expect(controls.disabled).to.equal(false)
+      controls.setOpen(true)
+    })
+    cy.get('[role=menu]').should('exist')
+    cy.then(() => controls.close())
+    cy.get('[role=menu]').should('not.exist')
+  })
+
+  it('round-trips v-model:open', () => {
+    cy.mount(Dropdown, {
+      props: {
+        options,
+        open: true,
+        'onUpdate:open': cy.spy().as('updateOpen'),
+      },
+    })
+
+    cy.get('[role=menu]').should('exist')
+    cy.get('body').type('{esc}')
+    cy.get('@updateOpen').should('have.been.calledWith', false)
+  })
+
+  it('disables the trigger via button.disabled', () => {
+    cy.mount(Dropdown, {
+      props: { options, button: { label: 'Options', disabled: true } },
+    })
+
+    cy.get('[aria-haspopup=menu]').should('be.disabled')
+    cy.get('[aria-haspopup=menu]').click({ force: true })
+    cy.get('[role=menu]').should('not.exist')
+  })
+
+  it('disabled items do not fire onClick and are skipped by the keyboard', () => {
+    const onClick = cy.spy().as('onClick')
+    cy.mount(Dropdown, {
+      props: {
+        options: [
+          { label: 'Enabled', onClick: () => {} },
+          { label: 'Disabled', disabled: true, onClick },
+        ],
+      },
+    })
+
+    cy.get('[aria-haspopup=menu]').click()
+    cy.contains('[role=menuitem]', 'Disabled').should(
+      'have.attr',
+      'data-disabled',
+    )
+    cy.contains('[role=menuitem]', 'Disabled').click({ force: true })
+    cy.get('@onClick').should('not.have.been.called')
+
+    // Arrow navigation wraps over the disabled item back to the enabled one.
+    cy.get('[role=menu]').type('{downarrow}')
+    cy.contains('[role=menuitem]', 'Enabled').should(
+      'have.attr',
+      'data-highlighted',
+    )
+    cy.get('[role=menu]').type('{downarrow}')
+    cy.contains('[role=menuitem]', 'Enabled').should(
+      'have.attr',
+      'data-highlighted',
+    )
+  })
+
+  it('supports arrow keys, Enter, and Escape', () => {
+    const onClick = cy.spy().as('onClick')
+    cy.mount(Dropdown, {
+      props: {
+        options: [
+          { label: 'Edit', onClick: () => {} },
+          { label: 'Delete', onClick },
+        ],
+      },
+    })
+
+    cy.get('[aria-haspopup=menu]').click()
+    cy.get('[role=menu]').type('{downarrow}{downarrow}')
+    cy.contains('[role=menuitem]', 'Delete').should(
+      'have.attr',
+      'data-highlighted',
+    )
+    cy.focused().type('{enter}')
+    cy.get('@onClick').should('have.been.called')
+    cy.get('[role=menu]').should('not.exist')
+
+    cy.get('[aria-haspopup=menu]').click()
+    cy.get('[role=menu]').type('{esc}')
+    cy.get('[role=menu]').should('not.exist')
+  })
+
+  it('renders group labels, and #group-label overrides them', () => {
+    const grouped = [{ group: 'Edit', options: [{ label: 'Rename' }] }]
+    cy.mount(Dropdown, { props: { options: grouped } })
+    cy.get('[aria-haspopup=menu]').click()
+    cy.get('[data-slot=group-label]').should('contain.text', 'Edit')
+
+    cy.mount(Dropdown, {
+      props: { options: grouped },
+      slots: {
+        'group-label': ({ group }) =>
+          h('span', { 'data-cy': 'group-label' }, group.group.toUpperCase()),
+      },
+    })
+    cy.get('[aria-haspopup=menu]').click()
+    cy.get('[data-cy=group-label]').should('have.text', 'EDIT')
+  })
+
+  it('renders the empty state, and #empty replaces it', () => {
+    cy.mount(Dropdown, {
+      props: { options: [{ label: 'Hidden', condition: () => false }] },
+    })
+    cy.get('[aria-haspopup=menu]').click()
+    cy.get('[data-slot=empty]').should('contain.text', 'No options')
+
+    cy.mount(Dropdown, {
+      props: { options: [] },
+      slots: { empty: () => h('span', {}, 'Nothing here') },
+    })
+    cy.get('[aria-haspopup=menu]').click()
+    cy.get('[data-slot=empty]').should('contain.text', 'Nothing here')
+  })
+
+  it('lets a custom suffix replace the built-in switch and chevron', () => {
+    // The suffix region holds one thing. A suffix that renders something owns
+    // it; a suffix that renders nothing hands it back to the shell.
+    const suffixOptions = [
+      { label: 'Notifications', switch: true, switchValue: true },
+      { label: 'Share', submenu: [{ label: 'Copy link' }] },
+    ]
+    const suffix = () => h('span', { 'data-cy': 'suffix' }, 'S')
+
+    // A nonempty template #item-suffix replaces both built-in controls.
+    cy.mount(Dropdown, {
+      props: { options: suffixOptions },
+      slots: { 'item-suffix': suffix },
+    })
+    cy.get('[aria-haspopup=menu]').click()
+    cy.get('[data-slot="item-suffix"] [data-cy="suffix"]').should(
+      'have.length',
+      2,
+    )
+    cy.get('[role=switch]').should('not.exist')
+    cy.get('.lucide-chevron-right').should('not.exist')
+
+    // A nonempty item.slots.suffix does the same with no template slot bound.
+    cy.mount(Dropdown, {
+      props: {
+        options: suffixOptions.map((option) => ({
+          ...option,
+          slots: { suffix },
+        })),
+      },
+    })
+    cy.get('[aria-haspopup=menu]').click()
+    cy.get('[data-slot="item-suffix"] [data-cy="suffix"]').should(
+      'have.length',
+      2,
+    )
+    cy.get('[role=switch]').should('not.exist')
+    cy.get('.lucide-chevron-right').should('not.exist')
+
+    // Both suffixes render nothing, so the switch and the chevron come back.
+    cy.mount(Dropdown, {
+      props: {
+        options: suffixOptions.map((option) => ({
+          ...option,
+          slots: { suffix: () => null },
+        })),
+      },
+      slots: { 'item-suffix': () => null },
+    })
+    cy.get('[aria-haspopup=menu]').click()
+    cy.get('[data-cy="suffix"]').should('not.exist')
+    cy.get('[role=switch]').should('exist')
+    cy.get('[data-slot="item-suffix"] .lucide-chevron-right').should('exist')
+  })
+
+  it('does not render the removed { group, items } shape', () => {
+    cy.mount(Dropdown, {
+      props: {
+        options: [{ group: 'Edit', items: [{ label: 'Rename' }] }] as any,
+      },
+    })
+
+    cy.get('[aria-haspopup=menu]').click()
+    cy.get('[role=menuitem]').should('not.exist')
+    cy.get('[data-slot=empty]').should('exist')
+  })
+
+  it('scrolls a menu taller than the screen so its last item can be selected', () => {
+    const onClick = cy.stub().as('onClick')
+    const longOptions = Array.from({ length: 30 }, (_, i) => ({
+      label: i === 29 ? 'Last item' : `Item ${i + 1}`,
+      onClick: i === 29 ? onClick : undefined,
+    }))
+    cy.viewport(500, 300)
+    cy.mount(Dropdown, { props: { options: longOptions } })
+
+    cy.get('[aria-haspopup=menu]').click()
+    cy.get('[data-slot=content]').should(($el) => {
+      expect($el[0].getBoundingClientRect().bottom).to.be.at.most(300)
+      expect($el[0].scrollHeight).to.be.greaterThan($el[0].clientHeight)
+    })
+    cy.contains('[role=menuitem]', 'Last item').scrollIntoView().click()
+    cy.get('@onClick').should('have.been.calledOnce')
   })
 })

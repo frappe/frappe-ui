@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { computed, useAttrs, useSlots } from 'vue'
-import { usePopoverMotion } from '../../composables/usePopoverMotion'
+import { computed, useAttrs, useTemplateRef } from 'vue'
 import { useInputLabeling } from '../../composables/useInputLabeling'
+import { useReactiveSlots } from '../../composables/useReactiveSlots'
+import { usePortalTarget } from '../../composables/usePortalTarget'
 import { useEmptyValueMapping } from '../shared/selection/useEmptyValueMapping'
+import type { SelectionExposed } from '../shared/selection/types'
 import type {
+  SelectItemSlotProps,
   SelectNormalizedOption,
   SelectOption,
   SelectOptionValue,
   SelectProps,
+  SelectSlotProps,
   SelectSlots,
-  SelectTriggerSlotProps,
 } from './types'
 import ItemListRow from '../ItemListRow/ItemListRow.vue'
 import {
@@ -33,7 +36,9 @@ import OptionIcon from '../shared/selection/OptionIcon.vue'
 import PopoverPanel from '../shared/popover/PopoverPanel.vue'
 import {
   EMPTY_VALUE_PREFIX,
+  checkedItemClasses,
   inputFontSizeClasses,
+  itemClasses,
   itemRootSizeClasses,
   toItemListSize,
   triggerBaseClasses,
@@ -41,12 +46,18 @@ import {
   triggerSizeClasses,
   triggerVariantClasses,
 } from './utils'
+import { withInvalidBorder } from '../../utils/invalidBorder'
 
 defineOptions({
   inheritAttrs: false,
 })
 
-const model = defineModel<SelectOptionValue | undefined>()
+// No `default`. A `defineModel` default does not reach the parent, so a
+// `v-model` holding `undefined` would leave the parent at `undefined` while
+// this component read `null`, and the caller's `v === null` check would never
+// fire. Nothing is emitted on mount. The component normalizes `undefined` to
+// `null` where it reads the value, and `clear()` emits `null` (INP-Q2).
+const model = defineModel<SelectOptionValue | null>()
 const open = defineModel<boolean>('open', { default: false })
 
 const props = withDefaults(defineProps<SelectProps>(), {
@@ -57,8 +68,31 @@ const props = withDefaults(defineProps<SelectProps>(), {
   emptyText: 'No options',
 })
 
+const portalTarget = usePortalTarget(() => props.portalTo)
+
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots<SelectSlots>()
+
+const triggerRef = useTemplateRef<{ $el?: HTMLElement } | null>('trigger')
+
+/**
+ * Reka's `SelectContent` only honours `side` / `align` / `sideOffset` in
+ * `popper` mode. Select's default is `item-aligned` — the menu is anchored
+ * over the trigger so the selected row lands on the value, macOS-style — and
+ * `spec/selection.md` commits to that staying the default for callers who never pass
+ * positioning props. So the mode follows the props: the moment any of them is
+ * set, positioning becomes standard popper placement.
+ */
+const usesPopperPosition = computed(
+  () =>
+    props.side !== undefined ||
+    props.align !== undefined ||
+    props.offset !== undefined,
+)
+
+const side = computed(() => props.side ?? 'bottom')
+const align = computed(() => props.align ?? 'start')
+const offset = computed(() => props.offset ?? 4)
 
 const {
   inputId,
@@ -73,6 +107,8 @@ const {
   size: () => props.size,
   variant: () => props.variant,
   disabled: () => props.disabled,
+  hasLabelSlot: () => Boolean(slots.label),
+  hasDescriptionSlot: () => Boolean(slots.description),
 })
 
 const hasLabeling = computed(() => {
@@ -86,9 +122,6 @@ const hasLabeling = computed(() => {
 })
 
 const formAttrKeys = ['name', 'autocomplete'] as const
-
-const { motion: contentMotion, onPointerDown: markPointerDown } =
-  usePopoverMotion(open)
 
 const rootAttrs = computed(() => {
   const out: Record<string, unknown> = Object.fromEntries(
@@ -122,7 +155,10 @@ const triggerClasses = computed(() => [
   triggerBaseClasses,
   triggerSizeClasses(props.size),
   inputFontSizeClasses(props.size),
-  triggerVariantClasses(props.variant, Boolean(props.disabled)),
+  withInvalidBorder(
+    triggerVariantClasses(props.variant, Boolean(props.disabled)),
+    hasError.value && !props.disabled,
+  ),
 ])
 
 function normalizeOption(option: SelectOption): SelectNormalizedOption | null {
@@ -156,18 +192,27 @@ const internalOptions = computed(() =>
   })),
 )
 
-function toInternalValue(value: SelectOptionValue | undefined) {
+function toInternalValue(value: SelectOptionValue | null) {
+  // Empty is `null` on this side of the boundary and `undefined` on reka's,
+  // which is the only value its Select reads as "nothing selected".
+  if (value === null) return undefined
   if (value !== '') return value
   const empty = selectOptions.value.find((option) => option.value === '')
   return empty ? toInternal(empty) : value
 }
 
 function toExternalValue(value: SelectOptionValue | undefined) {
+  if (value === undefined) return null
   return toExternal(value)
 }
 
+/** The model with `undefined` read as the empty value (INP-Q2). */
+const currentValue = computed<SelectOptionValue | null>(
+  () => model.value ?? null,
+)
+
 const internalModel = computed<SelectOptionValue | undefined>({
-  get: () => toInternalValue(model.value),
+  get: () => toInternalValue(currentValue.value),
   set: (value) => {
     model.value = toExternalValue(value)
   },
@@ -175,23 +220,40 @@ const internalModel = computed<SelectOptionValue | undefined>({
 
 const selectedOption = computed(() => {
   return (
-    selectOptions.value.find((option) => option.value === model.value) ?? null
+    selectOptions.value.find((option) => option.value === currentValue.value) ??
+    null
   )
 })
 
-function clearSelection() {
-  model.value = undefined
+function clear() {
+  // `null`, not `undefined`: an empty value survives JSON, and it is what a
+  // Frappe empty field holds. Combobox uses the same one (INP-Q2).
+  model.value = null
 }
 
-// Shared shape for the #trigger, #prefix, and #suffix slots. `clearSelection`
-// is exposed alongside the read-only fields so consumers can wire a clear
-// affordance without managing the model themselves.
-const triggerSlotProps = computed<SelectTriggerSlotProps>(() => ({
+function setOpen(value: boolean) {
+  if (props.disabled && value) return
+  open.value = value
+}
+
+function close() {
+  setOpen(false)
+}
+
+function focus(options?: FocusOptions) {
+  triggerRef.value?.$el?.focus(options)
+}
+
+// Shared shape for the #trigger, #prefix, #suffix, and #footer slots. `clear`
+// and `setOpen` are exposed alongside the read-only fields so slot content can
+// drive the selection and the menu without a reference to the parent's state.
+const controlSlotProps = computed<SelectSlotProps>(() => ({
   open: open.value,
   disabled: Boolean(props.disabled),
   selectedOption: selectedOption.value,
-  displayValue: displayValue.value,
-  clearSelection,
+  clear,
+  setOpen,
+  close,
 }))
 
 function isBlank(value: unknown) {
@@ -210,15 +272,33 @@ const displayValue = computed(() => {
   return selectedOption.value?.label || ''
 })
 
-const selectSizingText = computed(() => {
-  return [
-    props.placeholder,
-    ...selectOptions.value.map((option) => option.label),
-  ].join('\n')
-})
+// Text the hidden sizer reserves trigger width for: the current value (or
+// placeholder when unselected). The trigger hugs the selection, so the
+// item-aligned dropdown — anchored over the trigger — expands outward to fit
+// longer options (Linear-style). Trigger width shifts as the value changes.
+const selectSizingText = computed(() => displayValue.value || props.placeholder)
 
-function getOptionSlotName(option: SelectNormalizedOption) {
+// Return type is annotated, not inferred: `SelectSlots` keys its dynamic
+// entries as `` `item-${string}` ``, and a plain inferred `string` cannot
+// index that.
+function getOptionSlotName(
+  option: SelectNormalizedOption,
+): `item-${string}` | undefined {
   return option.slot ? `item-${option.slot}` : undefined
+}
+
+/**
+ * A per-option `slot` is more specific than the generic `#item` slot, so it
+ * keeps the default row shell and fills the label region instead of handing
+ * the whole row to `#item`. Mirrors MultiSelect / Combobox precedence.
+ */
+function usesDynamicItemSlot(option: SelectNormalizedOption) {
+  const name = getOptionSlotName(option)
+  return Boolean(name && slots[name])
+}
+
+function getItemSlotProps(option: SelectNormalizedOption): SelectItemSlotProps {
+  return { item: option, selected: option.value === currentValue.value }
 }
 
 function getOptionKey(option: SelectNormalizedOption, index: number) {
@@ -226,6 +306,14 @@ function getOptionKey(option: SelectNormalizedOption, index: number) {
 }
 
 defineSlots<SelectSlots>()
+
+const exposed: SelectionExposed = {
+  /** Clears the selection and sets the model to `null`. */
+  clear,
+  /** Moves focus to the trigger. */
+  focus,
+}
+defineExpose(exposed)
 </script>
 
 <template>
@@ -240,7 +328,6 @@ defineSlots<SelectSlots>()
       :for-id="inputId"
       :label="label"
       :required="required"
-      class="text-p-sm-medium text-ink-gray-7"
     >
       <template v-if="$slots.label" #default="slotProps">
         <slot name="label" v-bind="slotProps" />
@@ -249,6 +336,7 @@ defineSlots<SelectSlots>()
     <SelectRoot v-model="internalModel" v-model:open="open" v-bind="rootAttrs">
       <SelectTrigger
         :id="inputId"
+        ref="trigger"
         data-slot="trigger"
         v-bind="triggerAttrs"
         :class="[
@@ -264,12 +352,17 @@ defineSlots<SelectSlots>()
         :aria-required="required || undefined"
         :data-invalid="hasError ? 'true' : undefined"
         :data-required="required ? 'true' : undefined"
-        @pointerdown="markPointerDown"
       >
         <template v-if="$slots.trigger">
-          <slot name="trigger" v-bind="triggerSlotProps" />
+          <slot name="trigger" v-bind="controlSlotProps" />
+          <!--
+          Invisible measurement overlay. reka's item-aligned positioning
+          anchors the menu on the trigger's `SelectValue` rect, which a custom
+          `#trigger` would otherwise remove. Internal plumbing only — it
+          deliberately carries no `data-slot`, so how Select measures the
+          trigger stays free to change after 1.0.0.
+        -->
           <div
-            data-slot="trigger-value"
             :class="[
               'pointer-events-none absolute inset-0 flex items-center overflow-hidden',
               triggerContentPadding,
@@ -278,7 +371,7 @@ defineSlots<SelectSlots>()
           >
             <SelectValue
               :placeholder="placeholder"
-              class="max-w-full truncate opacity-0"
+              class="max-w-full truncate leading-tighter opacity-0"
               :class="{ 'text-ink-gray-4': showPlaceholderForSelected }"
             >
               <template v-if="selectedOption">
@@ -304,19 +397,19 @@ defineSlots<SelectSlots>()
           <template v-if="selectedOption && slots['item-prefix']">
             <slot
               name="item-prefix"
-              v-bind="{ item: selectedOption, option: selectedOption }"
+              v-bind="getItemSlotProps(selectedOption)"
             />
           </template>
           <OptionIcon
             v-else-if="selectedOption?.icon"
             :icon="selectedOption.icon"
           />
-          <slot v-else name="prefix" v-bind="triggerSlotProps" />
+          <slot v-else name="prefix" v-bind="controlSlotProps" />
 
-          <div class="grid min-w-0 text-left truncate">
+          <div class="grid min-w-0 text-start truncate">
             <SelectValue
               :placeholder="placeholder"
-              class="col-start-1 row-start-1 max-w-full truncate"
+              class="col-start-1 row-start-1 max-w-full truncate leading-tighter"
               :class="{ 'text-ink-gray-4': showPlaceholderForSelected }"
             >
               <template v-if="selectedOption">
@@ -334,23 +427,38 @@ defineSlots<SelectSlots>()
             />
           </div>
 
-          <slot name="suffix" v-bind="triggerSlotProps">
+          <slot name="suffix" v-bind="controlSlotProps">
             <span
-              class="lucide-chevron-down ml-auto size-4 shrink-0 text-ink-gray-4"
+              data-slot="chevron"
+              class="lucide-chevron-down ms-auto size-4 shrink-0 text-ink-gray-4"
             />
           </slot>
         </template>
       </SelectTrigger>
 
-      <SelectPortal>
+      <SelectPortal :to="portalTarget">
         <SelectContent
           data-slot="content"
           class="z-[100] origin-[var(--reka-select-content-transform-origin)]"
+          :class="
+            usesPopperPosition
+              ? // Item-aligned mode is sized to the viewport by reka; popper
+                // mode isn't, so cap it or a long list runs off screen.
+                'min-w-[--reka-select-trigger-width] max-h-[var(--reka-select-content-available-height)]'
+              : null
+          "
+          :position="usesPopperPosition ? 'popper' : 'item-aligned'"
+          :side="side"
+          :align="align"
+          :side-offset="offset"
         >
-          <PopoverPanel
-            :motion="contentMotion"
-            class="flex flex-col origin-[var(--reka-select-content-transform-origin)]"
-          >
+          <!--
+          The panel never scales in. That matters most here: the menu is
+          anchored item-aligned *over* the trigger, so a scale/translate
+          entrance reads as a glitch. The ~80ms opacity fade that remains
+          masks reka's 1-frame position-settle.
+        -->
+          <PopoverPanel class="flex min-h-0 flex-col">
             <SelectViewport class="flex min-h-0 flex-col p-1">
               <div
                 v-if="!selectOptions.length"
@@ -367,12 +475,37 @@ defineSlots<SelectSlots>()
                   :disabled="internalOption.option.disabled"
                   :value="internalOption.internalValue"
                   data-slot="item"
-                  :class="itemRootClasses"
-                  class="select-none rounded border-0 text-base text-ink-gray-9 data-[disabled]:text-ink-gray-4 data-[highlighted]:bg-surface-gray-2 data-[state=checked]:bg-surface-gray-3 data-[highlighted]:data-[state=checked]:bg-surface-gray-4"
+                  :class="[itemClasses, checkedItemClasses, itemRootClasses]"
                 >
+                  <!--
+                  Full-row takeover precedence:
+                    1. a per-option `slot` matching an `#item-<slot>` template
+                       slot → default row shell with that slot filling the
+                       label region (handled below).
+                    2. global `#item` template slot → replaces the whole row.
+                    3. default row shell.
+
+                  `SelectItemText` still wraps the custom row: reka's
+                  item-aligned positioning measures the item-text rect to
+                  anchor the menu over the trigger.
+                -->
+                  <SelectItemText
+                    v-if="
+                      slots.item && !usesDynamicItemSlot(internalOption.option)
+                    "
+                    as="div"
+                    class="w-full min-w-0"
+                  >
+                    <slot
+                      name="item"
+                      v-bind="getItemSlotProps(internalOption.option)"
+                    />
+                  </SelectItemText>
+
                   <ItemListRow
+                    v-else
                     :size="itemSize"
-                    :selected="internalOption.option.value === model"
+                    :selected="internalOption.option.value === currentValue"
                     :disabled="internalOption.option.disabled"
                   >
                     <template #prefix>
@@ -394,10 +527,7 @@ defineSlots<SelectSlots>()
                       <slot
                         v-if="slots['item-prefix']"
                         name="item-prefix"
-                        v-bind="{
-                          item: internalOption.option,
-                          option: internalOption.option,
-                        }"
+                        v-bind="getItemSlotProps(internalOption.option)"
                       />
                       <OptionIcon
                         v-else-if="internalOption.option.icon"
@@ -414,41 +544,24 @@ defineSlots<SelectSlots>()
                     -->
                       <SelectItemText as="div" class="min-w-0">
                         <slot
-                          v-if="
-                            getOptionSlotName(internalOption.option) &&
-                            slots[getOptionSlotName(internalOption.option)!]
-                          "
+                          v-if="usesDynamicItemSlot(internalOption.option)"
                           :name="getOptionSlotName(internalOption.option)!"
-                          v-bind="{
-                            item: internalOption.option,
-                            option: internalOption.option,
-                          }"
+                          v-bind="getItemSlotProps(internalOption.option)"
                         />
                         <slot
                           v-else
                           name="item-label"
-                          v-bind="{
-                            item: internalOption.option,
-                            option: internalOption.option,
-                          }"
+                          v-bind="getItemSlotProps(internalOption.option)"
                         >
-                          <slot
-                            name="option"
-                            v-bind="{
-                              item: internalOption.option,
-                              option: internalOption.option,
-                            }"
+                          <div class="truncate leading-tighter">
+                            {{ internalOption.option.label }}
+                          </div>
+                          <div
+                            v-if="internalOption.option.description"
+                            class="truncate text-p-sm text-ink-gray-5"
                           >
-                            <div class="truncate">
-                              {{ internalOption.option.label }}
-                            </div>
-                            <div
-                              v-if="internalOption.option.description"
-                              class="truncate text-p-sm text-ink-gray-5"
-                            >
-                              {{ internalOption.option.description }}
-                            </div>
-                          </slot>
+                            {{ internalOption.option.description }}
+                          </div>
                         </slot>
                       </SelectItemText>
                     </template>
@@ -456,13 +569,10 @@ defineSlots<SelectSlots>()
                     <template #suffix>
                       <slot
                         name="item-suffix"
-                        v-bind="{
-                          item: internalOption.option,
-                          option: internalOption.option,
-                        }"
+                        v-bind="getItemSlotProps(internalOption.option)"
                       />
                       <SelectItemIndicator
-                        class="ml-1 inline-flex items-center justify-center"
+                        class="ms-1 inline-flex items-center justify-center"
                       >
                         <span class="lucide-check size-4 text-ink-gray-6" />
                       </SelectItemIndicator>
@@ -473,7 +583,7 @@ defineSlots<SelectSlots>()
             </SelectViewport>
 
             <div v-if="$slots.footer" data-slot="footer">
-              <slot name="footer" v-bind="{ selectedOption, clearSelection }" />
+              <slot name="footer" v-bind="controlSlotProps" />
             </div>
           </PopoverPanel>
         </SelectContent>

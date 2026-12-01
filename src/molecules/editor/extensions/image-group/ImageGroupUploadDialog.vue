@@ -1,14 +1,12 @@
 <template>
   <Dialog
     v-model="modelValue"
-    :options="{
-      title: props.mode === 'edit' ? 'Edit Images' : 'Upload Images',
-      size: '3xl',
-    }"
+    :title="props.mode === 'edit' ? 'Edit Images' : 'Upload Images'"
+    size="3xl"
     @close="$emit('close')"
-    :disableOutsideClickToClose="true"
+    :dismissible="false"
   >
-    <template #body-content>
+    <template #default>
       <div ref="dialogBody" class="space-y-3">
         <div class="flex items-center justify-between gap-2">
           <Button size="sm" @click="triggerFileInput">
@@ -57,7 +55,7 @@
           class="flex flex-col items-center justify-center min-h-[200px]"
         >
           <div
-            class="w-full flex flex-1 flex-col items-center justify-center border border-outline-gray-2 rounded-lg bg-surface-gray-1 h-full cursor-pointer transition hover:border-outline-gray-3 hover:bg-surface-gray-2 text-center"
+            class="w-full flex flex-1 flex-col items-center justify-center border border-outline-gray-2 rounded-6 bg-surface-gray-1 h-full cursor-pointer transition hover:border-outline-gray-3 hover:bg-surface-gray-2 text-center"
             @click="triggerFileInput"
           >
             <div class="text-ink-gray-4 mb-2">
@@ -74,7 +72,7 @@
             Uploading {{ dialog.uploadedCount.value }} of
             {{ dialog.totalCount.value }}…
           </div>
-          <div class="w-full bg-surface-gray-2 rounded h-2 overflow-hidden">
+          <div class="w-full bg-surface-gray-2 rounded-4 h-2 overflow-hidden">
             <div
               class="bg-surface-gray-8 h-2 transition-all"
               :style="{ width: dialog.uploadProgress.value + '%' }"
@@ -124,7 +122,7 @@
       </div>
     </template>
   </Dialog>
-  <Teleport to="body">
+  <Teleport :to="portalTarget ?? 'body'">
     <Transition
       name="fade"
       enter-active-class="transition-opacity duration-200"
@@ -152,6 +150,7 @@ import Dialog from '#components/Dialog/Dialog.vue'
 import Button from '#components/Button/Button.vue'
 import Select from '#components/Select/Select.vue'
 import { ErrorMessage } from '#components/ErrorMessage'
+import { usePortalTarget } from '#composables/usePortalTarget'
 import type { Editor } from '@tiptap/core'
 import { useScopedFileDrop } from '#molecules/editor/composables/useScopedFileDrop'
 import {
@@ -175,6 +174,8 @@ const props = withDefaults(
   }>(),
   { mode: 'new' },
 )
+
+const portalTarget = usePortalTarget()
 
 const emit = defineEmits(['update:modelValue', 'close', 'update:files', 'save'])
 

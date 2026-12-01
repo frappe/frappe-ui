@@ -1,49 +1,45 @@
 <script setup lang="ts">
-import type { Component } from 'vue'
-import FeatherIcon from '../FeatherIcon.vue'
+import { computed, watchEffect } from 'vue'
 import {
   isEmojiIconString,
   isLucideIconString,
+  warnUnsupportedIconString,
 } from '../../utils/iconString'
+import type { IconProps } from './types'
 
 defineOptions({ inheritAttrs: false })
 
-defineProps<{
-  /**
-   * Icon source. Supported forms:
-   * - `lucide-*` string  → rendered via the Tailwind mask plugin.
-   * - emoji / symbol string → rendered as plain text.
-   * - Legacy feather name → rendered via `<FeatherIcon>`.
-   * - Vue component → rendered via `<component :is>`.
-   * Falsy values render nothing.
-   */
-  name?: string | Component | null
-}>()
+const props = defineProps<IconProps>()
+
+const resolvedIcon = computed(() =>
+  props.icon !== undefined ? props.icon : props.name,
+)
+
+watchEffect(() => {
+  const sourceProp = props.icon !== undefined ? 'icon' : 'name'
+  warnUnsupportedIconString('Icon', sourceProp, resolvedIcon.value)
+})
 </script>
 
 <template>
   <span
-    v-if="typeof name === 'string' && isLucideIconString(name)"
-    :class="[name]"
+    v-if="typeof resolvedIcon === 'string' && isLucideIconString(resolvedIcon)"
+    :class="[resolvedIcon]"
     v-bind="$attrs"
     aria-hidden="true"
   />
   <span
-    v-else-if="typeof name === 'string' && isEmojiIconString(name)"
+    v-else-if="
+      typeof resolvedIcon === 'string' && isEmojiIconString(resolvedIcon)
+    "
     class="inline-flex items-center justify-center leading-none"
     v-bind="$attrs"
     aria-hidden="true"
-    >{{ name }}</span
+    >{{ resolvedIcon }}</span
   >
-  <FeatherIcon
-    v-else-if="typeof name === 'string' && name"
-    :name="name"
-    v-bind="$attrs"
-    aria-hidden="true"
-  />
   <component
-    v-else-if="name && typeof name !== 'string'"
-    :is="name"
+    v-else-if="resolvedIcon && typeof resolvedIcon !== 'string'"
+    :is="resolvedIcon"
     v-bind="$attrs"
     aria-hidden="true"
   />

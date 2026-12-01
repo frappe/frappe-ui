@@ -7,14 +7,18 @@ import {
   ComboboxViewport,
 } from 'reka-ui'
 import ItemListRow from '../ItemListRow/ItemListRow.vue'
-import LoadingIndicator from '../LoadingIndicator.vue'
+import { Spinner } from '../Spinner'
 import OptionIcon from '../shared/selection/OptionIcon.vue'
 import { createItemSlotRender } from '../shared/selection/createItemSlotRender'
 import { useEmptyValueMapping } from '../shared/selection/useEmptyValueMapping'
-import type { ComboboxItemSlotProps, ComboboxSize } from './types'
+import type {
+  ComboboxItemSlotProps,
+  ComboboxOptionValue,
+  ComboboxSize,
+} from './types'
 import {
-  CREATE_OPTION_VALUE,
   EMPTY_SELECTABLE_VALUE_PREFIX,
+  checkedItemClasses,
   isCustomOption,
   isSelectableOption,
   itemClasses,
@@ -35,10 +39,9 @@ const props = withDefaults(
     groups: NormalizedGroup[]
     size: ComboboxSize
     query: string
-    model: string | null
+    model: ComboboxOptionValue | null
     loading: boolean
     emptyText: string
-    showCreateOption: boolean
     showEmpty: boolean
     /** Parent's `useSlots()` result — forwarded so nested templates can dispatch. */
     slotFns: SlotFns
@@ -50,7 +53,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   selectCustom: [item: NormalizedCustomOption, event: Event]
-  selectCreate: [event: Event]
+  selectOption: [item: NormalizedSelectableOption, event: Event]
 }>()
 
 const ItemSlotRender = createItemSlotRender('ComboboxItemSlotRender')
@@ -67,32 +70,13 @@ function getItemSlotProps(item: NormalizedItem): ComboboxItemSlotProps {
   }
 }
 
-function getLegacySlotProps(item: NormalizedItem) {
-  return {
-    ...getItemSlotProps(item),
-    option: item,
-    searchTerm: props.query,
-  }
-}
-
 function getDynamicItemSlotName(item: NormalizedItem) {
   return item.slot ? `item-${item.slot}` : undefined
-}
-
-function getLegacyDirectSlotName(item: NormalizedItem) {
-  return item.slotName
 }
 
 function shouldUseDynamicItemSlot(item: NormalizedItem) {
   const slotName = getDynamicItemSlotName(item)
   return Boolean(slotName && props.slotFns[slotName])
-}
-
-function shouldUseLegacyDirectSlot(item: NormalizedItem) {
-  const slotName = getLegacyDirectSlotName(item)
-  return Boolean(
-    slotName && !shouldUseDynamicItemSlot(item) && props.slotFns[slotName],
-  )
 }
 
 function getGroupKey(group: NormalizedGroup, index: number) {
@@ -120,8 +104,8 @@ function getItemTextValue(item: NormalizedItem) {
 
 function handleSelect(item: NormalizedItem, event: Event) {
   if (isCustomOption(item)) emit('selectCustom', item, event)
+  else emit('selectOption', item, event)
 }
-
 </script>
 
 <template>
@@ -131,30 +115,13 @@ function handleSelect(item: NormalizedItem, event: Event) {
       data-slot="loading"
       class="flex items-center gap-2 px-2 py-1.5 text-base text-ink-gray-5"
     >
-      <LoadingIndicator class="size-4" />
+      <Spinner class="size-4" />
       <span>Loading...</span>
     </div>
 
     <template v-else>
-      <ComboboxItem
-        v-if="showCreateOption"
-        :value="CREATE_OPTION_VALUE"
-        data-slot="item"
-        data-create="true"
-        :data-size="size"
-        :class="[itemClasses, itemRootSizeClasses(size)]"
-        text-value="Create value"
-        @select="emit('selectCreate', $event)"
-      >
-        <ItemListRow :size="toItemListSize(size)">
-          <template #label>
-            <div class="min-w-0 truncate">Create &quot;{{ query }}&quot;</div>
-          </template>
-        </ItemListRow>
-      </ComboboxItem>
-
       <div
-        v-else-if="showEmpty"
+        v-if="showEmpty"
         data-slot="empty"
         class="px-2 py-1.5 text-base text-ink-gray-5"
       >
@@ -176,7 +143,7 @@ function handleSelect(item: NormalizedItem, event: Event) {
             <ComboboxLabel
               v-if="group.group && !group.hideLabel"
               data-slot="group-label"
-              class="flex h-7 items-center px-2 text-sm-medium text-ink-gray-4"
+              class="flex h-7 items-center px-2 text-sm-medium leading-tighter text-ink-gray-4"
             >
               <component
                 :is="ItemSlotRender"
@@ -202,7 +169,11 @@ function handleSelect(item: NormalizedItem, event: Event) {
                     : 'unchecked'
                   : undefined
               "
-              :class="[itemClasses, itemRootSizeClasses(size)]"
+              :class="[
+                itemClasses,
+                checkedItemClasses,
+                itemRootSizeClasses(size),
+              ]"
               @select="handleSelect(item, $event)"
             >
               <!--
@@ -213,9 +184,8 @@ function handleSelect(item: NormalizedItem, event: Event) {
                      is intentionally more specific than the generic
                      `#item` fallback.
                   2. global `#item` template slot
-                  3. item.slots.item (or legacy function-form item.render)
-                  4. legacy per-item direct slot (`#<slotName>`)
-                  5. default row shell
+                  3. item.slots.item
+                  4. default row shell
               -->
               <component
                 :is="ItemSlotRender"
@@ -229,13 +199,6 @@ function handleSelect(item: NormalizedItem, event: Event) {
                 v-else-if="item.resolvedSlots.item"
                 :render="item.resolvedSlots.item"
                 :slot-props="getItemSlotProps(item)"
-              />
-
-              <component
-                :is="ItemSlotRender"
-                v-else-if="shouldUseLegacyDirectSlot(item)"
-                :render="slotFns[getLegacyDirectSlotName(item)!]!"
-                :slot-props="getLegacySlotProps(item)"
               />
 
               <ItemListRow
@@ -289,7 +252,7 @@ function handleSelect(item: NormalizedItem, event: Event) {
                   />
 
                   <div v-else class="min-w-0">
-                    <div class="truncate">{{ item.label }}</div>
+                    <div class="truncate leading-tighter">{{ item.label }}</div>
                     <div
                       v-if="item.description"
                       class="truncate text-p-sm text-ink-gray-5"
@@ -315,7 +278,7 @@ function handleSelect(item: NormalizedItem, event: Event) {
 
                   <ComboboxItemIndicator
                     v-if="isSelectableOption(item)"
-                    class="ml-1 inline-flex items-center justify-center"
+                    class="ms-1 inline-flex items-center justify-center"
                   >
                     <span class="lucide-check size-4 text-ink-gray-6" />
                   </ComboboxItemIndicator>

@@ -1,11 +1,10 @@
 export { default as TabButtons } from './TabButtons.vue'
 export type {
-  NativeButtonClass,
   TabButton,
   TabButtonIcon,
-  TabButtonsDirection,
   TabButtonsEmits,
+  TabButtonsExposed,
   TabButtonsProps,
-  TabButtonsType,
+  TabButtonsSlots,
   TabButtonValue,
 } from './types'

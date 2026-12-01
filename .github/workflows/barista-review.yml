@@ -21,20 +21,15 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
-
-concurrency:
-  group: barista-review-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number }}
-  # Cancel in-flight: reviews are stateless (one comment posted at the end), so
-  # the latest `/barista review` request should win. No partial state to lose.
-  cancel-in-progress: true
+  pull-requests: read
+  issues: read
 
 jobs:
   review:
     # Kill switch: set repo variable BARISTA_ENABLED=true to enable.
-    # Skip drafts. Skip fork PRs (no access to bot token by design — keep PR
-    # head out of a privileged context).
+    # Skip drafts, and the release PR, which only bumps the version. Skip fork
+    # PRs (no access to bot token by design — keep PR head out of a privileged
+    # context).
     # Comment-trigger gating: only run on /barista review from maintainers, on PRs.
     if: >-
       vars.BARISTA_ENABLED == 'true' && (
@@ -42,7 +37,8 @@ jobs:
           github.event_name == 'pull_request' &&
           github.event.pull_request.state == 'open' &&
           github.event.pull_request.draft == false &&
-          github.event.pull_request.head.repo.full_name == github.repository
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.head.ref != 'changeset-release/main'
         ) ||
         github.event_name == 'workflow_dispatch' ||
         (
@@ -57,6 +53,12 @@ jobs:
           )
         )
       )
+    # Keep concurrency on the eligible job. Skipped comment events must not
+    # cancel an active review before this job filter runs.
+    concurrency:
+      group: barista-review-${{ github.event_name == 'pull_request' && 'auto' || 'manual' }}-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number }}
+      # Reviews are stateless, so the latest valid request should win.
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -86,7 +88,8 @@ jobs:
         uses: ./.github/actions/barista-run
         with:
           oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          app-token: ${{ steps.app-token.outputs.token }}
+          # Claude only needs read access. The workflow owns comment delivery.
+          github-token: ${{ github.token }}
           repo: ${{ github.repository }}
           issue-number: ${{ steps.setup.outputs.number }}
           event: ${{ github.event_name }}
@@ -95,8 +98,16 @@ jobs:
           prompt: "/barista-review REPO: ${{ github.repository }} PR_NUMBER: ${{ steps.setup.outputs.number }} EVENT: ${{ github.event_name }}"
           model: ${{ vars.BARISTA_MODEL }}
 
+      - name: Post Barista review
+        id: post-review
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BARISTA_ISSUE: ${{ steps.setup.outputs.number }}
+          EXECUTION_FILE: ${{ steps.run-barista.outputs.execution-file }}
+        run: ./.github/barista/scripts/post-review.ts
+
       - name: Append run-stats footer
-        if: always() && steps.run-barista.outcome == 'success'
+        if: always() && steps.post-review.outcome == 'success'
         uses: ./.github/actions/barista-append-stats
         with:
           token: ${{ steps.app-token.outputs.token }}

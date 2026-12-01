@@ -3,6 +3,7 @@
   import PropsTable from '@/components/Docs/PropsTable.vue'
   import SlotsTable from '@/components/Docs/SlotsTable.vue'
   import EmitsTable from '@/components/Docs/EmitsTable.vue'
+  import ExposedTable from '@/components/Docs/ExposedTable.vue'
 
   const propsData = [
   {
@@ -47,37 +48,37 @@
   },
   {
     name: 'expanded',
-    description: 'Expand/collapse-all switch. Toggling it writes that value into every node\'s\n`expanded` field. Two-way: it also reflects whether all collapsible nodes are\ncurrently open, so a bound button stays in sync. Per-node state lives on the\nnodes themselves (`node.expanded`).',
+    description: 'Keys of the expanded nodes. Two-way via `v-model:expanded` — the tree\nreplaces the array as rows toggle and never writes to your nodes. A key\nthat is absent means that node is collapsed, so the default renders only\nthe roots.',
     required: false,
-    type: 'boolean',
-    default: 'false'
+    type: 'TreeKey[]',
+    default: '[]'
   }
 ]
 
   const slotsData = [
   {
     name: 'item',
-    description: '',
+    description: 'Fully replaces a row\'s default rendering — receives `toggle` plus node state.',
     type: 'TreeNodeSlotProps'
   },
   {
     name: 'item-prefix',
-    description: '',
+    description: 'Leading content before the label, inside the default row layout.',
     type: 'Omit<TreeNodeSlotProps, "toggle">'
   },
   {
     name: 'item-label',
-    description: '',
+    description: 'Overrides the row\'s label text, inside the default row layout.',
     type: 'Omit<TreeNodeSlotProps, "toggle">'
   },
   {
     name: 'item-suffix',
-    description: '',
+    description: 'Trailing content after the label, inside the default row layout.',
     type: 'Omit<TreeNodeSlotProps, "toggle">'
   },
   {
     name: 'empty',
-    description: '',
+    description: 'Rendered instead of the tree when `nodes` is empty.',
     type: 'any'
   }
 ]
@@ -86,25 +87,55 @@
   {
     name: 'update:expanded',
     description: 'Fired when the expanded changes.',
-    type: '[value: boolean]'
+    type: '[value: TreeKey[]]'
   },
   {
     name: 'drag-start',
-    description: '',
+    description: 'Fired when a drag is picked up.',
     type: '[node: TreeNode]'
   },
   {
     name: 'drag-end',
-    description: '',
+    description: 'Fired when a drag ends: the committed move, or `null` if it was cancelled.',
     type: '[info: DropInfo | null]'
   }
 ]
+
+  const exposedData = [
+  {
+    name: 'expand',
+    description: 'Opens the node with this key. A key whose children have not loaded yet\nopens as soon as they arrive. Like every method here, it works while the\ntree is `disabled`.',
+    type: '(key: TreeKey) => void'
+  },
+  {
+    name: 'collapse',
+    description: 'Closes the node with this key.',
+    type: '(key: TreeKey) => void'
+  },
+  {
+    name: 'toggle',
+    description: 'Flips the node with this key.',
+    type: '(key: TreeKey) => void'
+  },
+  {
+    name: 'expandAll',
+    description: 'Opens every node that has children, keeping any keys already open.',
+    type: '() => void'
+  },
+  {
+    name: 'collapseAll',
+    description: 'Closes every node.',
+    type: '() => void'
+  }
+]
 </script>
+
 ## API Reference
 
-<PropsTable name="Tree" :data="propsData"/> 
+<PropsTable name="Tree" :data="propsData"/>
 
-<SlotsTable :data="slotsData"/> 
+<SlotsTable :data="slotsData"/>
 
-<EmitsTable :data="emitsData"/> 
+<EmitsTable :data="emitsData"/>
 
+<ExposedTable :data="exposedData"/>

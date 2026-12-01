@@ -6,216 +6,337 @@
 
   const sidebarProps = [
   {
-    name: 'header',
-    description: '',
+    name: 'collapsible',
+    description: 'Allows the sidebar to collapse. Default: `true`.',
     required: false,
-    type: 'SidebarHeaderProps'
+    type: 'boolean',
+    default: 'true'
   },
   {
-    name: 'sections',
-    description: '',
+    name: 'width',
+    description: 'Expanded width as a CSS length. Applied inline so apps can override it.',
     required: false,
-    type: 'SidebarSectionProps[]'
+    type: 'string',
+    default: '"15rem"'
   },
   {
-    name: 'disableCollapse',
-    description: '',
+    name: 'collapsedWidth',
+    description: 'Collapsed width as a CSS length.',
     required: false,
-    type: 'boolean'
+    type: 'string',
+    default: '"3rem"'
+  },
+  {
+    name: 'ariaLabel',
+    description: 'Accessible name of the `<nav>` landmark. Default: `\'Main\'`. Give a second\nsidebar on the same page its own name, and translate it in a localised\napp — the library ships no translation layer.',
+    required: false,
+    type: 'string',
+    default: '"Main"'
   },
   {
     name: 'collapsed',
-    description: '',
+    description: 'v-model. Whether the sidebar is collapsed. Left unset, it collapses automatically below the `sm` breakpoint.',
     required: false,
-    type: 'boolean',
+    type: 'boolean | null',
     default: 'null'
   }
 ]
 
   const sidebarSlots = [
   {
-    name: 'header',
-    description: '',
-    type: '{ isCollapsed: boolean; isMobile: boolean; }'
-  },
-  {
-    name: 'header-logo',
-    description: '',
-    type: '{}'
-  },
-  {
-    name: 'sidebar-item',
-    description: '',
-    type: '{ item: SidebarItemProps; isCollapsed: boolean; }'
-  },
-  {
-    name: 'footer-items',
-    description: '',
-    type: '{ isCollapsed: boolean; isMobile: boolean; }'
+    name: 'default',
+    description: 'The sidebar body — header, scroll region, footer, all composed by the app.',
+    type: 'any'
   }
 ]
 
   const sidebarEmits = [
   {
     name: 'update:collapsed',
-    description: 'Fired when the collapsed changes.',
-    type: '[value: boolean]'
-  }
-]
-
-  const sidebarHeaderProps = [
-  {
-    name: 'title',
-    description: '',
-    required: true,
-    type: 'string'
-  },
-  {
-    name: 'subtitle',
-    description: '',
-    required: false,
-    type: 'string'
-  },
-  {
-    name: 'logo',
-    description: '',
-    required: false,
-    type: 'any'
-  },
-  {
-    name: 'menuItems',
-    description: '',
-    required: false,
-    type: '{ label: string; icon: any; onClick?: (() => void); }[] | undefined'
-  }
-]
-
-  const sidebarHeaderSlots = [
-  {
-    name: 'logo',
-    description: '',
-    type: '{}'
+    description: 'Fired when the sidebar is collapsed or expanded.',
+    type: '[value: boolean | null]'
   }
 ]
 
   const sidebarItemProps = [
   {
     name: 'label',
-    description: '',
-    required: true,
+    description: 'Row label. Used as the accessible name and the default slot fallback.',
+    required: false,
     type: 'string'
   },
   {
     name: 'accessKey',
-    description: '',
+    description: '`accesskey` attribute for a keyboard shortcut.',
     required: false,
     type: 'string'
   },
   {
     name: 'icon',
-    description: '',
+    description: 'Leading icon: a `lucide-*` class, an emoji, or a component. Any other\nstring renders nothing and warns in dev — put initials in the `#prefix`\nslot instead. Ignored when the `#prefix` slot is used.',
     required: false,
-    type: 'any'
+    type: 'string | Component'
   },
   {
     name: 'suffix',
-    description: '',
+    description: 'Trailing text. Ignored when the `#suffix` slot is used.',
     required: false,
     type: 'string'
   },
   {
-    name: 'to',
-    description: '',
+    name: 'route',
+    description: 'Navigation target. When set the row\'s main area renders as a router link;\notherwise it renders as a button. A click still invokes `onClick`.',
     required: false,
-    type: 'string | kt | Tt'
+    type: 'RouteDestination'
   },
   {
-    name: 'isActive',
-    description: '',
+    name: 'href',
+    description: 'External URL. Used when `route` is absent; renders a native same-tab anchor.',
+    required: false,
+    type: 'string'
+  },
+  {
+    name: 'active',
+    description: 'Marks the row active (`data-state="active"`). When omitted, active state is\ninferred by matching `route` against the current route.',
     required: false,
     type: 'boolean'
   },
   {
     name: 'onClick',
-    description: '',
+    description: 'Click handler. Bound from `@click`.',
     required: false,
-    type: '(() => void)'
-  },
-  {
-    name: 'condition',
-    description: '',
-    required: false,
-    type: 'MaybeRefOrGetter<boolean>'
+    type: '((event: MouseEvent) => void)'
   }
 ]
 
   const sidebarItemSlots = [
   {
-    name: 'icon',
-    description: '',
-    type: '{}'
+    name: 'prefix',
+    description: 'Leading icon or avatar. Overrides the `icon` prop.',
+    type: 'any'
+  },
+  {
+    name: 'default',
+    description: 'The label region. Overrides the `label` prop; put inline adornments here.',
+    type: 'any'
   },
   {
     name: 'suffix',
-    description: '',
-    type: '{}'
+    description: 'The trailing zone — a sibling of the link/button, not nested inside it. Overrides the `suffix` prop.',
+    type: 'any'
+  }
+]
+
+  const sidebarLabelProps = [
+  {
+    name: 'divider',
+    description: 'When true, collapses to a horizontal divider while the sidebar is collapsed\n(matches the previous `SidebarSection` label behavior).',
+    required: false,
+    type: 'boolean'
+  }
+]
+
+  const sidebarLabelSlots = [
+  {
+    name: 'default',
+    description: 'The label text.',
+    type: 'any'
+  }
+]
+
+  const sidebarHeaderProps = [
+  {
+    name: 'title',
+    description: 'Workspace or app title.',
+    required: true,
+    type: 'string'
+  },
+  {
+    name: 'subtitle',
+    description: 'Secondary line under the title, e.g. a domain or workspace slug.',
+    required: false,
+    type: 'string'
+  },
+  {
+    name: 'logo',
+    description: 'Leading logo: an image URL, or a component. Overridden by the `#prefix` slot.',
+    required: false,
+    type: 'string | Component'
+  },
+  {
+    name: 'showLogo',
+    description: 'Whether to render the leading logo/avatar box. Defaults to `true`. Set to\n`false` when workspace identity is already shown elsewhere (e.g. a left\nrail) to avoid a duplicate avatar; the title then sits flush-left. Best\npaired with a non-collapsing sidebar, since a collapsed header with no logo\nhas nothing to show.',
+    required: false,
+    type: 'boolean',
+    default: 'true'
+  },
+  {
+    name: 'menuItems',
+    description: 'Options rendered in the trigger\'s dropdown — the same shape `Dropdown` itself takes.',
+    required: false,
+    type: 'MenuOptions'
+  }
+]
+
+  const sidebarHeaderSlots = [
+  {
+    name: 'prefix',
+    description: 'Fills the default logo/initial box (a `size-7 overflow-hidden` frame — wide content clips). Falls back to the `logo` prop, then the title\'s first letter.',
+    type: 'any'
   }
 ]
 
   const sidebarSectionProps = [
   {
     name: 'label',
-    description: '',
+    description: 'Section label. Renders nothing when omitted (a label-less group).',
     required: false,
     type: 'string'
   },
   {
-    name: 'items',
-    description: '',
-    required: true,
-    type: 'SidebarItemProps[]'
-  },
-  {
     name: 'collapsible',
-    description: '',
+    description: 'Whether clicking the label toggles the group\'s visibility.',
     required: false,
     type: 'boolean'
+  },
+  {
+    name: 'collapsed',
+    description: 'v-model. Whether the section is collapsed. Bind it to own the state (start a section collapsed, persist the choice); left unbound the section manages it internally, starting expanded.',
+    required: false,
+    type: 'boolean',
+    default: 'false'
   }
 ]
 
   const sidebarSectionSlots = [
   {
-    name: 'sidebar-item',
-    description: '',
-    type: '{ item: SidebarItemProps; isCollapsed: boolean; }'
+    name: 'default',
+    description: 'The group\'s rows — compose `SidebarItem` (or anything else) here.',
+    type: 'any'
+  }
+]
+
+  const sidebarSectionEmits = [
+  {
+    name: 'update:collapsed',
+    description: 'Fired when the section is collapsed or expanded.',
+    type: '[value: boolean]'
+  }
+]
+
+  const sidebarCardProps = [
+  {
+    name: 'title',
+    description: 'Main heading text of the card. Optional when the `#title` slot is used',
+    required: false,
+    type: 'string'
+  },
+  {
+    name: 'description',
+    description: 'Supporting text below the title',
+    required: false,
+    type: 'string'
+  },
+  {
+    name: 'theme',
+    description: 'Color theme of the icon and the tinted action button; the white container never changes with theme',
+    required: false,
+    type: 'StatusTheme',
+    default: '"gray"'
+  },
+  {
+    name: 'icon',
+    description: 'Icon next to the title: unset shows the theme\'s auto icon (gray shows the info glyph in black ink), `false` hides it, a `lucide-*` string or Component renders a custom theme-colored glyph',
+    required: false,
+    type: 'boolean | string | Component'
+  },
+  {
+    name: 'action',
+    description: 'The full-width tinted action button (`ButtonProps` plus `onClick({ dismiss })`)',
+    required: false,
+    type: 'AlertAction'
+  },
+  {
+    name: 'dismissible',
+    description: 'Shows the dismiss (×) button, which emits `dismiss`',
+    required: false,
+    type: 'boolean',
+    default: 'false'
+  }
+]
+
+  const sidebarCardSlots = [
+  {
+    name: 'prefix',
+    description: 'Overrides the icon area next to the title',
+    type: 'any'
+  },
+  {
+    name: 'title',
+    description: 'Rich title content (overrides the `title` prop)',
+    type: 'any'
+  },
+  {
+    name: 'description',
+    description: 'Rich description content (overrides the `description` prop)',
+    type: 'any'
+  },
+  {
+    name: 'actions',
+    description: 'Replaces the auto-rendered action button; receives `{ dismiss }`',
+    type: 'SidebarCardActionsSlotProps'
+  }
+]
+
+  const sidebarCardEmits = [
+  {
+    name: 'dismiss',
+    description: 'Fired when the user dismisses the card — the × button or the action\'s `context.dismiss()`. The parent owns hiding.',
+    type: '[]'
   }
 ]
 </script>
+
 ## API Reference
 
 ### Sidebar
 
-<PropsTable name="Sidebar" :data="sidebarProps"/> 
+<PropsTable name="Sidebar" :data="sidebarProps"/>
 
-<SlotsTable :data="sidebarSlots"/> 
+<SlotsTable :data="sidebarSlots"/>
 
-<EmitsTable :data="sidebarEmits"/> 
-
-### SidebarHeader
-
-<PropsTable folder="Sidebar" name="SidebarHeader" :data="sidebarHeaderProps"/> 
-
-<SlotsTable :data="sidebarHeaderSlots"/> 
+<EmitsTable :data="sidebarEmits"/>
 
 ### SidebarItem
 
-<PropsTable folder="Sidebar" name="SidebarItem" :data="sidebarItemProps"/> 
+<PropsTable folder="Sidebar" name="SidebarItem" :data="sidebarItemProps"/>
 
-<SlotsTable :data="sidebarItemSlots"/> 
+<SlotsTable :data="sidebarItemSlots"/>
+
+### SidebarLabel
+
+<PropsTable folder="Sidebar" name="SidebarLabel" :data="sidebarLabelProps"/>
+
+<SlotsTable :data="sidebarLabelSlots"/>
+
+### SidebarHeader
+
+<PropsTable folder="Sidebar" name="SidebarHeader" :data="sidebarHeaderProps"/>
+
+<SlotsTable :data="sidebarHeaderSlots"/>
 
 ### SidebarSection
 
-<PropsTable folder="Sidebar" name="SidebarSection" :data="sidebarSectionProps"/> 
+<PropsTable folder="Sidebar" name="SidebarSection" :data="sidebarSectionProps"/>
 
-<SlotsTable :data="sidebarSectionSlots"/> 
+<SlotsTable :data="sidebarSectionSlots"/>
 
+<EmitsTable :data="sidebarSectionEmits"/>
+
+### SidebarCard
+
+<PropsTable folder="Sidebar" name="SidebarCard" :data="sidebarCardProps"/>
+
+<SlotsTable :data="sidebarCardSlots"/>
+
+<EmitsTable :data="sidebarCardEmits"/>
