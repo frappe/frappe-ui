@@ -73,7 +73,6 @@ export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
   function onFocus(event: Event) {
     if (pressed) return
     const shell = event.currentTarget
-    // Popover focus restoration can run while Vue is removing this trigger.
     void nextTick(() => mount(event, shell))
   }
 
