@@ -5,7 +5,15 @@
  * against the document rather than the mount host.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue'
+import {
+  createApp,
+  defineComponent,
+  h,
+  nextTick,
+  ref,
+  watch,
+  type App,
+} from 'vue'
 import CommandPalette from './CommandPalette.vue'
 import CommandPaletteEmpty from './CommandPaletteEmpty.vue'
 import CommandPaletteFooter from './CommandPaletteFooter.vue'
@@ -682,5 +690,206 @@ describe('CommandPalette', () => {
     input().dispatchEvent(new Event('input'))
     await nextTick()
     expect(query.value).toBe('set')
+  })
+
+  describe('when the rows change while the query stays put', () => {
+    interface Row {
+      id: string
+      title: string
+      /** Vue key; changing it remounts the row without changing its value. */
+      key?: string
+    }
+
+    /** Rows come from a ref, the way a mode switch or a late load renders them. */
+    function mountRows(initial: Row[], options: MountOptions = {}) {
+      const rows = ref(initial)
+      const open = ref(true)
+      const Harness = defineComponent({
+        setup() {
+          return () =>
+            h(
+              CommandPalette,
+              {
+                open: open.value,
+                query: options.query,
+                filterable: options.filterable ?? false,
+                'onUpdate:open': (value: boolean) => (open.value = value),
+                onSelect: options.onSelect,
+              },
+              () => [
+                h(CommandPaletteInput),
+                h(CommandPaletteList, () =>
+                  rows.value.map((row) =>
+                    h(
+                      CommandPaletteItem,
+                      {
+                        key: row.key ?? row.id,
+                        value: { id: row.id, title: row.title },
+                      },
+                      () => row.title,
+                    ),
+                  ),
+                ),
+              ],
+            )
+        },
+      })
+      const host = document.createElement('div')
+      document.body.appendChild(host)
+      app = createApp(Harness)
+      app.mount(host)
+      return { rows, open }
+    }
+
+    const root = [
+      { id: 'status', title: 'Set status' },
+      { id: 'assign', title: 'Assign' },
+    ]
+
+    it('highlights the first new row after a mode switch', async () => {
+      const { rows } = mountRows(root, {
+        onSelect: (_value, event) => {
+          event.preventDefault()
+          rows.value = [
+            { id: 'open', title: 'Open' },
+            { id: 'closed', title: 'Closed' },
+          ]
+        },
+      })
+      await flush()
+      press('Enter')
+      await flush()
+      expect(labels()).toEqual(['Open', 'Closed'])
+      expect(items()[0].getAttribute('data-state')).toBe('active')
+      expect(input().getAttribute('aria-activedescendant')).toBe(items()[0].id)
+    })
+
+    it('keeps the highlight on the same row when the rows re-render', async () => {
+      const { rows } = mountRows(root)
+      await flush()
+      press('ArrowDown')
+      await flush()
+      expect(items()[1].getAttribute('data-state')).toBe('active')
+
+      // New objects and new keys, so every row remounts with an equal value.
+      rows.value = [
+        { id: 'late', title: 'Late result' },
+        ...root.map((row) => ({ ...row, key: `${row.id}-2` })),
+      ]
+      await flush()
+      expect(labels()).toEqual(['Late result', 'Set status', 'Assign'])
+      expect(items()[2].getAttribute('data-state')).toBe('active')
+    })
+
+    it('moves the highlight off a row that stops matching the query', async () => {
+      const { rows } = mountRows(
+        [
+          { id: 'status', title: 'Set status' },
+          { id: 'priority', title: 'Set priority' },
+        ],
+        { filterable: true, query: 'set' },
+      )
+      await flush()
+      expect(items()[0].getAttribute('data-state')).toBe('active')
+
+      // Same keys, so the items stay mounted and only the first one hides.
+      rows.value = [
+        { id: 'status', title: 'Assign' },
+        { id: 'priority', title: 'Set priority' },
+      ]
+      await flush()
+      expect(labels()).toEqual(['Set priority'])
+      expect(items()[0].getAttribute('data-state')).toBe('active')
+    })
+
+    it('puts the highlight back when the pointer leaves the palette', async () => {
+      mountRows(root)
+      await flush()
+      press('ArrowDown')
+      await flush()
+      const palette = document.querySelector(
+        '[data-slot="command-palette"]',
+      ) as HTMLElement
+      palette.dispatchEvent(new Event('pointerleave'))
+      await flush()
+      expect(items()[1].getAttribute('data-state')).toBe('active')
+    })
+  })
+
+  describe('focus on close', () => {
+    /** `focusOnPick` focuses a field once the pick has closed the palette. */
+    function mountWithOpener({ focusOnPick = false } = {}) {
+      const opener = document.createElement('button')
+      const field = document.createElement('input')
+      document.body.append(opener, field)
+      opener.focus()
+      const open = ref(true)
+      let picked = false
+      const Harness = defineComponent({
+        setup() {
+          // The way an app reveals and focuses a field in reaction to a pick:
+          // a watcher, after the render that closed the palette.
+          watch(
+            open,
+            (isOpen) => {
+              if (!isOpen && picked) field.focus()
+            },
+            { flush: 'post' },
+          )
+          return () =>
+            h(
+              CommandPalette,
+              {
+                open: open.value,
+                'onUpdate:open': (value: boolean) => (open.value = value),
+                onSelect: () => (picked = focusOnPick),
+              },
+              () => [
+                h(CommandPaletteInput),
+                h(CommandPaletteList, () => [
+                  h(CommandPaletteItem, { value: 'reply' }, () => 'Reply'),
+                ]),
+              ],
+            )
+        },
+      })
+      const host = document.createElement('div')
+      document.body.appendChild(host)
+      app = createApp(Harness)
+      app.mount(host)
+      return { opener, field, open }
+    }
+
+    it('leaves the focus where a picked command put it', async () => {
+      const { field } = mountWithOpener({ focusOnPick: true })
+      await flush()
+      expect(document.activeElement).toBe(input())
+      press('Enter')
+      await flush()
+      expect(document.activeElement).toBe(field)
+    })
+
+    it('returns the focus to the opener when nothing took it', async () => {
+      const { opener, open } = mountWithOpener()
+      await flush()
+      expect(document.activeElement).toBe(input())
+      open.value = false
+      await flush()
+      expect(document.activeElement).toBe(opener)
+    })
+
+    it('returns the focus to the opener after a reopen during the exit', async () => {
+      const { opener, open } = mountWithOpener()
+      await flush()
+      // Reopened in the same tick, before the content unmounts.
+      open.value = false
+      await nextTick()
+      open.value = true
+      await flush()
+      expect(document.activeElement).toBe(input())
+      open.value = false
+      await flush()
+      expect(document.activeElement).toBe(opener)
+    })
   })
 })
