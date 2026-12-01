@@ -1,4 +1,4 @@
-import { getCurrentInstance, ref } from 'vue'
+import { getCurrentInstance, nextTick, onBeforeUnmount, ref } from 'vue'
 
 /**
  * Defers an overlay's popup machinery (reka root, trigger, portal) until its
@@ -24,17 +24,20 @@ import { getCurrentInstance, ref } from 'vue'
 export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
   const instance = getCurrentInstance()!
   const mounted = ref(false)
+  let unmounting = false
+  onBeforeUnmount(() => {
+    unmounting = true
+  })
   // Reka's tooltip ignores focus that comes from a press (a click or a tap),
   // so a pressed tooltip trigger does not mount either. Its hover card opens
   // on any focus.
   let pressed = false
   let stopPointerHandoff: (() => void) | undefined
 
-  function mount(event?: Event) {
-    if (mounted.value) return
+  function mount(event?: Event, shell = event?.currentTarget) {
+    if (mounted.value || unmounting) return
+    if (event && (!(shell instanceof Element) || !shell.isConnected)) return
     mounted.value = true
-
-    const shell = event?.currentTarget
     if (!event || !(shell instanceof Element)) return
     const focus = captureFocus(shell)
     const parent =
@@ -45,8 +48,11 @@ export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
     // timer in the same task as the real event, as it did when it was mounted
     // from the start. Tests that hover and then advance a fake clock rely on it.
     instance.update()
-    const trigger = firstElement(instance.subTree.el)
-    if (!trigger) return
+    const root = firstElement(instance.subTree.el)
+    if (!root) return
+    const trigger = root.matches('[data-slot="trigger"]')
+      ? root
+      : (root.querySelector('[data-slot="trigger"]') ?? root)
     const gotFocus = receivesEvent(trigger, 'focus', () =>
       focus?.restore(trigger),
     )
@@ -65,7 +71,10 @@ export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
   }
 
   function onFocus(event: Event) {
-    if (!pressed) mount(event)
+    if (pressed) return
+    const shell = event.currentTarget
+    // Popover focus restoration can run while Vue is removing this trigger.
+    void nextTick(() => mount(event, shell))
   }
 
   function onPointerdown() {

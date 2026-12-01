@@ -1,6 +1,9 @@
 import Tooltip from './Tooltip.vue'
 import TooltipProvider from './TooltipProvider.vue'
 import Button from '../Button/Button.vue'
+import Popover from '../Popover/Popover.vue'
+import type { PopoverSlotProps } from '../Popover/types'
+import TextInput from '../TextInput/TextInput.vue'
 import { h, ref } from 'vue'
 
 const Comp = () =>
@@ -272,6 +275,41 @@ describe('Tooltip', () => {
       cy.get('[role=tooltip]').should('have.text', 'Lazy')
       // Mounting replaced the button element, and focus moved with it.
       cy.focused().should('have.attr', 'data-slot', 'trigger')
+    })
+
+    it('keeps focus when TextInput forwards trigger attributes to its inner input', () => {
+      cy.mount(
+        host(
+          h(Tooltip, { text: 'Font size' }, () =>
+            h(TextInput, { type: 'number', 'aria-label': 'Font size' }),
+          ),
+        ),
+      )
+
+      cy.get('input').focus()
+      cy.focused().should('match', 'input').type('24')
+      cy.get('input').should('have.value', '24')
+    })
+
+    it('does not mount a tooltip when an open popover is removed', () => {
+      cy.mount(() =>
+        h(
+          Popover,
+          { bare: true },
+          {
+            trigger: ({ open, setOpen }: PopoverSlotProps) =>
+              h(Tooltip, { text: 'Colour' }, () =>
+                h('button', { onClick: () => setOpen(!open) }, 'Swatch'),
+              ),
+            default: () => h('button', 'Choose a colour'),
+          },
+        ),
+      ).then(({ wrapper }) => {
+        cy.contains('button', 'Swatch').then(($button) => $button[0].click())
+        cy.contains('button', 'Choose a colour').should('be.visible')
+        cy.then(() => wrapper.unmount())
+        cy.contains('button', 'Choose a colour').should('not.exist')
+      })
     })
 
     it('keeps focus and typing in a field inside the trigger', () => {
