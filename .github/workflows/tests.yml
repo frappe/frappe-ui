@@ -71,6 +71,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: yarn docs:check
 
+      # api/exports.api.md lists every public export with its type. The auto
+      # release workflow diffs it between releases, so it must match the source.
+      - name: Check the exports snapshot matches the source
+        if: ${{ !cancelled() }}
+        run: yarn api:check
+
       # Catches errors that only show up in a production bundle, in files the
       # specs never load.
       - name: Build the library
@@ -142,12 +148,21 @@ jobs:
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
+      # Cypress below 16.3 aborts on the second spec in Chrome 158+ with
+      # "* is not a valid URL" (cypress-io/cypress#35195). Pin Chrome 157
+      # until Cypress is upgraded.
+      - name: Setup Chrome
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: 157
+
       - name: Run Component Tests
         uses: cypress-io/github-action@v6
         with:
           component: true
           install: false
-          browser: chrome
+          browser: ${{ steps.setup-chrome.outputs.chrome-path }}
         env:
           COVERAGE: 'true'
           SPLIT: ${{ strategy.job-total }}

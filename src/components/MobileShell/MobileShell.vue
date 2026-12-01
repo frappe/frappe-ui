@@ -15,13 +15,15 @@
       wants the platform's own overscroll + inertia). Registered into the shared
       scroll-container registry so `shellScrollContainer` resolves it.
     -->
-    <div
+    <!-- The page's <main> landmark, so screen-reader users can jump straight
+         to the content. -->
+    <main
       ref="scroll"
       data-slot="mobile-shell-scroll"
       class="flex-1 overflow-y-auto overscroll-auto bg-surface-base [-webkit-overflow-scrolling:touch]"
     >
       <slot />
-    </div>
+    </main>
 
     <slot name="nav" />
   </div>
@@ -36,6 +38,7 @@ import {
   ref,
   useTemplateRef,
 } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
 import PageHeaderTarget from '../PageHeader/PageHeaderTarget.vue'
 import { pageHeaderTargetKey } from '../PageHeader/target'
 import {
@@ -69,4 +72,16 @@ onMounted(() => scroll.value && registerShellScrollContainer(scroll.value))
 onBeforeUnmount(
   () => scroll.value && unregisterShellScrollContainer(scroll.value),
 )
+
+// Toasts sit above the #nav bar, not on it: the nav takes the space below the
+// scroll region, and its height changes with the safe-area inset.
+const rootStyle = document.documentElement.style
+useResizeObserver(scroll, () => {
+  const el = scroll.value
+  const shell = el?.parentElement
+  if (!el || !shell) return
+  const navHeight = shell.clientHeight - el.offsetTop - el.offsetHeight
+  rootStyle.setProperty('--toast-offset-bottom', `${Math.max(0, navHeight)}px`)
+})
+onBeforeUnmount(() => rootStyle.removeProperty('--toast-offset-bottom'))
 </script>

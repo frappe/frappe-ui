@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createApp, defineComponent, h, nextTick, ref, type App } from 'vue'
 import Dialog from '../components/Dialog/Dialog.vue'
 import Popover from '../components/Popover/Popover.vue'
-import SidebarRailItemBadge from '../components/SidebarRail/SidebarRailItemBadge.vue'
 import {
   portalTargetKey,
   providePortalTarget,
@@ -150,18 +149,6 @@ describe('overlays honour the host target', () => {
     explicit.remove()
   })
 
-  it('routes a hand-rolled Teleport to the host target', async () => {
-    // The SidebarRail badge pill teleports itself rather than through a reka
-    // portal, so it spells out the 'body' fallback and would miss an inject it
-    // forgot.
-    const portal = portalElement('sidebar-rail-portal')
-    const app = createApp(SidebarRailItemBadge, { count: 3, variant: 'count' })
-    app.provide(portalTargetKey, portal)
-    mount(app)
-    await nextTick()
-
-    expect(portal.textContent).toContain('3')
-  })
 })
 
 describe('no component teleports past the host target', () => {

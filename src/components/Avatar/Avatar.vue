@@ -11,10 +11,14 @@
       :style="$slots.indicator && indicatorMask"
       @error="(err) => handleImageError(err)"
     />
+    <!-- The fallback shows one letter, so it carries the full name for
+         screen readers, the same name a photo's alt text gives. -->
     <div
       v-else
       class="flex h-full w-full items-center justify-center uppercase select-none"
       :class="[labelClasses, fallbackThemeClasses, shapeClasses]"
+      :role="label ? 'img' : undefined"
+      :aria-label="label || undefined"
       :style="$slots.indicator && indicatorMask"
     >
       <div :class="iconClasses" v-if="$slots.default">
