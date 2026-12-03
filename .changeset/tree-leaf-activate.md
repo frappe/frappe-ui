@@ -1,5 +1,5 @@
 ---
-'frappe-ui': patch
+'frappe-ui': minor
 ---
 
-Tree: pressing Enter or Space on a leaf row now emits `activate` with the node.
+Tree: the new `activate` event fires with the node when a leaf row is clicked, or Enter or Space is pressed on it.

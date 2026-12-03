@@ -76,7 +76,18 @@ renaming the field. The tree never writes to the objects you pass in.
 
 `v-model:expanded` holds the keys of the open nodes. A missing key means
 closed, so a tree with no bound model shows only its top-level nodes.
-Clicking a row, or pressing `Enter` or `Space` on it, opens or closes it.
+Clicking a row that has children, or pressing `Enter` or `Space` on it,
+opens or closes it.
+
+### Activating a leaf
+
+A row without children has nothing to open. Clicking it, or pressing `Enter`
+or `Space` on it, fires `@activate` with the node, so one handler covers the
+mouse and the keyboard.
+
+```vue
+<Tree :nodes="nodes" node-key="name" @activate="(node) => openFile(node)" />
+```
 
 Every change assigns a new array, so shallow watchers, immutable stores and
 undo logs see it.
@@ -112,7 +123,7 @@ removed from the old one.
 
 ### Disabled
 
-`disabled` stops people from opening, closing and dragging rows.
+`disabled` stops people from opening, closing, activating and dragging rows.
 
 ### Custom rows
 
@@ -132,7 +143,7 @@ siblings and, for a parent, whether it is open.
 | `ArrowRight`               | Open the row, or move to its first child      |
 | `ArrowLeft`               | Close the row, or move to its parent          |
 | `Home` / `End`    | Move to the first or last row                 |
-| `Enter` / `Space` | Open or close the row                         |
+| `Enter` / `Space` | Open or close the row, or activate a leaf     |
 | Letters           | Move to the next row whose label starts with them |
 
 In a right-to-left layout `ArrowLeft` and `ArrowRight` swap.

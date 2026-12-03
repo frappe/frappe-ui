@@ -111,14 +111,33 @@ describe('Tree', () => {
   })
 
   it('toggles expansion by clicking the row', () => {
+    const onActivate = cy.stub().as('activate')
     cy.mount(Tree, {
-      props: { nodes: makeNodes(), nodeKey: 'id', expanded: ['root'] },
+      props: {
+        nodes: makeNodes(),
+        nodeKey: 'id',
+        expanded: ['root'],
+        onActivate,
+      },
     })
     cy.contains('Node A').should('exist')
     cy.contains('[data-slot="row"]', 'Root').click()
     cy.contains('Node A').should('not.exist')
     cy.contains('[data-slot="row"]', 'Root').click()
     cy.contains('Node A').should('exist')
+    cy.get('@activate').should('not.have.been.called')
+  })
+
+  // Issue #1345: a leaf row has no open state, so its click is its action.
+  it('emits activate when a leaf row is clicked', () => {
+    const nodes = makeNodes()
+    const leaf = (nodes[0].children as TreeNode[])[1]
+    const onActivate = cy.stub().as('activate')
+    cy.mount(Tree, {
+      props: { nodes, nodeKey: 'id', expanded: ['root'], onActivate },
+    })
+    cy.contains('[data-slot="row"]', 'Node B').click()
+    cy.get('@activate').should('have.been.calledOnceWithExactly', leaf)
   })
 
   it('keeps every key when calls stack up under a bound v-model', () => {
@@ -506,7 +525,7 @@ describe('Tree', () => {
     cy.get('@activate').should('have.been.always.calledWithExactly', leaf)
   })
 
-  it('does not emit activate on a leaf when disabled', () => {
+  it('does not emit activate on a leaf click or key when disabled', () => {
     const onActivate = cy.stub().as('activate')
     cy.mount(Tree, {
       props: {
@@ -517,6 +536,7 @@ describe('Tree', () => {
         onActivate,
       },
     })
+    cy.contains('[data-slot="row"]', 'Node B').click()
     cy.contains('[role="treeitem"]', 'Node B').focus()
     cy.focused().trigger('keydown', { key: 'Enter' })
     cy.focused().trigger('keydown', { key: ' ' })

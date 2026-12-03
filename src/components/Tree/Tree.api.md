@@ -91,7 +91,7 @@
   },
   {
     name: 'activate',
-    description: 'Fired when Enter or Space is pressed on a leaf row.',
+    description: 'Fired when a leaf row is clicked, or Enter or Space is pressed on it.',
     type: '[node: TreeNode]'
   },
   {

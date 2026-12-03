@@ -81,7 +81,7 @@ const props = withDefaults(defineProps<TreeProps>(), {
 const portalTarget = usePortalTarget()
 
 const emit = defineEmits<{
-  /** Fired when Enter or Space is pressed on a leaf row. */
+  /** Fired when a leaf row is clicked, or Enter or Space is pressed on it. */
   activate: [node: TreeNode]
   /** Fired when a drag is picked up. */
   'drag-start': [node: TreeNode]
@@ -192,6 +192,12 @@ const toggleNode = (node: TreeNode) => setExpanded(node, !isExpanded(node))
 const expandNode = (node: TreeNode) => setExpanded(node, true)
 const collapseNode = (node: TreeNode) => setExpanded(node, false)
 
+// A leaf row's own action: the click or Enter/Space that toggles a group.
+function activateNode(node: TreeNode) {
+  if (props.disabled || hasChildren(node)) return
+  emit('activate', node)
+}
+
 function eachCollapsible(nodes: TreeNode[], fn: (node: TreeNode) => void) {
   for (const node of nodes) {
     if (hasChildren(node)) {
@@ -299,10 +305,7 @@ const { onKeydown } = useTreeKeyboard({
   expand: expandNode,
   collapse: collapseNode,
   toggle: toggleNode,
-  activate: (node) => {
-    if (props.disabled) return
-    emit('activate', node)
-  },
+  activate: activateNode,
 })
 
 // --- lifecycle ------------------------------------------------------------
@@ -326,6 +329,7 @@ provide(TreeContextKey, {
   hasChildren,
   isExpanded,
   toggle: toggleNode,
+  activate: activateNode,
   focus,
   registerItem,
   unregisterItem,

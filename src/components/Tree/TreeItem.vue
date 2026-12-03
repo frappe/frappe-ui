@@ -161,7 +161,8 @@ const slotProps = computed(() => ({
 
 function onRowClick() {
   if (ctx.disabled.value) return
-  ctx.toggle(props.node)
+  if (hasChildren.value) ctx.toggle(props.node)
+  else ctx.activate(props.node)
 }
 
 watch(
