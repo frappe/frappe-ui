@@ -302,6 +302,7 @@ const { onKeydown } = useTreeKeyboard({
   focusedKey,
   labelOf,
   focus,
+  itemEl: (key) => itemEls.get(key),
   expand: expandNode,
   collapse: collapseNode,
   toggle: toggleNode,

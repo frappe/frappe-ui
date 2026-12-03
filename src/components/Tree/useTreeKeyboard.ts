@@ -18,6 +18,7 @@ interface KeyboardOptions {
   focusedKey: Ref<TreeKey | null>
   labelOf: (node: TreeNode) => string
   focus: (key: TreeKey) => void
+  itemEl: (key: TreeKey) => HTMLElement | undefined
   expand: (node: TreeNode) => void
   collapse: (node: TreeNode) => void
   toggle: (node: TreeNode) => void
@@ -107,6 +108,11 @@ export function useTreeKeyboard(options: KeyboardOptions) {
         break
       case 'Enter':
       case ' ':
+        // Keydown bubbles here from controls inside a row (a button in
+        // #item-suffix, an input in #item-label), while `focusedKey` still
+        // names the last focused row. Only a keydown on that row's own
+        // treeitem acts; anything else keeps its own Enter/Space.
+        if (e.target !== options.itemEl(current.key)) return
         e.preventDefault()
         if (current.hasChildren) toggle(current.node)
         else activate(current.node)
