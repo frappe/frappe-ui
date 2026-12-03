@@ -724,7 +724,7 @@ type BarChartSlots: ChartActionsSlot & ChartTitleSuffixSlot & ChartStateSlots & 
 type CalendarHeatmapCellEvent: { date: string; value: number; row: Record<string, any>; }
 const CalendarHeatmapChart: unknown
 type CalendarHeatmapChartEmits: { select: [event: CalendarHeatmapCellEvent]; }
-type CalendarHeatmapChartProps: ChartBaseProps & { data: Record<string, any>[]; date: string; value: string; start?: string | Date | undefined; end?: string | Date | undefined; weekStart?: CalendarHeatmapWeekStart | undefined; min?: number | undefined; max?: number | undefined; format?: ChartValueFormatter | undefined; palette?: HeatmapPalette | undefined; echartOptions?: EchartOptionsOverride | undefined; }
+type CalendarHeatmapChartProps: ChartBaseProps & { data: Record<string, any>[]; date: string; value: string; start?: string | Date | undefined; end?: string | Date | undefined; weekStart?: "sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | undefined; min?: number | undefined; max?: number | undefined; format?: ChartValueFormatter | undefined; palette?: HeatmapPalette | undefined; echartOptions?: EchartOptionsOverride | undefined; }
 type CalendarHeatmapChartSlots: ChartActionsSlot & ChartTitleSuffixSlot & ChartStateSlots & { tooltip?: ((props: ChartTooltipSlotProps) => unknown) | undefined; }
 type CalendarHeatmapWeekStart: "sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday"
 type ChartActionsSlot: { actions?: (() => unknown) | undefined; }

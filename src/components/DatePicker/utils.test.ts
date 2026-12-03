@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import de from 'dayjs/esm/locale/de'
+import { dayjs } from '../../utils/dayjs'
 import { useDateCoercion } from './composables'
-import { parseRangeInput } from './utils'
+import { generateWeeks, parseRangeInput } from './utils'
 
 function parse(raw: string, format?: string): [string | null, string | null] {
   const coerce = useDateCoercion(() => format)
@@ -58,5 +60,26 @@ describe('parseRangeInput', () => {
     it('reads one date as the start of a range', () => {
       expect(parse('Oct 03, 2025', format)).toEqual(['2025-10-03', null])
     })
+  })
+})
+
+describe('generateWeeks with a Monday-first Day.js locale', () => {
+  let previousLocale: string
+
+  beforeEach(() => {
+    previousLocale = dayjs.locale()
+    dayjs.locale(de)
+  })
+
+  afterEach(() => {
+    dayjs.locale(previousLocale)
+  })
+
+  it('uses the locale when no week start is passed', () => {
+    expect(generateWeeks(2025, 5, '')[0][0].key).toBe('2025-05-26')
+  })
+
+  it('starts on the configured weekday', () => {
+    expect(generateWeeks(2025, 5, '', 'saturday')[0][0].key).toBe('2025-05-31')
   })
 })
