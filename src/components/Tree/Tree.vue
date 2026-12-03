@@ -81,6 +81,8 @@ const props = withDefaults(defineProps<TreeProps>(), {
 const portalTarget = usePortalTarget()
 
 const emit = defineEmits<{
+  /** Fired when Enter or Space is pressed on a leaf row. */
+  activate: [node: TreeNode]
   /** Fired when a drag is picked up. */
   'drag-start': [node: TreeNode]
   /** Fired when a drag ends: the committed move, or `null` if it was cancelled. */
@@ -297,6 +299,10 @@ const { onKeydown } = useTreeKeyboard({
   expand: expandNode,
   collapse: collapseNode,
   toggle: toggleNode,
+  activate: (node) => {
+    if (props.disabled) return
+    emit('activate', node)
+  },
 })
 
 // --- lifecycle ------------------------------------------------------------

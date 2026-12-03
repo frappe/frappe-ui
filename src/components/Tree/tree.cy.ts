@@ -469,8 +469,14 @@ describe('Tree', () => {
   })
 
   it('toggles expansion with Enter/Space', () => {
+    const onActivate = cy.stub().as('activate')
     cy.mount(Tree, {
-      props: { nodes: makeNodes(), nodeKey: 'id', expanded: ['root'] },
+      props: {
+        nodes: makeNodes(),
+        nodeKey: 'id',
+        expanded: ['root'],
+        onActivate,
+      },
     })
     cy.get('[role="treeitem"]').first().focus()
     cy.focused().should('contain', 'Root')
@@ -478,6 +484,43 @@ describe('Tree', () => {
     cy.contains('Node A').should('not.exist')
     cy.focused().trigger('keydown', { key: 'Enter' })
     cy.contains('Node A').should('exist')
+    cy.get('@activate').should('not.have.been.called')
+  })
+
+  it('emits activate with Enter/Space on a leaf', () => {
+    const nodes = makeNodes()
+    const leaf = (nodes[0].children as TreeNode[])[1]
+    const onActivate = cy.stub().as('activate')
+    cy.mount(Tree, {
+      props: { nodes, nodeKey: 'id', expanded: ['root'], onActivate },
+    })
+    cy.contains('[role="treeitem"]', 'Node B').focus()
+    cy.focused().should('contain', 'Node B')
+    cy.focused().trigger('keydown', { key: 'Enter', ctrlKey: true })
+    cy.focused().trigger('keydown', { key: 'Enter', metaKey: true })
+    cy.focused().trigger('keydown', { key: 'Enter', altKey: true })
+    cy.get('@activate').should('not.have.been.called')
+    cy.focused().trigger('keydown', { key: 'Enter' })
+    cy.focused().trigger('keydown', { key: ' ' })
+    cy.get('@activate').should('have.been.calledTwice')
+    cy.get('@activate').should('have.been.always.calledWithExactly', leaf)
+  })
+
+  it('does not emit activate on a leaf when disabled', () => {
+    const onActivate = cy.stub().as('activate')
+    cy.mount(Tree, {
+      props: {
+        nodes: makeNodes(),
+        nodeKey: 'id',
+        expanded: ['root'],
+        disabled: true,
+        onActivate,
+      },
+    })
+    cy.contains('[role="treeitem"]', 'Node B').focus()
+    cy.focused().trigger('keydown', { key: 'Enter' })
+    cy.focused().trigger('keydown', { key: ' ' })
+    cy.get('@activate').should('not.have.been.called')
   })
 
   it('lets the browser keep modified arrow keys', () => {
