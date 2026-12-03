@@ -130,7 +130,9 @@ failure.
 
 ### Configuration
 
-`call` and `frappeRequest` read these settings from `setConfig`. `getConfig`
+`call`, `frappeRequest` and the `useCall`, `useDoc` and `useList` composables
+read `requestHeaders` from `setConfig`; `call` and `frappeRequest` also read
+the other settings below. `getConfig`
 reads a value back, for code that depends on a value set elsewhere in the app.
 
 ```vue
