@@ -64,6 +64,35 @@ without a time, and a 12-hour time in either AM/PM case. ISO text (`2026-11-03`)
 (`Nov 3, 2026`) read as they do with no `format`. A focus and blur with no edit
 leaves the value as it is.
 
+### Typing a phrase
+
+All three pickers also parse typed phrases like `tomorrow` or `may 4`. The phrase commits on Enter or blur. A strict `format` match wins over the parser. Set `:natural-language="false"` to opt out.
+
+<ComponentPreview name="DatePicker-NaturalLanguage" />
+
+Single dates (`DatePicker`, `DateTimePicker`):
+
+| Phrase | Result |
+| --- | --- |
+| `today`, `now`, `tomorrow`, `tmrw`, `yesterday` | That day |
+| `monday` … `sunday` | Next occurrence after today |
+| `next friday`, `last monday` | That weekday in that direction |
+| `next week`, `last month`, `next year` | Today shifted by one unit |
+| `in 3 days`, `2 weeks ago` | Relative offset from today |
+| `+5d`, `-2w`, `+1m`, `+1y` | Signed shorthand offset |
+| `15th` | That day in the current month |
+| `may 4`, `4 may`, `may 4 2025` | Month and day; current year unless given |
+
+Ranges (`DateRangePicker`):
+
+| Phrase | Result |
+| --- | --- |
+| `today`, `tomorrow`, `yesterday` | A single-day range |
+| `this week`, `last month`, `next quarter` | The whole unit. `next week` is a full week here, one day in `DatePicker` |
+| `last 7 days`, `next 2 weeks` | A window that starts or ends today |
+| `since may 4` | From that date to today |
+| `may 4 to may 26` | Two phrases joined by `to` or a dash |
+
 ### Clearing
 
 `clearable` is `true` by default, and an empty input clears the value. On

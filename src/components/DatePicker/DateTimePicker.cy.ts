@@ -30,6 +30,19 @@ describe('DateTimePicker', () => {
     cy.get('[role=dialog]').should('exist')
   })
 
+  it('typed "tomorrow" keeps the field time', () => {
+    cy.mount(DateTimePicker, {
+      props: {
+        modelValue: '2025-06-10 09:30:00',
+        'onUpdate:modelValue': cy.spy().as('onUpdate'),
+      },
+    })
+    const tomorrow = dayjs().add(1, 'day').format('YYYY-MM-DD')
+    cy.get('input').first().click()
+    cy.get('input').first().clear().type('tomorrow{enter}')
+    cy.get('@onUpdate').should('have.been.calledWith', `${tomorrow} 09:30:00`)
+  })
+
   it('has accessible cycle-calendar-view label', () => {
     // Regression guard for the v1 audit issue: DateTimePicker's month/year
     // cycle button must expose aria-label="cycle-calendar-view" like the
