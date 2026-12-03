@@ -1,6 +1,10 @@
 <template>
+  <!-- `--toast-offset-bottom` lifts the stack above app chrome at the bottom,
+       such as a tab bar. MobileShell sets it to its nav height. -->
   <Toaster
     :position="documentDir() === 'rtl' ? 'bottom-left' : 'bottom-right'"
+    :offset="{ bottom: 'calc(24px + var(--toast-offset-bottom, 0px))' }"
+    :mobile-offset="{ bottom: 'calc(16px + var(--toast-offset-bottom, 0px))' }"
     :close-button="true"
     :expand="false"
     :rich-colors="false"

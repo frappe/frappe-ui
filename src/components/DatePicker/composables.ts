@@ -1,6 +1,6 @@
 import { ref, computed, watch } from 'vue'
 import type { Dayjs } from 'dayjs/esm'
-import { dayjs } from '../../utils/dayjs'
+import { dayjs, dayjsLocal } from '../../utils/dayjs'
 import {
   generateWeeks,
   monthStart,
@@ -9,6 +9,7 @@ import {
   typedFormats,
   withFormatSeparator,
 } from './utils'
+import { parseNaturalDate } from './naturalDate'
 import type { CalendarPanelExposed } from './calendarTypes'
 import type {
   CommonDatePickerProps,
@@ -104,7 +105,10 @@ export function useKeepOpen(props: CommonDatePickerProps) {
 // With a format, text of numbers alone reads in that format's day-month-year
 // order: `3-11-2026` under `DD-MM-YYYY` is 3 November, not 11 March. ISO text
 // (the value itself) and text with a month name keep the loose parse.
-export function useDateCoercion(getFormat: () => string | undefined) {
+export function useDateCoercion(
+  getFormat: () => string | undefined,
+  getNaturalLanguage?: () => boolean | undefined,
+) {
   return function coerceToDayjs(val?: string | null): Dayjs | null {
     if (!val) return null
     const raw = String(val).trim()
@@ -120,6 +124,13 @@ export function useDateCoercion(getFormat: () => string | undefined) {
         // AM/PM is not a month name: the loose parse would read it month-first.
         if (!/[a-z]/i.test(raw.replace(/[ap]\.?m\.?/gi, ''))) return null
       }
+    }
+    // Natural language must run before the loose parse: `dayjs(raw)` falls
+    // through to the Date constructor, which eats strings like "may 4" with
+    // a wrong year.
+    if (getNaturalLanguage?.() !== false) {
+      const dNatural = parseNaturalDate(raw, dayjsLocal())
+      if (dNatural) return dNatural
     }
     const dLoose = dayjs(raw)
     if (dLoose.isValid()) {

@@ -1,5 +1,6 @@
 import { defineComponent, h, ref } from 'vue'
 import DatePicker from './DatePicker.vue'
+import { dayjs } from '../../utils/dayjs'
 import type {
   DatePickerActionsSlotProps,
   DatePickerTriggerSlotProps,
@@ -104,7 +105,7 @@ describe('DatePicker', () => {
     cy.mount(DatePicker, { props: { modelValue: '2025-06-15' } })
     cy.get('input').dblclick()
     cy.get('[role=dialog]').should('exist')
-    cy.get('[aria-label="2025-06-15"]').click()
+    cy.get('[data-value="2025-06-15"]').click()
     cy.get('[role=dialog]').should('not.exist')
   })
 
@@ -195,17 +196,17 @@ describe('DatePicker', () => {
     })
     cy.get('input').dblclick()
     cy.get('[role=dialog]').should('exist')
-    cy.get('[aria-label="2025-06-09"]').should(
+    cy.get('[data-value="2025-06-09"]').should(
       'have.attr',
       'aria-disabled',
       'true',
     )
-    cy.get('[aria-label="2025-06-21"]').should(
+    cy.get('[data-value="2025-06-21"]').should(
       'have.attr',
       'aria-disabled',
       'true',
     )
-    cy.get('[aria-label="2025-06-15"]').should('not.have.attr', 'aria-disabled')
+    cy.get('[data-value="2025-06-15"]').should('not.have.attr', 'aria-disabled')
   })
 
   it('isDateUnavailable callback disables matching cells', () => {
@@ -218,17 +219,17 @@ describe('DatePicker', () => {
     })
     cy.get('input').dblclick()
     // 2025-06-14 is a Saturday, 2025-06-15 is a Sunday, 2025-06-16 is a Monday
-    cy.get('[aria-label="2025-06-14"]').should(
+    cy.get('[data-value="2025-06-14"]').should(
       'have.attr',
       'aria-disabled',
       'true',
     )
-    cy.get('[aria-label="2025-06-15"]').should(
+    cy.get('[data-value="2025-06-15"]').should(
       'have.attr',
       'aria-disabled',
       'true',
     )
-    cy.get('[aria-label="2025-06-16"]').should('not.have.attr', 'aria-disabled')
+    cy.get('[data-value="2025-06-16"]').should('not.have.attr', 'aria-disabled')
   })
 
   it('exposes open() method', () => {
@@ -304,6 +305,39 @@ describe('DatePicker', () => {
     cy.get('input').should('have.value', '2025-06-15')
     cy.get('input').click()
     cy.get('input').clear().type('2025-06-25{enter}')
+    cy.get('input').should('have.value', '2025-06-15')
+  })
+
+  it('typed "tomorrow" resolves to tomorrow', () => {
+    cy.mount(DatePicker, {
+      props: {
+        'onUpdate:modelValue': cy.spy().as('onUpdate'),
+      },
+    })
+    const tomorrow = dayjs().add(1, 'day').format('YYYY-MM-DD')
+    cy.get('input').click()
+    cy.get('input').type('tomorrow{enter}')
+    cy.get('input').should('have.value', tomorrow)
+    cy.get('@onUpdate').should('have.been.calledWith', tomorrow)
+  })
+
+  it('typed "may 4" resolves to May 4 of the current year', () => {
+    cy.mount(DatePicker, {
+      props: {
+        'onUpdate:modelValue': cy.spy().as('onUpdate'),
+      },
+    })
+    const may4 = `${dayjs().year()}-05-04`
+    cy.get('input').click()
+    cy.get('input').type('may 4{enter}')
+    cy.get('input').should('have.value', may4)
+    cy.get('@onUpdate').should('have.been.calledWith', may4)
+  })
+
+  it('typed garbage still reverts', () => {
+    cy.mount(DatePicker, { props: { modelValue: '2025-06-15' } })
+    cy.get('input').click()
+    cy.get('input').clear().type('not a date{enter}')
     cy.get('input').should('have.value', '2025-06-15')
   })
 
@@ -560,7 +594,7 @@ describe('DatePicker', () => {
       cy.get('[role=dialog]').should('exist')
       // The panel shows the bound value, not an unseeded month.
       cy.get('[aria-label=cycle-calendar-view]').should('have.text', 'Jun 2025')
-      cy.get('[aria-label="2025-06-15"]').should(
+      cy.get('[data-value="2025-06-15"]').should(
         'have.attr',
         'aria-selected',
         'true',
@@ -619,7 +653,7 @@ describe('DatePicker', () => {
       cy.get('@onUpdateOpen').should('not.have.been.called')
 
       // The first emit is the picker's own close, so nothing looped on mount.
-      cy.get('[aria-label="2025-06-16"]').click()
+      cy.get('[data-value="2025-06-16"]').click()
       cy.get('[role=dialog]').should('not.exist')
       cy.get('@onUpdateOpen').should('have.been.calledOnceWith', false)
     })
@@ -658,7 +692,7 @@ describe('DatePicker', () => {
       cy.mount(Harness)
       cy.get('[data-cy=outside]').focus().type('x')
       cy.get('[role=dialog]').should('exist')
-      cy.get('[aria-label="2025-06-15"]').should('exist')
+      cy.get('[data-value="2025-06-15"]').should('exist')
       cy.focused().should('have.attr', 'data-cy', 'outside')
     })
 

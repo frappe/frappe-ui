@@ -80,8 +80,9 @@
 
 <script setup lang="ts">
 import { ref, computed, nextTick, watch } from 'vue'
-import { dayjs } from '../../utils/dayjs'
-import { orderRange, rangeKey, stepRange } from './utils'
+import { dayjs, dayjsLocal } from '../../utils/dayjs'
+import { orderRange, parseRangeInput, rangeKey, stepRange } from './utils'
+import { parseNaturalRange } from './naturalDate'
 import DateRangeCalendar from './DateRangeCalendar.vue'
 import PickerShell from '../shared/picker/PickerShell.vue'
 import {
@@ -109,6 +110,7 @@ const props = withDefaults(defineProps<DateRangePickerProps>(), {
   variant: 'subtle',
   placeholder: 'Select range',
   typeable: true,
+  naturalLanguage: true,
   disabled: false,
   clearable: true,
   dualPane: false,
@@ -188,7 +190,10 @@ const checkUnavailable = makeUnavailableCheck(
   () => props.isDateUnavailable,
 )
 
-const coerceToDayjs = useDateCoercion(() => props.format)
+const coerceToDayjs = useDateCoercion(
+  () => props.format,
+  () => props.naturalLanguage,
+)
 
 // ── Value parsing ────────────────────────────────────────────────────────────
 
@@ -197,17 +202,6 @@ function normalizeIncoming(val?: string[] | null): [string, string] {
   const from = coerceToDayjs(val[0] || '')
   const to = coerceToDayjs(val[1] || '')
   return [from?.format(DATE_FORMAT) || '', to?.format(DATE_FORMAT) || '']
-}
-
-function parseRangeInput(raw: string): [Dayjs | null, Dayjs | null] {
-  if (!raw.trim()) return [null, null]
-  const normalized = raw.replace(/\s+to\s+/i, ',').replace(/\s+-\s+/g, ',')
-  const parts = normalized
-    .split(',')
-    .map((p) => p.trim())
-    .filter(Boolean)
-  if (!parts.length) return [null, null]
-  return [coerceToDayjs(parts[0]), coerceToDayjs(parts[1])]
 }
 
 function pickIncoming(): string[] {
@@ -268,7 +262,11 @@ function commitInput(close = false): void {
     if (close && !shouldKeepOpen.value) isOpen.value = false
     return
   }
-  const [f, t] = parseRangeInput(raw)
+  // A whole phrase ("last 7 days", "may 4 to may 26") wins over the
+  // separator split: the range parser owns its own separators.
+  const [f, t] = (props.naturalLanguage &&
+    parseNaturalRange(raw, dayjsLocal())) ||
+    parseRangeInput(raw, coerceToDayjs)
   if (f && !checkUnavailable(f)) fromDate.value = f.format(DATE_FORMAT)
   if (t && !checkUnavailable(t)) toDate.value = t.format(DATE_FORMAT)
   else if (!t) toDate.value = ''
