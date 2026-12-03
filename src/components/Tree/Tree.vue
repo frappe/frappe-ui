@@ -192,10 +192,12 @@ const toggleNode = (node: TreeNode) => setExpanded(node, !isExpanded(node))
 const expandNode = (node: TreeNode) => setExpanded(node, true)
 const collapseNode = (node: TreeNode) => setExpanded(node, false)
 
-// A leaf row's own action: the click or Enter/Space that toggles a group.
-function activateNode(node: TreeNode) {
-  if (props.disabled || hasChildren(node)) return
-  emit('activate', node)
+// A row's click or Enter/Space. On a leaf, the press that would open or close
+// a group fires `activate` instead.
+function pressNode(node: TreeNode) {
+  if (props.disabled) return
+  if (hasChildren(node)) toggleNode(node)
+  else emit('activate', node)
 }
 
 function eachCollapsible(nodes: TreeNode[], fn: (node: TreeNode) => void) {
@@ -305,8 +307,7 @@ const { onKeydown } = useTreeKeyboard({
   itemEl: (key) => itemEls.get(key),
   expand: expandNode,
   collapse: collapseNode,
-  toggle: toggleNode,
-  activate: activateNode,
+  press: pressNode,
 })
 
 // --- lifecycle ------------------------------------------------------------
@@ -330,7 +331,7 @@ provide(TreeContextKey, {
   hasChildren,
   isExpanded,
   toggle: toggleNode,
-  activate: activateNode,
+  press: pressNode,
   focus,
   registerItem,
   unregisterItem,
