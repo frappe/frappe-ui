@@ -205,7 +205,7 @@ describe('<Tag />', () => {
     cy.get(root)
       .should('have.attr', 'aria-disabled', 'true')
       .and('have.attr', 'data-disabled')
-      .and('not.have.attr', 'tabindex')
+    cy.get(root).should('not.have.attr', 'tabindex')
     cy.get('[data-slot="dismiss"]').should('be.disabled')
     cy.get(root)
       .should('have.class', 'bg-surface-amber-7')
