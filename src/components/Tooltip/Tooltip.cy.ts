@@ -277,8 +277,8 @@ describe('Tooltip', () => {
       cy.focused().should('have.attr', 'data-slot', 'trigger')
     })
 
-    it('keeps focus when TextInput forwards trigger attributes to its inner input', () => {
-      const size = ref('')
+    it('replaces a selected number when TextInput forwards trigger attributes to its inner input', () => {
+      const size = ref('13')
       cy.mount(() =>
         host(
           h(Tooltip, { text: 'Font size' }, () =>
@@ -292,12 +292,19 @@ describe('Tooltip', () => {
         )(),
       )
 
-      cy.get('input').focus()
-      cy.get('[data-cy=host]').should(($host) =>
-        expect($host[0].childNodes.length).to.be.greaterThan(1),
-      )
-      cy.focused().should('match', 'input').type('24')
-      cy.get('input').should('have.value', '24')
+      // Tab into a field selects its value, so typing replaces it.
+      cy.get('input').then(($input) => {
+        $input[0].focus()
+        $input[0].select()
+        cy.focused().should('match', 'input').type('20')
+        cy.get('input').should(($current) => {
+          expect($current[0]).to.equal($input[0])
+          expect($current).to.have.value('20')
+        })
+      })
+
+      cy.get('input').blur().trigger('pointermove', { pointerType: 'mouse' })
+      cy.get('[role=tooltip]').should('have.text', 'Font size')
     })
 
     it('does not mount a tooltip when an open popover is removed', () => {
@@ -337,11 +344,9 @@ describe('Tooltip', () => {
         ),
       )
 
-      // Focus on a descendant mounts the tooltip but, as in reka, does not open it.
       cy.get('input').focus()
-      cy.get('[data-cy=host]').should(($host) =>
-        expect($host[0].childNodes.length).to.be.greaterThan(1),
-      )
+      cy.get('input').trigger('pointermove', { pointerType: 'mouse' })
+      cy.get('[data-cy=host]').should(onlyTheTrigger)
       cy.focused().should('match', 'input')
       cy.focused().type(' world')
       cy.get('input').should('have.value', 'hello world')

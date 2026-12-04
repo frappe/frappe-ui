@@ -16,7 +16,10 @@ import { getCurrentInstance, nextTick, onBeforeUnmount, ref } from 'vue'
  *
  * Mounting replaces the trigger element, because its ancestors change from
  * `Slot` to reka's root and trigger. Focus and text selection inside the
- * trigger move to the new element.
+ * trigger move to the new element. A number field cannot report its
+ * selection, so the overlay does not mount while a text field inside the
+ * trigger has focus: replacing it mid-edit would move the caret, or turn a
+ * selection that typing should replace into text typing appends to.
  *
  * Call it from the overlay's `setup`, and render the full overlay as its root
  * once `mounted` is true.
@@ -37,6 +40,7 @@ export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
   function mount(event?: Event, shell = event?.currentTarget) {
     if (mounted.value || unmounting) return
     if (event && (!(shell instanceof Element) || !shell.isConnected)) return
+    if (shell instanceof Element && isEditing(shell)) return
     mounted.value = true
     if (!event || !(shell instanceof Element)) return
     const focus = captureFocus(shell)
@@ -271,6 +275,21 @@ function captureFocus(shell: Element) {
       }
     },
   }
+}
+
+const textFieldSelector = [
+  'input:not([type=button],[type=checkbox],[type=color],[type=file],[type=hidden],[type=image],[type=radio],[type=range],[type=reset],[type=submit])',
+  'textarea',
+  '[contenteditable]:not([contenteditable=false])',
+].join()
+
+function isEditing(shell: Element) {
+  const root = shell.getRootNode()
+  const active =
+    root instanceof Document || root instanceof ShadowRoot
+      ? root.activeElement
+      : null
+  return !!active && shell.contains(active) && active.matches(textFieldSelector)
 }
 
 function isTextField(
