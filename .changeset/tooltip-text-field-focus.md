@@ -2,6 +2,7 @@
 'frappe-ui': patch
 ---
 
-Tooltip and HoverCard: while a text field inside the trigger has focus, the
-popup no longer mounts, so the field is not replaced mid-edit. Typing over a
-selected number in a `TextInput` now replaces it instead of appending to it.
+Tooltip and HoverCard: typing over a selected number in a `TextInput` inside the
+trigger now replaces it instead of appending to it. While a field that can't
+report its selection, such as `type="number"`, has focus, the popup waits to
+mount until the field loses focus, and opens on the next focus.

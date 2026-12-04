@@ -293,7 +293,9 @@ describe('Tooltip', () => {
       )
 
       // Tab into a field selects its value, so typing replaces it.
+      let field: HTMLElement
       cy.get('input').then(($input) => {
+        field = $input[0]
         $input[0].focus()
         $input[0].select()
         cy.focused().should('match', 'input').type('20')
@@ -303,7 +305,11 @@ describe('Tooltip', () => {
         })
       })
 
-      cy.get('input').blur().trigger('pointermove', { pointerType: 'mouse' })
+      cy.get('[role=tooltip]').should('not.exist')
+      // Leaving the field mounts the tooltip, so the next focus opens it.
+      cy.get('input').blur()
+      cy.get('input').should(($input) => expect($input[0]).not.to.equal(field))
+      cy.get('input').focus()
       cy.get('[role=tooltip]').should('have.text', 'Font size')
     })
 
@@ -328,6 +334,29 @@ describe('Tooltip', () => {
       })
     })
 
+    it('opens on keyboard focus of a text TextInput and keeps its selection', () => {
+      const name = ref('hello')
+      cy.mount(() =>
+        host(
+          h(Tooltip, { text: 'Name' }, () =>
+            h(TextInput, {
+              'aria-label': 'Name',
+              modelValue: name.value,
+              'onUpdate:modelValue': (value: string) => (name.value = value),
+            }),
+          ),
+        )(),
+      )
+
+      cy.get('input').then(($input) => {
+        $input[0].focus()
+        $input[0].select()
+      })
+      cy.get('[role=tooltip]').should('have.text', 'Name')
+      cy.focused().should('match', 'input').type('world')
+      cy.get('input').should('have.value', 'world')
+    })
+
     it('keeps focus and typing in a field inside the trigger', () => {
       const text = ref('hello')
       cy.mount(
@@ -344,9 +373,11 @@ describe('Tooltip', () => {
         ),
       )
 
+      // Focus on a descendant mounts the tooltip but, as in reka, does not open it.
       cy.get('input').focus()
-      cy.get('input').trigger('pointermove', { pointerType: 'mouse' })
-      cy.get('[data-cy=host]').should(onlyTheTrigger)
+      cy.get('[data-cy=host]').should(($host) =>
+        expect($host[0].childNodes.length).to.be.greaterThan(1),
+      )
       cy.focused().should('match', 'input')
       cy.focused().type(' world')
       cy.get('input').should('have.value', 'hello world')

@@ -16,10 +16,10 @@ import { getCurrentInstance, nextTick, onBeforeUnmount, ref } from 'vue'
  *
  * Mounting replaces the trigger element, because its ancestors change from
  * `Slot` to reka's root and trigger. Focus and text selection inside the
- * trigger move to the new element. A number field cannot report its
- * selection, so the overlay does not mount while a text field inside the
- * trigger has focus: replacing it mid-edit would move the caret, or turn a
- * selection that typing should replace into text typing appends to.
+ * trigger move to the new element. Fields that cannot report their
+ * selection, such as `type="number"`, would lose it, so typing would append
+ * to a value it should replace. While one of them has focus the overlay does
+ * not mount; it mounts once the field loses focus, so the next focus opens it.
  *
  * Call it from the overlay's `setup`, and render the full overlay as its root
  * once `mounted` is true.
@@ -36,11 +36,15 @@ export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
   // on any focus.
   let pressed = false
   let stopPointerHandoff: (() => void) | undefined
+  let mountOnBlur = false
 
   function mount(event?: Event, shell = event?.currentTarget) {
     if (mounted.value || unmounting) return
     if (event && (!(shell instanceof Element) || !shell.isConnected)) return
-    if (shell instanceof Element && isEditing(shell)) return
+    if (shell instanceof Element && hasUnrestorableFocus(shell)) {
+      mountOnBlur = true
+      return
+    }
     mounted.value = true
     if (!event || !(shell instanceof Element)) return
     const focus = captureFocus(shell)
@@ -80,6 +84,17 @@ export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
     void nextTick(() => mount(event, shell))
   }
 
+  function onFocusout(event: FocusEvent) {
+    if (!mountOnBlur) return
+    const shell = event.currentTarget
+    const next = event.relatedTarget
+    // Mounting without the focus event would drop focus that stays inside.
+    if (shell instanceof Node && next instanceof Node && shell.contains(next))
+      return
+    mountOnBlur = false
+    void nextTick(() => mount())
+  }
+
   function onPointerdown() {
     if (kind !== 'tooltip') return
     pressed = true
@@ -100,6 +115,7 @@ export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
     // `focus` covers the trigger itself, `focusin` its descendants.
     onFocus,
     onFocusin: onFocus,
+    onFocusout,
     onPointerdown,
   }
 
@@ -283,13 +299,15 @@ const textFieldSelector = [
   '[contenteditable]:not([contenteditable=false])',
 ].join()
 
-function isEditing(shell: Element) {
+function hasUnrestorableFocus(shell: Element) {
   const root = shell.getRootNode()
   const active =
     root instanceof Document || root instanceof ShadowRoot
       ? root.activeElement
       : null
-  return !!active && shell.contains(active) && active.matches(textFieldSelector)
+  if (!active || !shell.contains(active) || !active.matches(textFieldSelector))
+    return false
+  return !isTextField(active) || active.selectionStart === null
 }
 
 function isTextField(
