@@ -1,5 +1,172 @@
 # frappe-ui
 
+## 1.3.0
+
+### Minor Changes
+
+- Uploads can now send large files in pieces. Set
+  `setConfig('uploadChunkSize', bytes)`, or pass `chunkSize` to one upload, and
+  files larger than that go to the server one piece per request. A proxy's
+  request size limit no longer blocks them. Without the setting, every file is
+  still sent in one request. Chunked uploads need Frappe v17 or later.
+  `FileUploader` and `FileUploadHandler` use the same upload code, so they
+  support it too. [#1369](https://github.com/frappe/frappe-ui/pull/1369)
+- Inputs with an `error` show a red border. New prop: Spinner `label`.
+  Accessibility fixes across Avatar, Badge, Breadcrumbs, Button, Divider,
+  DatePicker, BottomSheet, ItemListRow, Spinner, LoadingText, the shells,
+  Password, FormControl, Select and FileUploader.
+  [#1226](https://github.com/frappe/frappe-ui/pull/1226)
+- DatePicker, DateRangePicker: `weekStart` sets the first day of the week.
+  [#1379](https://github.com/frappe/frappe-ui/pull/1379)
+- DatePicker, DateTimePicker and DateRangePicker now read typed phrases such as
+  `tomorrow`, `next friday`, `in 3 days` or `may 4`. DateRangePicker also reads
+  `this week`, `last 7 days`, `since may 4` and `may 4 to may 26`. Set
+  `:natural-language="false"` to turn this off.
+  [#1101](https://github.com/frappe/frappe-ui/pull/1101)
+- OpenUI: the new `frappe-ui/experimental/openui` entry exports a `library` and
+  `promptOptions` for `@openuidev/vue-lang`, so a model can answer in OpenUI
+  Lang that renders as frappe-ui components. Install `@openuidev/vue-lang` and
+  `zod` to use it. [#1329](https://github.com/frappe/frappe-ui/pull/1329)
+- Dropdown, ContextMenu: the `--menu-max-width` CSS variable (preset utility
+  `menu-max-w-*`) caps the menu and submenu width. Truncated item labels and
+  descriptions show the full text on hover.
+  [#1180](https://github.com/frappe/frappe-ui/pull/1180)
+- DesktopShell: new `navSide` prop (`'left' | 'right'`, default `'left'`). On
+  `'right'` the shell draws the navigation on the right and `SidebarRailItem`
+  opens its tooltip toward the content and moves its active bar to the outer
+  edge, and a collapsed `SidebarItem` opens its tooltip toward the content.
+  [#1355](https://github.com/frappe/frappe-ui/pull/1355)
+- useList: `filters` also takes an array of `[fieldname, operator, value]`
+  triples, so one field can have more than one condition.
+  [#1146](https://github.com/frappe/frappe-ui/pull/1146)
+
+### Patch Changes
+
+- Button: an explicit `aria-label` wins over the `label` for the accessible
+  name. [#1372](https://github.com/frappe/frappe-ui/pull/1372)
+- Calendar: `currentDay` names the day the calendar shows after a jump to
+  another month, also when that day sits in the same cell of its month grid.
+  [#1342](https://github.com/frappe/frappe-ui/pull/1342)
+- Charts: a tap shows the tapped mark's tooltip until the next touch elsewhere.
+  [#1380](https://github.com/frappe/frappe-ui/pull/1380)
+- CommandPalette: a row stays highlighted when the rows change under the same
+  query or the pointer leaves, and closing no longer pulls focus out of a field
+  a picked command focused.
+  [#1382](https://github.com/frappe/frappe-ui/pull/1382)
+- CommandPalette rows use regular weight text (`text-base`) instead of medium.
+  [#1388](https://github.com/frappe/frappe-ui/pull/1388)
+- `useCall`, `useDoc` and `useList` now send the headers from
+  `setConfig('requestHeaders')`, as `call` and `frappeRequest` already did. This
+  lets an app that signs in with a token send its `Authorization` header from
+  the composables too. A function there is called again for every request, so it
+  picks up a renewed token.
+  [#1383](https://github.com/frappe/frappe-ui/pull/1383)
+- DateRangePicker: closing the panel without picking no longer changes the range
+  when `format` contains a comma, such as `MMM DD, YYYY`.
+  [#1325](https://github.com/frappe/frappe-ui/pull/1325)
+- DatePicker: forward `aria-label` and `aria-labelledby` to the inner input
+  element [#1347](https://github.com/frappe/frappe-ui/pull/1347)
+- DatePicker: a typed date without a year, such as `15 oct`, now resolves to the
+  current year. It used to resolve to 2001 in Chrome.
+  [#1343](https://github.com/frappe/frappe-ui/pull/1343)
+- Dialog: a dialog without a title gets a hidden one for screen readers, and
+  drops `aria-describedby` when it shows no `message`, so neither points at a
+  missing element. [#1089](https://github.com/frappe/frappe-ui/pull/1089)
+- `frappe-ui/vitepress`: the site header's light/dark/system picker is now a
+  one-click toggle. It flips the scheme the page shows, and goes back to
+  `system` when the result matches the OS scheme.
+  [#1179](https://github.com/frappe/frappe-ui/pull/1179)
+- Editor menus: buttons no longer show as disabled before the editor is first
+  focused. [#1352](https://github.com/frappe/frappe-ui/pull/1352)
+- Editor menus: the Paragraph button no longer shows as disabled while it is
+  pressed. [#1352](https://github.com/frappe/frappe-ui/pull/1352)
+- Editor: a pasted YouTube, Figma, Google Docs or other embeddable URL now stays
+  a link. A small prompt at the link offers to embed it instead. Before, the URL
+  became an embed at once, and a server that strips iframes lost the link.
+  [#1381](https://github.com/frappe/frappe-ui/pull/1381)
+- FileUploader: picking the same file again, such as after a failed upload, now
+  starts a new upload. [#1337](https://github.com/frappe/frappe-ui/pull/1337)
+- Image viewer: the controls bar and the caption stay clear of the phone's
+  status bar and home bar in an installed web app.
+  [#1376](https://github.com/frappe/frappe-ui/pull/1376)
+- Fonts: Inter now renders currency signs (₹, ₱, ₺, ₽ and others) and general
+  punctuation, which used to fall back to a system font or a missing-glyph box.
+  [#1386](https://github.com/frappe/frappe-ui/pull/1386)
+- ListRows: `virtual` rows inside a `ScrollArea` render and window against its
+  viewport. Before, the list stayed empty.
+  [#1145](https://github.com/frappe/frappe-ui/pull/1145)
+- Icons: Apps can use new Lucide icons such as `square-dimensions` in Vue
+  templates and Tailwind classes.
+  [#1375](https://github.com/frappe/frappe-ui/pull/1375)
+- MultiSelect: clicking the label of an open MultiSelect closes it instead of
+  opening it again. [#908](https://github.com/frappe/frappe-ui/pull/908)
+- Data fetching: when a different user signs in, frappe-ui deletes the previous
+  users' cached docs, lists and calls from IndexedDB on the first cached access.
+  A shared browser no longer keeps other accounts' data. The guest cache stays.
+  [#1006](https://github.com/frappe/frappe-ui/pull/1006)
+- RTL: editor code blocks and link URLs stay left to right; arrow keys and
+  swipes in the image viewer and table cells, "Insert column left/right", the
+  table context menu, editor popups and dialogs, Tabs, the bidirectional Slider
+  fill and the ListView group chevron follow the page direction. The exported
+  editor commands `TableAddColumnBefore` ("Insert column left") and
+  `TableAddColumnAfter` ("Insert column right") now insert by screen side: on an
+  RTL page `TableAddColumnBefore` adds the column after the current one in
+  document order, and `TableAddColumnAfter` adds it before. Apps that use these
+  commands in their own menus will see them switch sides on RTL pages.
+  [#1364](https://github.com/frappe/frappe-ui/pull/1364)
+- RTL: components lay out, point and position correctly on a `dir="rtl"` page.
+  [#1363](https://github.com/frappe/frappe-ui/pull/1363)
+- SettingsHeader: a gray line shows under the header once the panel's
+  `SettingsBody` scrolls, so content no longer runs up under the title and
+  description. The line takes no space, so the header keeps its height, and it
+  covers a bottom border of the header's own content (column labels) instead of
+  doubling it. [#1350](https://github.com/frappe/frappe-ui/pull/1350)
+- useKeyboardShortcut: ignore shortcuts when typing in inputs or textareas
+  inside open shadow roots.
+  [#1365](https://github.com/frappe/frappe-ui/pull/1365)
+- SidebarRailItem: the count badge is drawn inside its item, so it moves and
+  clips with the item while a scroll area moves. The pill stays within the
+  item's width, so a scrolling container that shows the whole item shows the
+  whole pill. Give the container 8px of padding above the first item.
+  [#1271](https://github.com/frappe/frappe-ui/pull/1271)
+- Combobox: appending server search results preserves the current scroll
+  position and keyboard highlight.
+  [#1341](https://github.com/frappe/frappe-ui/pull/1341)
+- Toast: the action button label is centered in the button.
+  [#1335](https://github.com/frappe/frappe-ui/pull/1335)
+- Toast: a toast fired before the app mounts now shows once the `ToastProvider`
+  mounts. [#1062](https://github.com/frappe/frappe-ui/pull/1062)
+- Toast: toasts sit above `MobileShell`'s nav bar instead of covering it. Other
+  apps can lift them with the `--toast-offset-bottom` CSS variable.
+  [#1330](https://github.com/frappe/frappe-ui/pull/1330)
+- Tooltip and HoverCard: focusing a field inside the trigger, such as a
+  `TextInput`, no longer drops focus when the popup mounts, and a trigger
+  removed with an open Popover no longer mounts its popup.
+  [#1387](https://github.com/frappe/frappe-ui/pull/1387)
+- Tooltip: leaving a trigger before the first hover delay expires cancels the
+  tooltip. [#1370](https://github.com/frappe/frappe-ui/pull/1370)
+- Tree: keyboard focus now shows a ring around only the focused row.
+  [#1344](https://github.com/frappe/frappe-ui/pull/1344)
+- Tree: a change to `v-model:expanded` or another prop now redraws only the rows
+  it affects, not every row.
+  [#1357](https://github.com/frappe/frappe-ui/pull/1357)
+- Editor: an image or video that is still uploading, or failed to upload, is no
+  longer written to the editor's `v-model` value or `change` event. Saved
+  content used to keep it as an empty `<video>` that loaded back as "This video
+  hasn't yet been uploaded." with nothing to retry. A `<video>` without a `src`
+  in existing content is now ignored when it loads. `upload()`, `useFileUpload`
+  and `FileUploadHandler` now report a 413 from a proxy as a file that is too
+  big, with the file's size, instead of "Upload failed".
+  [#1369](https://github.com/frappe/frappe-ui/pull/1369)
+- useDoc: `setValue.submit(values)` is optimistic again, as
+  `createDocumentResource` was. When the document is loaded, `doc` and matching
+  `useList` rows show the values at once, and a failed submit reverts them. The
+  optimistic value is also written to the IndexedDB cache until the response
+  lands. [#1189](https://github.com/frappe/frappe-ui/pull/1189)
+- useNewDoc: a numeric `name` from an autoincrement doctype becomes a string, in
+  the resolved doc and in the store.
+  [#1048](https://github.com/frappe/frappe-ui/pull/1048)
+
 ## 1.2.0
 
 ### Minor Changes
