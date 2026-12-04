@@ -32,15 +32,18 @@ Every `variant` in every `theme`.
 
 A tag with no `@click` listener that is not `dismissible` renders as a plain
 `<span>`: no tab stop, no button role, no hover or pressed states. Add either
-one and it renders as a `<button>`.
+one and it becomes a tab stop. With `@click` it also takes the button role, and
+Enter or Space clicks it. The root is never a `<button>`, because the × is one.
 
 ### Dismissing
 
 `dismissible` shows a × after the label. Clicking the ×, or pressing Delete or
-Backspace while the tag has focus, emits `dismiss`. The tag does not remove
-itself; the parent does. A click on the × does not also fire a `click` on the
-tag, so the rest of the tag can do something else, such as open the filter.
-Screen readers hear "Press Delete to remove" as the tag's description.
+Backspace while the tag has focus, emits `dismiss`. The × is a button named
+"Remove <label>" for screen readers. It is not a tab stop of its own. The tag
+does not remove itself; the parent does. A click on the × does not also fire a
+`click` on the tag, so the rest of the tag can do something else, such as open
+the filter. Screen readers hear "Press Delete to remove" as the tag's
+description.
 
 When the parent removes a tag dismissed from the keyboard, focus falls back to
 the page. Call `focus()` on a neighbouring tag's ref, so a keyboard user can

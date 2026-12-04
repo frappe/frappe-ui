@@ -21,13 +21,28 @@ describe('<Tag />', () => {
     cy.get('[data-slot="dismiss"]').should('not.exist')
   })
 
-  it('renders a button once it has a click listener or is dismissible', () => {
+  it('becomes a tab stop once it has a click listener or is dismissible', () => {
     cy.mount(Tag, { props: { label: 'x', onClick: () => {} } })
     cy.get(root)
-      .should('match', 'button[type="button"]')
+      .should('have.attr', 'role', 'button')
+      .and('have.attr', 'tabindex', '0')
       .and('have.class', 'hover:bg-surface-gray-3')
-    cy.mount(Tag, { props: { label: 'x', dismissible: true } })
-    cy.get(root).should('match', 'button[type="button"]')
+    cy.mount(Tag, { props: { label: 'Open', dismissible: true } })
+    cy.get(root)
+      .should('have.attr', 'tabindex', '0')
+      .and('not.have.attr', 'role')
+    cy.get('[data-slot="dismiss"]')
+      .should('match', 'button[type="button"]')
+      .and('have.attr', 'tabindex', '-1')
+      .and('have.attr', 'aria-label', 'Remove Open')
+  })
+
+  it('Enter and Space fire click on a clickable tag', () => {
+    const onClick = cy.spy().as('onClick')
+    cy.mount(Tag, { props: { label: 'x', onClick } })
+    cy.get(root).focus().type('{enter}')
+    cy.get(root).type(' ')
+    cy.get('@onClick').should('have.been.calledTwice')
   })
 
   it('exposes focus()', () => {
@@ -59,7 +74,7 @@ describe('<Tag />', () => {
     cy.get(root)
       .should('have.class', 'bg-surface-blue-7')
       .and('have.class', 'hover:bg-surface-blue-8')
-      .and('have.class', 'active:bg-surface-blue-6')
+      .and('have.class', 'active:bg-surface-blue-9')
       .and('have.class', 'text-white')
 
     cy.mount(Tag, {
@@ -150,7 +165,7 @@ describe('<Tag />', () => {
     cy.get('@onDismiss').should('not.have.been.called')
   })
 
-  it('draws the theme focus ring on keyboard focus, offset on solid', () => {
+  it('uses the global gray focus ring, offset on solid', () => {
     cy.mount(Tag, {
       props: {
         label: 'x',
@@ -160,11 +175,9 @@ describe('<Tag />', () => {
       },
     })
     cy.get(root)
-      .should(
-        'have.class',
-        'focus-visible:[outline-color:var(--outline-violet-3)]',
-      )
-      .and('have.class', 'focus-visible:outline-offset-2')
+      .should('have.class', 'focus-visible:outline-offset-2')
+      .invoke('attr', 'class')
+      .should('not.contain', 'outline-color')
 
     cy.mount(Tag, {
       props: {
@@ -189,7 +202,11 @@ describe('<Tag />', () => {
         onDismiss,
       },
     })
-    cy.get(root).should('be.disabled').and('have.attr', 'data-disabled')
+    cy.get(root)
+      .should('have.attr', 'aria-disabled', 'true')
+      .and('have.attr', 'data-disabled')
+      .and('not.have.attr', 'tabindex')
+    cy.get('[data-slot="dismiss"]').should('be.disabled')
     cy.get(root)
       .should('have.class', 'bg-surface-amber-7')
       .and('not.have.class', 'hover:bg-surface-amber-8')

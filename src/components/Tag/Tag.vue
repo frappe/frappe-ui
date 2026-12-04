@@ -1,12 +1,11 @@
 <template>
-  <component
-    :is="interactive ? 'button' : 'span'"
+  <span
     ref="rootRef"
-    :type="interactive ? 'button' : undefined"
-    class="inline-flex shrink-0 select-none items-center whitespace-nowrap leading-tighter transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-    :class="classes"
-    :disabled="interactive ? props.disabled : undefined"
-    :aria-disabled="!interactive && props.disabled ? 'true' : undefined"
+    class="inline-flex shrink-0 select-none items-center whitespace-nowrap leading-tighter transition-colors"
+    :class="[classes, props.disabled && 'pointer-events-none opacity-50']"
+    :role="clickable ? 'button' : undefined"
+    :tabindex="interactive && !props.disabled ? 0 : undefined"
+    :aria-disabled="props.disabled ? 'true' : undefined"
     :aria-keyshortcuts="props.dismissible ? 'Delete Backspace' : undefined"
     :aria-describedby="props.dismissible ? hintId : undefined"
     data-slot="tag"
@@ -14,7 +13,7 @@
     :data-size="size"
     :data-color="theme"
     :data-disabled="props.disabled ? '' : undefined"
-    @keydown.delete="dismiss"
+    @keydown="onKeydown"
   >
     <span class="flex min-w-0 items-center gap-0.5">
       <span
@@ -24,7 +23,7 @@
       >
         <slot name="prefix" />
       </span>
-      <span class="truncate pr-0.5">
+      <span class="truncate pe-0.5">
         <slot>{{ props.label?.toString() }}</slot>
       </span>
       <span
@@ -34,20 +33,23 @@
       >
         <slot name="suffix" />
       </span>
-      <span
+      <button
         v-if="props.dismissible"
+        type="button"
         data-slot="dismiss"
-        class="flex size-3 shrink-0 items-center justify-center"
-        aria-hidden="true"
+        class="flex size-3 shrink-0 cursor-pointer items-center justify-center"
+        tabindex="-1"
+        :disabled="props.disabled"
+        :aria-label="`Remove ${props.label ?? ''}`.trim()"
         @click.stop="dismiss"
       >
-        <span class="lucide-x size-3" />
-      </span>
+        <span class="lucide-x size-3" aria-hidden="true" />
+      </button>
     </span>
     <span v-if="props.dismissible" :id="hintId" class="sr-only">
       Press Delete to remove
     </span>
-  </component>
+  </span>
 </template>
 
 <script lang="ts" setup>
@@ -71,10 +73,23 @@ const attrs = useAttrs()
 const rootRef = ref<HTMLElement | null>(null)
 const hintId = useId()
 
-// A tag with nothing to do (no click listener, not dismissible) renders as a
-// plain span: no tab stop, no button role and no hover or pressed states, so
-// a static label is not announced as a button that does nothing.
-const interactive = computed(() => props.dismissible || !!attrs.onClick)
+// A tag with nothing to do (no click listener, not dismissible) is a plain
+// span: no tab stop, no button role and no hover or pressed states, so a
+// static label is not announced as a button that does nothing. The root is
+// never a <button>, because the × inside a dismissible tag is one.
+const clickable = computed(() => !!attrs.onClick)
+const interactive = computed(() => props.dismissible || clickable.value)
+
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    if (!props.dismissible) return
+    e.preventDefault()
+    dismiss()
+  } else if (clickable.value && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault()
+    rootRef.value?.click()
+  }
+}
 
 defineExpose<TagExposed>({
   /** Moves focus to the tag. Does nothing on a non-interactive tag. */
@@ -119,7 +134,7 @@ const themeClasses = {
   blue: {
     solid: {
       rest: 'text-white bg-surface-blue-7',
-      states: 'hover:bg-surface-blue-8 active:bg-surface-blue-6',
+      states: 'hover:bg-surface-blue-8 active:bg-surface-blue-9',
     },
     subtle: {
       rest: 'text-ink-blue-7 bg-surface-blue-2',
@@ -139,7 +154,7 @@ const themeClasses = {
   green: {
     solid: {
       rest: 'text-white bg-surface-green-7',
-      states: 'hover:bg-surface-green-8 active:bg-surface-green-6',
+      states: 'hover:bg-surface-green-8 active:bg-surface-green-9',
     },
     subtle: {
       rest: 'text-ink-green-7 bg-surface-green-2',
@@ -159,7 +174,7 @@ const themeClasses = {
   amber: {
     solid: {
       rest: 'text-white bg-surface-amber-7',
-      states: 'hover:bg-surface-amber-8 active:bg-surface-amber-6',
+      states: 'hover:bg-surface-amber-8 active:bg-surface-amber-9',
     },
     subtle: {
       rest: 'text-ink-amber-7 bg-surface-amber-2',
@@ -179,7 +194,7 @@ const themeClasses = {
   red: {
     solid: {
       rest: 'text-white bg-surface-red-7',
-      states: 'hover:bg-surface-red-8 active:bg-surface-red-6',
+      states: 'hover:bg-surface-red-8 active:bg-surface-red-9',
     },
     subtle: {
       rest: 'text-ink-red-7 bg-surface-red-2',
@@ -199,7 +214,7 @@ const themeClasses = {
   violet: {
     solid: {
       rest: 'text-white bg-surface-violet-7',
-      states: 'hover:bg-surface-violet-8 active:bg-surface-violet-6',
+      states: 'hover:bg-surface-violet-8 active:bg-surface-violet-9',
     },
     subtle: {
       rest: 'text-ink-violet-7 bg-surface-violet-2',
@@ -218,18 +233,8 @@ const themeClasses = {
   },
 }
 
-// The tag's focus ring is the theme's `outline-*-3`, not the global
-// `focus-*` token. Only the colour is set, so the width still comes from the
-// global `:focus-visible` rule (2px light, 3px dark).
-const focusClasses = {
-  gray: 'focus-visible:[outline-color:var(--outline-gray-3)]',
-  blue: 'focus-visible:[outline-color:var(--outline-blue-3)]',
-  green: 'focus-visible:[outline-color:var(--outline-green-3)]',
-  amber: 'focus-visible:[outline-color:var(--outline-amber-3)]',
-  red: 'focus-visible:[outline-color:var(--outline-red-3)]',
-  violet: 'focus-visible:[outline-color:var(--outline-violet-3)]',
-}
-
+// Focus uses the global gray `:focus-visible` ring, like every other
+// component, whatever the theme.
 // A solid tag's ring stands 2px off its edge; the others sit tight against it.
 const focusOffsetClasses = {
   solid: 'focus-visible:outline-offset-2',
@@ -238,12 +243,12 @@ const focusOffsetClasses = {
   ghost: '',
 }
 
-// Heights 20 / 24 / 28. The label keeps 2px on its right, so without a suffix
+// Heights 20 / 24 / 28. The label keeps 2px at its end, so without a suffix
 // the right inset matches the left one.
 const sizeClasses = {
-  sm: 'h-5 rounded-2 pl-1.5 pr-1 text-xs',
-  md: 'h-6 rounded-3 pl-1.5 pr-1 text-sm',
-  lg: 'h-7 rounded-4 pl-2 pr-1.5 text-base',
+  sm: 'h-5 rounded-2 ps-1.5 pe-1 text-xs',
+  md: 'h-6 rounded-3 ps-1.5 pe-1 text-sm',
+  lg: 'h-7 rounded-4 ps-2 pe-1.5 text-base',
 }
 
 // Each axis resolves through `resolvePropValue`, so a value outside the union
@@ -284,12 +289,7 @@ const classes = computed(() => {
       ? props.disabled
         ? (look.disabled ?? look.rest)
         : look.rest
-      : [
-          look.rest,
-          look.states,
-          focusClasses[theme.value],
-          focusOffsetClasses[variant.value],
-        ],
+      : [look.rest, look.states, focusOffsetClasses[variant.value]],
   ]
 })
 
