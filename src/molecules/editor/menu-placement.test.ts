@@ -114,4 +114,16 @@ describe('the placement reaches TipTap', () => {
     })
     expect(options).toEqual({ placement: 'top' })
   })
+
+  it('resolves `inline-end` from the page direction', () => {
+    const ltr = optionsPassedToTiptap('EditorBubbleMenu', {
+      side: 'inline-end',
+    })
+    document.documentElement.dir = 'rtl'
+    const rtl = optionsPassedToTiptap('EditorBubbleMenu', {
+      side: 'inline-end',
+    })
+    document.documentElement.dir = ''
+    expect([ltr, rtl]).toEqual([{ placement: 'right' }, { placement: 'left' }])
+  })
 })
