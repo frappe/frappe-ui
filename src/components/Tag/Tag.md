@@ -39,9 +39,9 @@ Enter or Space clicks it. The root is never a `<button>`, because the × is one.
 
 `dismissible` shows a × after the label. Clicking the ×, or pressing Delete or
 Backspace while the tag has focus, emits `dismiss`. The × is a button named
-"Remove <label>" for screen readers. It is not a tab stop of its own. The tag
-does not remove itself; the parent does. A click on the × does not also fire a
-`click` on the tag, so the rest of the tag can do something else, such as open
+"Remove" plus the label for screen readers. It is not a tab stop of its own. The
+tag does not remove itself; the parent does. A click on the × does not also fire
+a `click` on the tag, so the rest of the tag can do something else, such as open
 the filter. Screen readers hear "Press Delete to remove" as the tag's
 description.
 
