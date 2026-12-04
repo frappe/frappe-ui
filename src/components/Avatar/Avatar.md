@@ -82,7 +82,16 @@ avatar, such as a hovered row, a popover or a dialog.
 
 ## Accessibility
 
-The image uses `label` as its alt text.
+The image uses `label` as its alt text. With no image, the initial carries
+`label` as its accessible name.
+
+When the name is shown next to the avatar, add `aria-hidden="true"`. It falls
+through to the root, so screen readers do not read the name twice.
+
+```vue
+<Avatar label="Jane Cooper" aria-hidden="true" />
+<span>Jane Cooper</span>
+```
 
 A status dot shows status with color only. Show the status as text next to the
 avatar, or put text with the `sr-only` class in the indicator.

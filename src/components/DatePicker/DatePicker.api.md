@@ -78,6 +78,13 @@
     default: 'true'
   },
   {
+    name: 'naturalLanguage',
+    description: 'Parses natural language typed into the input, like "tomorrow",\n"next friday", or "may 4" ("last 7 days" for ranges). A strict\n`format` match wins over the parser. Default: `true`.',
+    required: false,
+    type: 'boolean',
+    default: 'true'
+  },
+  {
     name: 'disabled',
     description: 'Disables the trigger input and calendar interactions.',
     required: false,
@@ -114,6 +121,13 @@
     description: 'Return true to prevent a date from being selected. Combined with `min`/`max`.',
     required: false,
     type: '((date: Dayjs) => boolean)'
+  },
+  {
+    name: 'weekStart',
+    description: 'First day of the calendar week.',
+    required: false,
+    type: '"sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday"',
+    default: '"sunday"'
   },
   {
     name: 'modelValue',
@@ -179,6 +193,11 @@
 
   const datePickerEmits = [
   {
+    name: 'update:modelValue',
+    description: 'Fired when the model value changes.',
+    type: '[value: string]'
+  },
+  {
     name: 'update:open',
     description: 'Fired when the open state changes.',
     type: '[value: boolean]'
@@ -186,11 +205,6 @@
   {
     name: 'change',
     description: 'Fired after the value is committed.',
-    type: '[value: string]'
-  },
-  {
-    name: 'update:modelValue',
-    description: 'Fired when the model value changes.',
     type: '[value: string]'
   }
 ]
@@ -286,6 +300,13 @@
     default: 'true'
   },
   {
+    name: 'naturalLanguage',
+    description: 'Parses natural language typed into the input, like "tomorrow",\n"next friday", or "may 4" ("last 7 days" for ranges). A strict\n`format` match wins over the parser. Default: `true`.',
+    required: false,
+    type: 'boolean',
+    default: 'true'
+  },
+  {
     name: 'disabled',
     description: 'Disables the trigger input and calendar interactions.',
     required: false,
@@ -322,6 +343,13 @@
     description: 'Return true to prevent a date from being selected. Combined with `min`/`max`.',
     required: false,
     type: '((date: Dayjs) => boolean)'
+  },
+  {
+    name: 'weekStart',
+    description: 'First day of the calendar week.',
+    required: false,
+    type: '"sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday"',
+    default: '"sunday"'
   },
   {
     name: 'modelValue',
@@ -394,6 +422,11 @@
 
   const dateRangePickerEmits = [
   {
+    name: 'update:modelValue',
+    description: 'Fired when the model value changes.',
+    type: '[value: DateRangeValue]'
+  },
+  {
     name: 'update:open',
     description: 'Fired when the open state changes.',
     type: '[value: boolean]'
@@ -401,11 +434,6 @@
   {
     name: 'change',
     description: 'Fired after the value is committed.',
-    type: '[value: DateRangeValue]'
-  },
-  {
-    name: 'update:modelValue',
-    description: 'Fired when the model value changes.',
     type: '[value: DateRangeValue]'
   }
 ]
@@ -496,6 +524,13 @@
   {
     name: 'typeable',
     description: 'Whether the trigger input accepts typed input. When `false` the user can\nstill open the popover and pick a date, but cannot type a date manually.\nDefault: `true`.',
+    required: false,
+    type: 'boolean',
+    default: 'true'
+  },
+  {
+    name: 'naturalLanguage',
+    description: 'Parses natural language typed into the input, like "tomorrow",\n"next friday", or "may 4" ("last 7 days" for ranges). A strict\n`format` match wins over the parser. Default: `true`.',
     required: false,
     type: 'boolean',
     default: 'true'
@@ -602,6 +637,11 @@
 
   const dateTimePickerEmits = [
   {
+    name: 'update:modelValue',
+    description: 'Fired when the model value changes.',
+    type: '[value: string]'
+  },
+  {
     name: 'update:open',
     description: 'Fired when the open state changes.',
     type: '[value: boolean]'
@@ -609,11 +649,6 @@
   {
     name: 'change',
     description: 'Fired after the value is committed.',
-    type: '[value: string]'
-  },
-  {
-    name: 'update:modelValue',
-    description: 'Fired when the model value changes.',
     type: '[value: string]'
   }
 ]

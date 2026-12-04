@@ -103,6 +103,10 @@ and `isDateUnavailable`, and expose `focus()`.
 import { DateCalendar, DateRangeCalendar } from 'frappe-ui/experimental'
 ```
 
+Both calendars accept lowercase weekday names from `sunday` through
+`saturday` as `week-start`. If omitted, the first weekday follows the Day.js
+locale.
+
 Both emit `select` on every click and `today` from the Today button, even when
 the value does not change. Listen to these when every click matters, for
 example to close a popover. Setting the value from outside moves the view to

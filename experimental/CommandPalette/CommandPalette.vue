@@ -16,7 +16,9 @@
       highlight-on-hover
       selection-behavior="replace"
       @highlight="onHighlight"
+      @leave="onLeave"
     >
+      <CommandPaletteFocusReturn :open="open" />
       <!-- The dialog's accessible name. `bare` draws no header. -->
       <VisuallyHidden as-child>
         <DialogTitle>{{ title }}</DialogTitle>
@@ -44,6 +46,7 @@ import {
   watch,
 } from 'vue'
 import Dialog from '../../src/components/Dialog/Dialog.vue'
+import CommandPaletteFocusReturn from './CommandPaletteFocusReturn'
 import {
   provideCommandPaletteContext,
   type CommandPaletteItemRegistration,
@@ -77,6 +80,7 @@ const query = defineModel<string>('query', { default: '' })
 
 const listbox = useTemplateRef<{
   highlightFirstItem: () => void
+  highlightItem: (value: CommandPaletteValue) => void
   highlightedElement: HTMLElement | null
 }>('listbox')
 
@@ -180,6 +184,26 @@ watch(
   },
   { flush: 'post' },
 )
+
+watch(
+  () => Array.from(items.value.values(), (item) => item.visible.value),
+  () => {
+    if (listbox.value?.highlightedElement?.isConnected) return
+    nextTick(restoreHighlight)
+  },
+  { flush: 'post' },
+)
+
+function onLeave() {
+  nextTick(restoreHighlight)
+}
+
+function restoreHighlight() {
+  const current = listbox.value
+  if (!open.value || empty.value || !current) return
+  if (activeValue.value !== undefined) current.highlightItem(activeValue.value)
+  if (!current.highlightedElement?.isConnected) current.highlightFirstItem()
+}
 
 const slotProps = computed<CommandPaletteSlotProps>(() => ({
   query: query.value,

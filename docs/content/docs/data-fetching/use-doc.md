@@ -103,7 +103,7 @@ throws an error. Pick another key and keep the server name in `name`:
 | `aborted`             | `boolean`                             | `true` if the last fetch was aborted.                                                             |
 | `reload()`            | `() => Promise`                       | Fetches the document again. Resolves even if it fails, so check `error`. Also available as `execute()` and `fetch()`. |
 | `abort()`             | `() => void`                          | Aborts the fetch in flight.                                                                       |
-| `setValue`            | `useCall` result                      | `setValue.submit(values)` saves the given fields and puts the saved document in `doc`. Rejects if it fails. |
+| `setValue`            | `useCall` result                      | `setValue.submit(values)` saves the given fields. When the document is loaded, `doc` and matching `useList` rows show them at once, and the response replaces them. Rejects if it fails, and reverts `doc` unless a response or fetch replaced it since. List row fields revert unless the row changed since. |
 | `delete`              | `useCall` result                      | `delete.submit()` deletes the document and removes it from every `useDoc` and `useList`. Rejects if it fails. |
 | `onSuccess(callback)` | `(callback: (doc) => void) => () => void` | Runs `callback` after each successful fetch by this `useDoc`. Returns a function that removes it. |
 | one per `methods` key | `useCall` result                      | Runs that document method with `submit(params)`. Rejects if it fails.                             |

@@ -48,6 +48,17 @@ in every app. Toasts sit at the bottom right, or at the bottom left on a
 `dir="rtl"` page. Up to three toasts show at a time, and each one has a close
 button.
 
+### Bottom bars
+
+Toasts sit above `MobileShell`'s nav bar on their own. For other fixed bars at
+the bottom, set the `--toast-offset-bottom` CSS variable to the bar's height:
+
+```css
+:root {
+  --toast-offset-bottom: 64px;
+}
+```
+
 ### Functions
 
 Every function takes a message and an optional options object, and returns the

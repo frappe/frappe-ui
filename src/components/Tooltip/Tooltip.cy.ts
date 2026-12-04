@@ -1,6 +1,9 @@
 import Tooltip from './Tooltip.vue'
 import TooltipProvider from './TooltipProvider.vue'
 import Button from '../Button/Button.vue'
+import Popover from '../Popover/Popover.vue'
+import type { PopoverSlotProps } from '../Popover/types'
+import TextInput from '../TextInput/TextInput.vue'
 import { h, ref } from 'vue'
 
 const Comp = () =>
@@ -167,6 +170,97 @@ describe('Tooltip', () => {
       })
     })
 
+    for (const exit of ['within the document', 'outside the viewport']) {
+      it(`cancels the first hover when the pointer moves ${exit}`, () => {
+        const shells = new Set<EventTarget>()
+        const listeners = missedBoundaryListeners(shells)
+        const skipDocumentLeave = (event: PointerEvent) => {
+          if (event.target === event.currentTarget) {
+            event.stopImmediatePropagation()
+          }
+        }
+
+        cy.clock()
+        cy.mount(() =>
+          h('div', { ...listeners, style: { display: 'flex', gap: '12px' } }, [
+            ...Array.from({ length: 6 }, (_, i) =>
+              h(Tooltip, { text: `Tooltip ${i}`, hoverDelay: 800 }, () =>
+                h('button', { 'data-cy': `trigger-${i}` }, `Button ${i}`),
+              ),
+            ),
+            h('span', { 'data-cy': 'outside' }, 'Outside the triggers'),
+          ]),
+        )
+        cy.get('[data-cy^=trigger-]')
+          .should('have.length', 6)
+          .then(($triggers) => {
+            for (const trigger of $triggers.toArray()) shells.add(trigger)
+          })
+
+        if (exit === 'outside the viewport') {
+          cy.document().then((doc) => {
+            doc.addEventListener('pointerleave', skipDocumentLeave, true)
+          })
+        }
+        movePointerTo('[data-cy=outside]')
+        for (let i = 0; i < 6; i++) movePointerTo(`[data-cy=trigger-${i}]`)
+        if (exit === 'outside the viewport') {
+          movePointerOut()
+          cy.document().then((doc) => {
+            doc.removeEventListener('pointerleave', skipDocumentLeave, true)
+          })
+        } else {
+          movePointerTo('[data-cy=outside]')
+        }
+
+        cy.tick(800)
+        cy.get('[role=tooltip]').should('not.exist')
+
+        movePointerTo('[data-cy=trigger-0]')
+        cy.tick(800)
+        cy.get('[role=tooltip]').should('have.text', 'Tooltip 0')
+        movePointerOut()
+      })
+    }
+
+    it('releases the handoff listener when the mounted trigger is disabled', () => {
+      const shells = new Set<EventTarget>()
+      const disabled = ref(false)
+      let spy: ReturnType<typeof cy.spy>
+      let handoffSignal: AbortSignal
+
+      cy.clock()
+      cy.mount(() =>
+        h('div', missedBoundaryListeners(shells), [
+          h(Tooltip, { text: 'Lazy', disabled: disabled.value }, () =>
+            h('button', { 'data-cy': 'trigger-0' }, 'Trigger'),
+          ),
+          h('span', { 'data-cy': 'outside' }, 'Outside the trigger'),
+        ]),
+      )
+      cy.get('[data-cy=trigger-0]').then(($trigger) => {
+        shells.add($trigger[0])
+        spy = cy.spy($trigger[0].ownerDocument, 'addEventListener')
+      })
+      movePointerTo('[data-cy=outside]')
+      movePointerTo('[data-cy=trigger-0]')
+      cy.then(() => {
+        const handoff = spy
+          .getCalls()
+          .find(
+            ({ args: [type, , options] }) =>
+              type === 'pointermove' && options?.capture && options?.signal,
+          )
+        expect(handoff, 'pointer handoff armed').to.exist
+        handoffSignal = handoff!.args[2].signal
+        expect(handoffSignal.aborted).to.equal(false)
+        disabled.value = true
+      })
+      cy.get('[data-cy=trigger-0]').should('not.have.attr', 'data-state')
+      cy.then(() => expect(handoffSignal.aborted).to.equal(true))
+      movePointerOut()
+    })
+
     it('opens on the first keyboard focus and keeps focus on the trigger', () => {
       cy.mount(
         host(
@@ -181,6 +275,50 @@ describe('Tooltip', () => {
       cy.get('[role=tooltip]').should('have.text', 'Lazy')
       // Mounting replaced the button element, and focus moved with it.
       cy.focused().should('have.attr', 'data-slot', 'trigger')
+    })
+
+    it('keeps focus when TextInput forwards trigger attributes to its inner input', () => {
+      const size = ref('')
+      cy.mount(() =>
+        host(
+          h(Tooltip, { text: 'Font size' }, () =>
+            h(TextInput, {
+              type: 'number',
+              'aria-label': 'Font size',
+              modelValue: size.value,
+              'onUpdate:modelValue': (value: string) => (size.value = value),
+            }),
+          ),
+        )(),
+      )
+
+      cy.get('input').focus()
+      cy.get('[data-cy=host]').should(($host) =>
+        expect($host[0].childNodes.length).to.be.greaterThan(1),
+      )
+      cy.focused().should('match', 'input').type('24')
+      cy.get('input').should('have.value', '24')
+    })
+
+    it('does not mount a tooltip when an open popover is removed', () => {
+      cy.mount(() =>
+        h(
+          Popover,
+          { bare: true },
+          {
+            trigger: ({ open, setOpen }: PopoverSlotProps) =>
+              h(Tooltip, { text: 'Colour' }, () =>
+                h('button', { onClick: () => setOpen(!open) }, 'Swatch'),
+              ),
+            default: () => h('button', 'Choose a colour'),
+          },
+        ),
+      ).then(({ wrapper }) => {
+        cy.contains('button', 'Swatch').then(($button) => $button[0].click())
+        cy.contains('button', 'Choose a colour').should('be.visible')
+        cy.then(() => wrapper.unmount())
+        cy.contains('button', 'Choose a colour').should('not.exist')
+      })
     })
 
     it('keeps focus and typing in a field inside the trigger', () => {
@@ -211,3 +349,48 @@ describe('Tooltip', () => {
     })
   })
 })
+
+function missedBoundaryListeners(shells: Set<EventTarget>) {
+  function ignoreReplacementBoundary(event: PointerEvent) {
+    // Simulate the missing native boundary even when Chromium recognizes
+    // the replacement before the next move.
+    const target = event.target as HTMLElement | null
+    if (
+      event.isTrusted &&
+      target?.dataset?.cy?.startsWith('trigger-') &&
+      !shells.has(target)
+    ) {
+      event.stopPropagation()
+    }
+  }
+
+  return {
+    onPointerenterCapture: ignoreReplacementBoundary,
+    onPointerleaveCapture: ignoreReplacementBoundary,
+  }
+}
+
+function movePointerTo(selector: string) {
+  cy.get(selector).then(($el) => {
+    // CDP uses runner coordinates, which include the scaled app iframe.
+    const frame = window.top!.document.querySelector('iframe.aut-iframe')!
+    const frameRect = frame.getBoundingClientRect()
+    const scale = frameRect.width / frame.clientWidth
+    const rect = $el[0].getBoundingClientRect()
+    return moveNativePointer(
+      frameRect.left + (rect.left + rect.width / 2) * scale,
+      frameRect.top + (rect.top + rect.height / 2) * scale,
+    )
+  })
+}
+
+function moveNativePointer(x: number, y: number) {
+  return Cypress.automation('remote:debugger:protocol', {
+    command: 'Input.dispatchMouseEvent',
+    params: { type: 'mouseMoved', x, y },
+  })
+}
+
+function movePointerOut() {
+  cy.then(() => moveNativePointer(-10, -10))
+}

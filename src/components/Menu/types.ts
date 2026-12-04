@@ -149,6 +149,9 @@ export interface MenuProps {
   /** Portal target for submenu content. Unset, an embedding host's target is used, else `body`. */
   portalTo?: PortalTarget
 
+  /** `--menu-max-width` read from the root trigger, set again on submenu content. */
+  maxWidth?: string
+
   /** Reka-ui primitives supplied by the wrapping menu component. */
   primitives: MenuPrimitives
 }
