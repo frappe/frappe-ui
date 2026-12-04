@@ -1,5 +1,7 @@
 import { defineComponent, h, ref } from 'vue'
+import { dayjs } from '../../utils/dayjs'
 import DatePicker from './DatePicker.vue'
+import { dayjs } from '../../utils/dayjs'
 import type {
   DatePickerActionsSlotProps,
   DatePickerTriggerSlotProps,
@@ -48,12 +50,46 @@ const getTodaysDate = () => {
 }
 
 describe('DatePicker', () => {
+  describe('with a Monday-first Day.js locale', () => {
+    let previousLocale: string
+
+    beforeEach(() => {
+      previousLocale = dayjs.locale()
+      dayjs.locale({ ...dayjs.Ls.en, name: 'monday-first-test', weekStart: 1 })
+    })
+
+    afterEach(() => {
+      dayjs.locale(previousLocale)
+    })
+
+    it('starts on Sunday unless week-start is set', () => {
+      cy.mount(DatePicker, { props: { modelValue: '2025-06-16', open: true } })
+      cy.get('[role=columnheader]')
+        .first()
+        .should('have.attr', 'aria-label', 'sunday')
+      cy.get('[role=gridcell]')
+        .first()
+        .should('have.attr', 'data-value', '2025-06-01')
+    })
+  })
+
   it('renders', () => {
     cy.mount(DatePicker)
 
     cy.get('[role=dialog]').should('not.exist')
     cy.get('input').dblclick()
     cy.get('[role=dialog]').should('exist')
+  })
+
+  it('puts aria-label and aria-labelledby on the input, not its wrapper', () => {
+    cy.mount(DatePicker, {
+      attrs: { 'aria-label': 'Due date', 'aria-labelledby': 'due-label' },
+    })
+    cy.get('input')
+      .should('have.attr', 'aria-label', 'Due date')
+      .and('have.attr', 'aria-labelledby', 'due-label')
+    cy.get('[aria-label="Due date"]').should('have.length', 1)
+    cy.get('[aria-labelledby="due-label"]').should('have.length', 1)
   })
 
   it('action btns', () => {
@@ -93,7 +129,7 @@ describe('DatePicker', () => {
     cy.mount(DatePicker, { props: { modelValue: '2025-06-15' } })
     cy.get('input').dblclick()
     cy.get('[role=dialog]').should('exist')
-    cy.get('[aria-label="2025-06-15"]').click()
+    cy.get('[data-value="2025-06-15"]').click()
     cy.get('[role=dialog]').should('not.exist')
   })
 
@@ -184,17 +220,17 @@ describe('DatePicker', () => {
     })
     cy.get('input').dblclick()
     cy.get('[role=dialog]').should('exist')
-    cy.get('[aria-label="2025-06-09"]').should(
+    cy.get('[data-value="2025-06-09"]').should(
       'have.attr',
       'aria-disabled',
       'true',
     )
-    cy.get('[aria-label="2025-06-21"]').should(
+    cy.get('[data-value="2025-06-21"]').should(
       'have.attr',
       'aria-disabled',
       'true',
     )
-    cy.get('[aria-label="2025-06-15"]').should('not.have.attr', 'aria-disabled')
+    cy.get('[data-value="2025-06-15"]').should('not.have.attr', 'aria-disabled')
   })
 
   it('isDateUnavailable callback disables matching cells', () => {
@@ -207,17 +243,17 @@ describe('DatePicker', () => {
     })
     cy.get('input').dblclick()
     // 2025-06-14 is a Saturday, 2025-06-15 is a Sunday, 2025-06-16 is a Monday
-    cy.get('[aria-label="2025-06-14"]').should(
+    cy.get('[data-value="2025-06-14"]').should(
       'have.attr',
       'aria-disabled',
       'true',
     )
-    cy.get('[aria-label="2025-06-15"]').should(
+    cy.get('[data-value="2025-06-15"]').should(
       'have.attr',
       'aria-disabled',
       'true',
     )
-    cy.get('[aria-label="2025-06-16"]').should('not.have.attr', 'aria-disabled')
+    cy.get('[data-value="2025-06-16"]').should('not.have.attr', 'aria-disabled')
   })
 
   it('exposes open() method', () => {
@@ -255,6 +291,33 @@ describe('DatePicker', () => {
     cy.get('@onUpdate').should('have.been.calledWith', '2025-06-15')
   })
 
+  it('reads a typed date in the format’s day-month order', () => {
+    cy.mount(DatePicker, {
+      props: {
+        format: 'DD-MM-YYYY',
+        'onUpdate:modelValue': cy.spy().as('onUpdate'),
+      },
+    })
+    cy.get('input').click()
+    cy.get('input').type('3-11-26{enter}')
+    cy.get('@onUpdate').should('have.been.calledWith', '2026-11-03')
+    cy.get('input').should('have.value', '03-11-2026')
+  })
+
+  it('keeps the value on a blur with no edit, though the format drops the year', () => {
+    cy.mount(DatePicker, {
+      props: {
+        modelValue: '2020-11-03',
+        format: 'DD MMM',
+        'onUpdate:modelValue': cy.spy().as('onUpdate'),
+      },
+    })
+    cy.get('input').should('have.value', '03 Nov')
+    cy.get('input').focus().blur()
+    cy.get('input').should('have.value', '03 Nov')
+    cy.get('@onUpdate').should('not.have.been.called')
+  })
+
   it('typed unavailable date is rejected and reverts', () => {
     cy.mount(DatePicker, {
       props: {
@@ -266,6 +329,39 @@ describe('DatePicker', () => {
     cy.get('input').should('have.value', '2025-06-15')
     cy.get('input').click()
     cy.get('input').clear().type('2025-06-25{enter}')
+    cy.get('input').should('have.value', '2025-06-15')
+  })
+
+  it('typed "tomorrow" resolves to tomorrow', () => {
+    cy.mount(DatePicker, {
+      props: {
+        'onUpdate:modelValue': cy.spy().as('onUpdate'),
+      },
+    })
+    const tomorrow = dayjs().add(1, 'day').format('YYYY-MM-DD')
+    cy.get('input').click()
+    cy.get('input').type('tomorrow{enter}')
+    cy.get('input').should('have.value', tomorrow)
+    cy.get('@onUpdate').should('have.been.calledWith', tomorrow)
+  })
+
+  it('typed "may 4" resolves to May 4 of the current year', () => {
+    cy.mount(DatePicker, {
+      props: {
+        'onUpdate:modelValue': cy.spy().as('onUpdate'),
+      },
+    })
+    const may4 = `${dayjs().year()}-05-04`
+    cy.get('input').click()
+    cy.get('input').type('may 4{enter}')
+    cy.get('input').should('have.value', may4)
+    cy.get('@onUpdate').should('have.been.calledWith', may4)
+  })
+
+  it('typed garbage still reverts', () => {
+    cy.mount(DatePicker, { props: { modelValue: '2025-06-15' } })
+    cy.get('input').click()
+    cy.get('input').clear().type('not a date{enter}')
     cy.get('input').should('have.value', '2025-06-15')
   })
 
@@ -351,6 +447,32 @@ describe('DatePicker', () => {
       cy.focused().should('have.attr', 'data-value', '2025-06-15')
     })
 
+    describe('RTL arrow keys', () => {
+      afterEach(() => {
+        cy.document().then((doc) => {
+          doc.documentElement.dir = ''
+        })
+      })
+
+      it('reverses horizontal day navigation and keeps vertical week navigation', () => {
+        cy.document().then((doc) => {
+          doc.documentElement.dir = 'rtl'
+        })
+        cy.mount(DatePicker, { props: { modelValue: '2025-06-15' } })
+        cy.get('input').focus().type('{downArrow}')
+        cy.focused().should('have.attr', 'data-value', '2025-06-15')
+
+        cy.focused().trigger('keydown', { key: 'ArrowLeft' })
+        cy.focused().should('have.attr', 'data-value', '2025-06-16')
+        cy.focused().trigger('keydown', { key: 'ArrowDown' })
+        cy.focused().should('have.attr', 'data-value', '2025-06-23')
+        cy.focused().trigger('keydown', { key: 'ArrowRight' })
+        cy.focused().should('have.attr', 'data-value', '2025-06-22')
+        cy.focused().trigger('keydown', { key: 'ArrowUp' })
+        cy.focused().should('have.attr', 'data-value', '2025-06-15')
+      })
+    })
+
     it('Home/End jump to week edges', () => {
       // 2025-06-15 is a Sunday → Home stays on 06-15, End jumps to 06-21 (Saturday)
       cy.mount(DatePicker, { props: { modelValue: '2025-06-18' } })
@@ -359,6 +481,77 @@ describe('DatePicker', () => {
       cy.focused().should('have.attr', 'data-value', '2025-06-21')
       cy.focused().trigger('keydown', { key: 'Home' })
       cy.focused().should('have.attr', 'data-value', '2025-06-15')
+    })
+
+    it('aligns weekday headers, dates and week navigation with a Monday start', () => {
+      cy.mount(DatePicker, {
+        props: { modelValue: '2025-06-18', weekStart: 'monday' },
+      })
+      cy.get('input').focus().type('{downArrow}')
+
+      cy.get('[role=columnheader]').should(($headers) => {
+        expect(
+          $headers.toArray().map((header) => header.textContent?.trim()),
+        ).to.deep.equal(['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+      })
+      cy.get('[role=row]')
+        .eq(1)
+        .find('[role=gridcell]')
+        .first()
+        .should('have.attr', 'data-value', '2025-05-26')
+      cy.focused().trigger('keydown', { key: 'End' })
+      cy.focused().should('have.attr', 'data-value', '2025-06-22')
+      cy.focused().trigger('keydown', { key: 'Home' })
+      cy.focused().should('have.attr', 'data-value', '2025-06-16')
+    })
+
+    it('keeps Home and End in the current week when its edges are unavailable', () => {
+      cy.mount(DatePicker, {
+        props: {
+          modelValue: '2025-06-18',
+          weekStart: 'monday',
+          isDateUnavailable: (date) =>
+            ['2025-06-16', '2025-06-22'].includes(date.format('YYYY-MM-DD')),
+        },
+      })
+      cy.get('input').focus().type('{downArrow}')
+      cy.focused().trigger('keydown', { key: 'Home' })
+      cy.focused().should('have.attr', 'data-value', '2025-06-17')
+      cy.focused().trigger('keydown', { key: 'End' })
+      cy.focused().should('have.attr', 'data-value', '2025-06-21')
+    })
+
+    it('moves Home and End to date limits inside the current week', () => {
+      cy.mount(DatePicker, {
+        props: {
+          modelValue: '2025-06-18',
+          weekStart: 'monday',
+          min: '2025-06-17',
+          max: '2025-06-20',
+        },
+      })
+      cy.get('input').focus().type('{downArrow}')
+      cy.focused().trigger('keydown', { key: 'End' })
+      cy.focused().should('have.attr', 'data-value', '2025-06-20')
+      cy.focused().trigger('keydown', { key: 'Home' })
+      cy.focused().should('have.attr', 'data-value', '2025-06-17')
+    })
+
+    it('keeps focus on the same date when changing the week start moves it to another row', () => {
+      cy.mount(DatePicker, { props: { modelValue: '2025-06-16' } }).then(
+        ({ wrapper }) => {
+          cy.get('input').focus().type('{downArrow}')
+          cy.focused().should('have.attr', 'data-value', '2025-06-16')
+          cy.then(() => wrapper.setProps({ weekStart: 'monday' }))
+          cy.focused().should('have.attr', 'data-value', '2025-06-16')
+          cy.focused().trigger('keydown', { key: 'End' })
+          cy.focused().should('have.attr', 'data-value', '2025-06-22')
+
+          cy.get('input').focus()
+          cy.then(() => wrapper.setProps({ weekStart: 'sunday' }))
+          cy.get('input').should('be.focused')
+        },
+      )
     })
 
     it('PageUp/PageDown shift by one month, Shift+PageDown shifts by one year', () => {
@@ -496,7 +689,7 @@ describe('DatePicker', () => {
       cy.get('[role=dialog]').should('exist')
       // The panel shows the bound value, not an unseeded month.
       cy.get('[aria-label=cycle-calendar-view]').should('have.text', 'Jun 2025')
-      cy.get('[aria-label="2025-06-15"]').should(
+      cy.get('[data-value="2025-06-15"]').should(
         'have.attr',
         'aria-selected',
         'true',
@@ -555,7 +748,7 @@ describe('DatePicker', () => {
       cy.get('@onUpdateOpen').should('not.have.been.called')
 
       // The first emit is the picker's own close, so nothing looped on mount.
-      cy.get('[aria-label="2025-06-16"]').click()
+      cy.get('[data-value="2025-06-16"]').click()
       cy.get('[role=dialog]').should('not.exist')
       cy.get('@onUpdateOpen').should('have.been.calledOnceWith', false)
     })
@@ -594,7 +787,7 @@ describe('DatePicker', () => {
       cy.mount(Harness)
       cy.get('[data-cy=outside]').focus().type('x')
       cy.get('[role=dialog]').should('exist')
-      cy.get('[aria-label="2025-06-15"]').should('exist')
+      cy.get('[data-value="2025-06-15"]').should('exist')
       cy.focused().should('have.attr', 'data-cy', 'outside')
     })
 

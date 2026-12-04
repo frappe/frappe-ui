@@ -198,6 +198,26 @@ let darkCheckboxStyles = {
   },
 }
 
+// Tailwind's `truncate` sets `overflow: hidden`, which also clips vertically at
+// the line box, so a tight line height cuts off descenders. Here it clips only
+// horizontally. `overflow-x: clip` does not let a flex or grid item shrink below
+// its content as `hidden` did, so the min sizes are set too. Tailwind's
+// `textOverflow` plugin owns all of these classes, so it is disabled below and
+// they are defined here, in the component layer, where utilities on the element
+// win.
+const textOverflowStyles = {
+  '.truncate': {
+    overflowX: 'clip',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    minWidth: '0',
+    minHeight: '0',
+  },
+  '.text-ellipsis': { textOverflow: 'ellipsis' },
+  '.overflow-ellipsis': { textOverflow: 'ellipsis' },
+  '.text-clip': { textOverflow: 'clip' },
+}
+
 export default plugin(
   function ({ addBase, addComponents, matchUtilities, theme }) {
     // tokens.js keys the variables by theme; the selector each theme lands on
@@ -215,6 +235,7 @@ export default plugin(
     addComponents(componentStyles)
     addComponents(buildTextStyleUtilities())
     addComponents(buildFocusRingUtilities())
+    addComponents(textOverflowStyles)
     // Authoring sugar for the list-family styling hooks (frappe-ui/list),
     // on the spacing scale with variants and arbitrary values:
     // `max-sm:list-gap-3` instead of `max-sm:[--list-gap:0.75rem]`.
@@ -225,8 +246,15 @@ export default plugin(
       },
       { values: theme('spacing') },
     )
+    // Sugar for the menu styling hook (Dropdown, ContextMenu), on the
+    // max-width scale: `menu-max-w-80` instead of `[--menu-max-width:20rem]`.
+    matchUtilities(
+      { 'menu-max-w': (value) => ({ '--menu-max-width': value }) },
+      { values: theme('maxWidth') },
+    )
   },
   {
+    corePlugins: { textOverflow: false },
     theme: {
       colors: colorPalette,
       borderRadius: buildRadiusConfig(),
@@ -333,6 +361,13 @@ export default plugin(
               'h5 strong': {
                 fontWeight: 600,
               },
+              // keep a named text color on bold text (typography's `strong` color would override it)
+              ':where(span[style*="--prose-color-"]) strong': {
+                color: 'inherit',
+              },
+              'strong:where([style*="--prose-color-"])': {
+                color: 'inherit',
+              },
               'img[data-align=right]': {
                 marginLeft: 'auto',
                 marginRight: '0',
@@ -434,19 +469,6 @@ export default plugin(
                 },
                 'a:hover': {
                   borderBottom: '1px solid var(--ink-gray-6)',
-                },
-
-                // named text color + bold: the color lives on a `textStyle`
-                // span that wraps (or is wrapped by) `<strong>`. Typography's
-                // `strong { color: var(--tw-prose-bold) }` otherwise overrides
-                // the inherited named color, painting bold text gray. Mirror the
-                // base preset's `a strong { color: inherit }` so bold keeps the
-                // span's color in both nesting orders.
-                ':where(span[style*="--prose-color-"]) strong': {
-                  color: 'inherit',
-                },
-                'strong:where([style*="--prose-color-"])': {
-                  color: 'inherit',
                 },
 
                 // inline code: subtle pill — strip Tailwind's added quotes

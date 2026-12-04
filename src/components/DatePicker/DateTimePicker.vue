@@ -40,7 +40,7 @@
       <div
         class="flex"
         :class="
-          $slots.actions ? 'w-fit divide-x divide-outline-gray-2' : 'w-56'
+          $slots.actions ? 'w-fit divide-x divide-outline-gray-2 rtl:divide-x-reverse' : 'w-56'
         "
       >
         <aside
@@ -98,6 +98,7 @@ import { ref, computed, nextTick, watch } from 'vue'
 import TimePicker from '../TimePicker/TimePicker.vue'
 import { dayjs, dayjsLocal, dayjsSystem } from '../../utils/dayjs'
 import DateCalendar from './DateCalendar.vue'
+import { parseNaturalDate } from './naturalDate'
 import PickerShell from '../shared/picker/PickerShell.vue'
 import {
   usePopoverPositioning,
@@ -122,6 +123,7 @@ const props = withDefaults(defineProps<DateTimePickerProps>(), {
   variant: 'subtle',
   placeholder: 'Select date & time',
   typeable: true,
+  naturalLanguage: true,
   disabled: false,
   clearable: true,
   openOnFocus: false,
@@ -199,7 +201,10 @@ const timeValue = ref<string>('')
 
 const initialValue = ref(props.modelValue || '')
 
-const coerceToDayjs = useDateCoercion(() => props.format)
+const coerceToDayjs = useDateCoercion(
+  () => props.format,
+  () => props.naturalLanguage,
+)
 
 // ── Constraints ──────────────────────────────────────────────────────────────
 
@@ -320,15 +325,32 @@ function commitInput(close = false): void {
     if (close && !shouldKeepOpen.value) isOpen.value = false
     return
   }
+  // An unedited blur keeps the value. Reading the shown text back would drop
+  // what the format leaves out, such as the seconds.
+  if (props.modelValue && raw === displayLabel.value) {
+    if (close && !shouldKeepOpen.value) isOpen.value = false
+    return
+  }
   const parsed = coerceToDayjs(raw)
   if (parsed && !checkUnavailable(parsed)) {
     selectDate(parsed)
-    timeValue.value = parsed.format('HH:mm:ss')
+    // A date phrase ("tomorrow", "next friday") keeps the field's time, as a
+    // calendar click does. Only "now" also sets the time.
+    if (!timeValue.value || !isDatePhrase(raw))
+      timeValue.value = parsed.format('HH:mm:ss')
     emitChange()
     if (close && !shouldKeepOpen.value) isOpen.value = false
   } else {
     inputValue.value = displayLabel.value
   }
+}
+
+function isDatePhrase(raw: string): boolean {
+  return (
+    props.naturalLanguage &&
+    raw.toLowerCase() !== 'now' &&
+    parseNaturalDate(raw) !== null
+  )
 }
 
 function selectDate(date: string | Date | Dayjs): void {

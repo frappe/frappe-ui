@@ -1,5 +1,6 @@
 import { h } from 'vue'
 import DateRangePicker from './DateRangePicker.vue'
+import { dayjs } from '../../utils/dayjs'
 import type {
   DateRangePickerActionsSlotProps,
   DatePickerTriggerSlotProps,
@@ -164,8 +165,8 @@ describe('DateRangePicker', () => {
       },
     })
     cy.get('input').dblclick()
-    cy.get('[aria-label="2025-06-12"]').click()
-    cy.get('[aria-label="2025-06-15"]').click()
+    cy.get('[data-value="2025-06-12"]').click()
+    cy.get('[data-value="2025-06-15"]').click()
     cy.get('@onUpdate').should((spy: any) => {
       const last = spy.lastCall.args[0]
       expect(last).to.deep.equal(['2025-06-12', '2025-06-15'])
@@ -245,17 +246,17 @@ describe('DateRangePicker', () => {
       },
     })
     cy.get('input').dblclick()
-    cy.get('[aria-label="2025-06-09"]').should(
+    cy.get('[data-value="2025-06-09"]').should(
       'have.attr',
       'aria-disabled',
       'true',
     )
-    cy.get('[aria-label="2025-06-21"]').should(
+    cy.get('[data-value="2025-06-21"]').should(
       'have.attr',
       'aria-disabled',
       'true',
     )
-    cy.get('[aria-label="2025-06-15"]').should('not.have.attr', 'aria-disabled')
+    cy.get('[data-value="2025-06-15"]').should('not.have.attr', 'aria-disabled')
   })
 
   it('exposes open() method', () => {
@@ -276,8 +277,8 @@ describe('DateRangePicker', () => {
       },
     })
     cy.get('input').dblclick()
-    cy.get('[aria-label="2025-06-20"]').click()
-    cy.get('[aria-label="2025-06-10"]').click()
+    cy.get('[data-value="2025-06-20"]').click()
+    cy.get('[data-value="2025-06-10"]').click()
     cy.get('@onUpdate').should((spy: any) => {
       const last = spy.lastCall.args[0]
       expect(last).to.deep.equal(['2025-06-10', '2025-06-20'])
@@ -295,6 +296,65 @@ describe('DateRangePicker', () => {
     cy.get('@onUpdate').should((spy: any) => {
       const last = spy.lastCall.args[0]
       expect(last).to.deep.equal(['2025-06-10', '2025-06-15'])
+    })
+  })
+
+  it('typed "last 7 days" commits a range', () => {
+    cy.mount(DateRangePicker, {
+      props: {
+        'onUpdate:modelValue': cy.spy().as('onUpdate'),
+      },
+    })
+    cy.get('input').click()
+    cy.get('input').type('last 7 days{enter}')
+    const from = dayjs().subtract(6, 'day').format('YYYY-MM-DD')
+    const to = dayjs().format('YYYY-MM-DD')
+    cy.get('@onUpdate').should((spy: any) => {
+      const last = spy.lastCall.args[0]
+      expect(last).to.deep.equal([from, to])
+    })
+  })
+
+  it('typed "may 4 to may 26" resolves in the current year', () => {
+    cy.mount(DateRangePicker, {
+      props: {
+        'onUpdate:modelValue': cy.spy().as('onUpdate'),
+      },
+    })
+    const year = dayjs().year()
+    cy.get('input').click()
+    cy.get('input').type('may 4 to may 26{enter}')
+    cy.get('@onUpdate').should((spy: any) => {
+      const last = spy.lastCall.args[0]
+      expect(last).to.deep.equal([`${year}-05-04`, `${year}-05-26`])
+    })
+  })
+
+  it('naturalLanguage: false makes "tomorrow" revert like before', () => {
+    cy.mount(DateRangePicker, {
+      props: {
+        naturalLanguage: false,
+        'onUpdate:modelValue': cy.spy().as('onUpdate'),
+      },
+    })
+    cy.get('input').click()
+    cy.get('input').type('tomorrow{enter}')
+    cy.get('input').should('have.value', '')
+    cy.get('@onUpdate').should('not.have.been.called')
+  })
+
+  it('typed ends read in the format’s day-month order', () => {
+    cy.mount(DateRangePicker, {
+      props: {
+        format: 'DD-MM-YYYY',
+        'onUpdate:modelValue': cy.spy().as('onUpdate'),
+      },
+    })
+    cy.get('input').click()
+    cy.get('input').type('3/11/2026 to 5/11/2026{enter}')
+    cy.get('@onUpdate').should((spy: any) => {
+      const last = spy.lastCall.args[0]
+      expect(last).to.deep.equal(['2026-11-03', '2026-11-05'])
     })
   })
 
@@ -374,7 +434,7 @@ describe('DateRangePicker', () => {
         },
       })
       cy.get('input').dblclick()
-      cy.get('[aria-label="2025-06-10"]').focus()
+      cy.get('[data-value="2025-06-10"]').focus()
       cy.focused().trigger('keydown', { key: 'Enter' })
       cy.focused().trigger('keydown', { key: 'ArrowRight' })
       cy.focused().trigger('keydown', { key: 'ArrowRight' })
@@ -405,7 +465,40 @@ describe('DateRangePicker', () => {
         'have.length',
         2,
       )
-      cy.get('[aria-label="2025-06-28"]').should('exist')
+      cy.get('[data-value="2025-06-28"]').should('exist')
+    })
+
+    it('uses the configured week start in both panes', () => {
+      cy.mount(DateRangePicker, {
+        props: {
+          dualPane: true,
+          modelValue: ['2025-06-30', '2025-07-05'],
+          weekStart: 'monday',
+          max: '2025-07-05',
+        },
+      })
+      cy.get('input').focus().type('{downArrow}')
+
+      cy.get('[role=grid]').each(($grid) => {
+        cy.wrap($grid)
+          .find('[role=columnheader]')
+          .first()
+          .should('have.attr', 'aria-label', 'monday')
+      })
+      cy.get('[data-value="2025-06-01"]').should(
+        'have.attr',
+        'aria-colindex',
+        '7',
+      )
+      cy.get('[data-value="2025-07-01"]').should(
+        'have.attr',
+        'aria-colindex',
+        '2',
+      )
+      cy.focused().trigger('keydown', { key: 'End' })
+      cy.focused().should('have.attr', 'data-value', '2025-07-05')
+      cy.focused().trigger('keydown', { key: 'Home' })
+      cy.focused().should('have.attr', 'data-value', '2025-06-30')
     })
   })
 
@@ -440,12 +533,12 @@ describe('DateRangePicker', () => {
       cy.get('[role=dialog]').should('exist')
       // The panel shows the bound range, not an unseeded month.
       cy.get('[aria-label=cycle-calendar-view]').should('have.text', 'Jun 2025')
-      cy.get('[aria-label="2025-06-10"]').should(
+      cy.get('[data-value="2025-06-10"]').should(
         'have.attr',
         'aria-selected',
         'true',
       )
-      cy.get('[aria-label="2025-06-20"]').should(
+      cy.get('[data-value="2025-06-20"]').should(
         'have.attr',
         'aria-selected',
         'true',
@@ -510,8 +603,8 @@ describe('DateRangePicker', () => {
       cy.get('@onUpdateOpen').should('not.have.been.called')
 
       // The first emit is the picker's own close, so nothing looped on mount.
-      cy.get('[aria-label="2025-06-12"]').click()
-      cy.get('[aria-label="2025-06-15"]').click()
+      cy.get('[data-value="2025-06-12"]').click()
+      cy.get('[data-value="2025-06-15"]').click()
       cy.get('[role=dialog]').should('not.exist')
       cy.get('@onUpdateOpen').should('have.been.calledOnceWith', false)
     })
@@ -527,7 +620,7 @@ describe('DateRangePicker', () => {
       })
 
       cy.get('[role=dialog]').should('exist')
-      cy.get('[aria-label="2025-06-10"]').should('exist')
+      cy.get('[data-value="2025-06-10"]').should('exist')
       cy.document().then((doc) => {
         expect(
           (doc.activeElement as HTMLElement | null)?.closest('[role=dialog]'),

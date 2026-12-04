@@ -68,12 +68,15 @@ import { GridComponent, MarkLineComponent } from 'echarts/components'
 import { LabelLayout } from 'echarts/features'
 import { registerChartModules, useChart } from './core/useChart'
 import { usePlotKeyboard } from './core/usePlotKeyboard'
+import { clearHover } from './core/clearHover'
+import { clientPoint } from './core/clientPoint'
 import { useTooltipDismiss } from './core/useTooltipDismiss'
 import { buildScatterOption, buildScatterSeries } from './scatterOptions'
 import { formatLabel, formatValue } from './format'
 import { pruneHiddenSeries, toggleHiddenSeries } from './hiddenSeries'
-import { useChartTokens } from './tokens'
-import { chartAriaLabel, documentDir, plotReading } from './utils'
+import { useChartTokens, useResolvedConfig } from './tokens'
+import { chartAriaLabel, plotReading } from './utils'
+import { documentDir } from '../utils/document'
 import ChartContainer from './components/ChartContainer.vue'
 import ChartLegend from './components/ChartLegend.vue'
 import ChartTooltip from './components/ChartTooltip.vue'
@@ -119,21 +122,24 @@ const dir = computed(() => props.dir ?? documentDir())
 const formatX = computed(() => props.xAxis?.format ?? props.format)
 const formatY = computed(() => props.yAxis?.format ?? props.format)
 
-const config = computed<ScatterChartConfig>(() => ({
-  data: props.data,
-  xColumn: props.x,
-  yColumn: props.y,
-  sizeColumn: props.size,
-  splitByColumn: props.splitBy,
-  labelColumn: props.label,
-  showDataLabels: props.showDataLabels,
-  xAxis: toValueAxis(props.xAxis),
-  yAxis: toValueAxis(props.yAxis),
-  referenceLines: props.referenceLines,
-  palette: props.palette,
-  dir: dir.value,
-  echartOptions: props.echartOptions,
-}))
+const config = useResolvedConfig<ScatterChartConfig>(
+  () => ({
+    data: props.data,
+    xColumn: props.x,
+    yColumn: props.y,
+    sizeColumn: props.size,
+    splitByColumn: props.splitBy,
+    labelColumn: props.label,
+    showDataLabels: props.showDataLabels,
+    xAxis: toValueAxis(props.xAxis),
+    yAxis: toValueAxis(props.yAxis),
+    referenceLines: props.referenceLines,
+    palette: props.palette,
+    dir: dir.value,
+    echartOptions: props.echartOptions,
+  }),
+  plotEl,
+)
 
 function toValueAxis(axis?: ScatterChartProps['xAxis']) {
   if (!axis) return undefined
@@ -141,6 +147,7 @@ function toValueAxis(axis?: ScatterChartProps['xAxis']) {
     title: axis.title,
     min: axis.min,
     max: axis.max,
+    integer: axis.integer,
     echartOptions: axis.echartOptions,
   }
 }
@@ -157,9 +164,7 @@ const isEmpty = computed(() =>
 
 // The y-axis title is chrome rather than an echarts axis name, so it lines up
 // with the chart title above the plot. The x-axis title is drawn on its axis.
-const yAxisTitle = computed(() =>
-  props.yAxis?.title ? formatLabel(props.yAxis.title) : undefined,
-)
+const yAxisTitle = computed(() => props.yAxis?.title || undefined)
 
 // A malformed config throws while building the option; surfacing it as an error
 // state beats letting it bubble out of a render and blank the whole page.
@@ -217,8 +222,9 @@ const { chart, dispatch } = useChart({
   },
   onZrEvents: {
     mousemove: (e: any) => {
-      pointer.x = e.event?.clientX ?? pointer.x
-      pointer.y = e.event?.clientY ?? pointer.y
+      const at = clientPoint(e.event)
+      pointer.x = at?.x ?? pointer.x
+      pointer.y = at?.y ?? pointer.y
       if (tooltip.open) {
         tooltip.x = pointer.x
         tooltip.y = pointer.y
@@ -303,7 +309,9 @@ function toggleSeries(name: string) {
   hiddenSeries.value = toggleHiddenSeries(
     hiddenSeries.value,
     name,
-    series.value.length,
+    series.value
+      .filter((entry) => !hiddenSeries.value.includes(entry.name))
+      .map((entry) => entry.name),
   )
 }
 
@@ -396,6 +404,7 @@ useTooltipDismiss({
   close: () => {
     tooltip.open = false
   },
+  clearHover: () => clearHover(chart.value),
 })
 
 const keyboard = usePlotKeyboard({

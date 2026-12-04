@@ -1,9 +1,14 @@
 <template>
-  <div data-slot="desktop-shell" class="flex h-full">
+  <div
+    data-slot="desktop-shell"
+    :class="['flex h-full', navSide === 'right' && 'flex-row-reverse']"
+  >
     <slot name="rail" />
     <slot name="sidebar" />
 
-    <div
+    <!-- The page's <main> landmark, so screen-reader users can jump straight
+         to the content past the rail and the sidebar. -->
+    <main
       data-slot="desktop-shell-content"
       class="flex min-w-0 flex-1 flex-col overflow-hidden"
     >
@@ -29,7 +34,7 @@
       <div v-else class="flex min-h-0 flex-1 flex-col overflow-hidden">
         <slot />
       </div>
-    </div>
+    </main>
   </div>
 </template>
 
@@ -38,6 +43,7 @@ import { computed, onBeforeUnmount, provide, ref, watch } from 'vue'
 import ScrollArea from '../ScrollArea/ScrollArea.vue'
 import PageHeaderTarget from '../PageHeader/PageHeaderTarget.vue'
 import { pageHeaderTargetKey } from '../PageHeader/target'
+import { navSideKey } from '../shared/navSide'
 import {
   registerShellScrollContainer,
   shellScrollElementKey,
@@ -45,7 +51,10 @@ import {
 } from '../../composables/useShellScrolled'
 import type { DesktopShellProps } from './types'
 
-withDefaults(defineProps<DesktopShellProps>(), { scroll: true })
+const props = withDefaults(defineProps<DesktopShellProps>(), {
+  scroll: true,
+  navSide: 'left',
+})
 
 defineSlots<{
   /** The icon column — usually a `SidebarRail`. Omit it on shells that don't use one. */
@@ -55,6 +64,11 @@ defineSlots<{
   /** The routed page content, placed in the scroll region (or the fixed-height pane when `scroll` is `false`). */
   default?: () => any
 }>()
+
+provide(
+  navSideKey,
+  computed(() => props.navSide),
+)
 
 const scrollArea = ref<InstanceType<typeof ScrollArea> | null>(null)
 const headerTarget = ref<{ el: HTMLElement | null } | null>(null)

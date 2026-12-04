@@ -15,6 +15,8 @@
   unicode-range:
     U+0000-05FF, /* Latin, Greek, Cyrillic, Hebrew */
     U+0700-1FFF, /* Extended Latin, Greek, Cyrillic, Armenian, Georgian */
+    U+2000-200B, U+2010-2027, U+202F-205F, /* General Punctuation, minus format controls */
+    U+20A0-20BF, /* Currency Symbols */
     U+2C00-2FFF, /* Additional scripts */
     U+4E00-9FFF, /* CJK (Chinese, Japanese, Korean) */
     U+AC00-D7AF; /* Hangul (Korean) */
@@ -28,7 +30,7 @@
     url('Inter-Italic.var.woff2?v=3.19') format('woff2-variations'),
     url('Inter-Italic.var.woff2?v=3.19') format('woff2');
   src: url('Inter-Italic.var.woff2?v=3.19') format('woff2') tech('variations');
-  unicode-range: U+0000-05FF, U+0700-1FFF, U+2C00-2FFF, U+4E00-9FFF, U+AC00-D7AF;
+  unicode-range: U+0000-05FF, U+0700-1FFF, U+2000-200B, U+2010-2027, U+202F-205F, U+20A0-20BF, U+2C00-2FFF, U+4E00-9FFF, U+AC00-D7AF;
 }
 /* Aliased 'InterVar' font as 'Inter' */
 /* To prevent breaking usage of `font-family: 'Inter'` */
@@ -44,6 +46,8 @@
   unicode-range:
     U+0000-05FF, /* Latin, Greek, Cyrillic, Hebrew */
     U+0700-1FFF, /* Extended Latin, Greek, Cyrillic, Armenian, Georgian */
+    U+2000-200B, U+2010-2027, U+202F-205F, /* General Punctuation, minus format controls */
+    U+20A0-20BF, /* Currency Symbols */
     U+2C00-2FFF, /* Additional scripts */
     U+4E00-9FFF, /* CJK (Chinese, Japanese, Korean) */
     U+AC00-D7AF; /* Hangul (Korean) */
@@ -57,5 +61,5 @@
     url('Inter-Italic.var.woff2?v=3.19') format('woff2-variations'),
     url('Inter-Italic.var.woff2?v=3.19') format('woff2');
   src: url('Inter-Italic.var.woff2?v=3.19') format('woff2') tech('variations');
-  unicode-range: U+0000-05FF, U+0700-1FFF, U+2C00-2FFF, U+4E00-9FFF, U+AC00-D7AF;
+  unicode-range: U+0000-05FF, U+0700-1FFF, U+2000-200B, U+2010-2027, U+202F-205F, U+20A0-20BF, U+2C00-2FFF, U+4E00-9FFF, U+AC00-D7AF;
 }

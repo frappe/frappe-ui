@@ -40,7 +40,7 @@
       <div
         class="flex"
         :class="
-          $slots.actions ? 'w-fit divide-x divide-outline-gray-2' : 'w-56'
+          $slots.actions ? 'w-fit divide-x divide-outline-gray-2 rtl:divide-x-reverse' : 'w-56'
         "
       >
         <aside
@@ -65,6 +65,7 @@
         <DateCalendar
           ref="calendarRef"
           :model-value="selected"
+          :week-start="props.weekStart"
           today-label="Today"
           :min="props.min"
           :max="props.max"
@@ -99,9 +100,11 @@ import type {
 
 const props = withDefaults(defineProps<DatePickerProps>(), {
   modelValue: '',
+  weekStart: 'sunday',
   variant: 'subtle',
   placeholder: 'Select date',
   typeable: true,
+  naturalLanguage: true,
   disabled: false,
   clearable: true,
   openOnFocus: false,
@@ -180,7 +183,10 @@ const checkUnavailable = makeUnavailableCheck(
   () => props.isDateUnavailable,
 )
 
-const coerceToDayjs = useDateCoercion(() => props.format)
+const coerceToDayjs = useDateCoercion(
+  () => props.format,
+  () => props.naturalLanguage,
+)
 
 function syncFromValue(val?: string): void {
   if (!val) {
@@ -252,6 +258,12 @@ function commitInput(close = false): void {
       clearSelection()
       if (close && !shouldKeepOpen.value) isOpen.value = false
     }
+    return
+  }
+  // An unedited blur keeps the value. Reading the shown text back would drop
+  // what the format leaves out, such as the seconds.
+  if (props.modelValue && raw === displayLabel.value) {
+    if (close && !shouldKeepOpen.value) isOpen.value = false
     return
   }
   const d = coerceToDayjs(raw)

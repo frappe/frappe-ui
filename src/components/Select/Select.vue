@@ -36,6 +36,7 @@ import OptionIcon from '../shared/selection/OptionIcon.vue'
 import PopoverPanel from '../shared/popover/PopoverPanel.vue'
 import {
   EMPTY_VALUE_PREFIX,
+  checkedItemClasses,
   inputFontSizeClasses,
   itemClasses,
   itemRootSizeClasses,
@@ -45,6 +46,7 @@ import {
   triggerSizeClasses,
   triggerVariantClasses,
 } from './utils'
+import { withInvalidBorder } from '../../utils/invalidBorder'
 
 defineOptions({
   inheritAttrs: false,
@@ -153,7 +155,10 @@ const triggerClasses = computed(() => [
   triggerBaseClasses,
   triggerSizeClasses(props.size),
   inputFontSizeClasses(props.size),
-  triggerVariantClasses(props.variant, Boolean(props.disabled)),
+  withInvalidBorder(
+    triggerVariantClasses(props.variant, Boolean(props.disabled)),
+    hasError.value && !props.disabled,
+  ),
 ])
 
 function normalizeOption(option: SelectOption): SelectNormalizedOption | null {
@@ -215,9 +220,8 @@ const internalModel = computed<SelectOptionValue | undefined>({
 
 const selectedOption = computed(() => {
   return (
-    selectOptions.value.find(
-      (option) => option.value === currentValue.value,
-    ) ?? null
+    selectOptions.value.find((option) => option.value === currentValue.value) ??
+    null
   )
 })
 
@@ -402,7 +406,7 @@ defineExpose(exposed)
           />
           <slot v-else name="prefix" v-bind="controlSlotProps" />
 
-          <div class="grid min-w-0 text-left truncate">
+          <div class="grid min-w-0 text-start truncate">
             <SelectValue
               :placeholder="placeholder"
               class="col-start-1 row-start-1 max-w-full truncate leading-tighter"
@@ -426,7 +430,7 @@ defineExpose(exposed)
           <slot name="suffix" v-bind="controlSlotProps">
             <span
               data-slot="chevron"
-              class="lucide-chevron-down ml-auto size-4 shrink-0 text-ink-gray-4"
+              class="lucide-chevron-down ms-auto size-4 shrink-0 text-ink-gray-4"
             />
           </slot>
         </template>
@@ -437,7 +441,11 @@ defineExpose(exposed)
           data-slot="content"
           class="z-[100] origin-[var(--reka-select-content-transform-origin)]"
           :class="
-            usesPopperPosition ? 'min-w-[--reka-select-trigger-width]' : null
+            usesPopperPosition
+              ? // Item-aligned mode is sized to the viewport by reka; popper
+                // mode isn't, so cap it or a long list runs off screen.
+                'min-w-[--reka-select-trigger-width] max-h-[var(--reka-select-content-available-height)]'
+              : null
           "
           :position="usesPopperPosition ? 'popper' : 'item-aligned'"
           :side="side"
@@ -450,7 +458,7 @@ defineExpose(exposed)
           entrance reads as a glitch. The ~80ms opacity fade that remains
           masks reka's 1-frame position-settle.
         -->
-          <PopoverPanel class="flex flex-col">
+          <PopoverPanel class="flex min-h-0 flex-col">
             <SelectViewport class="flex min-h-0 flex-col p-1">
               <div
                 v-if="!selectOptions.length"
@@ -467,7 +475,7 @@ defineExpose(exposed)
                   :disabled="internalOption.option.disabled"
                   :value="internalOption.internalValue"
                   data-slot="item"
-                  :class="[itemClasses, itemRootClasses]"
+                  :class="[itemClasses, checkedItemClasses, itemRootClasses]"
                 >
                   <!--
                   Full-row takeover precedence:
@@ -564,7 +572,7 @@ defineExpose(exposed)
                         v-bind="getItemSlotProps(internalOption.option)"
                       />
                       <SelectItemIndicator
-                        class="ml-1 inline-flex items-center justify-center"
+                        class="ms-1 inline-flex items-center justify-center"
                       >
                         <span class="lucide-check size-4 text-ink-gray-6" />
                       </SelectItemIndicator>

@@ -1,0 +1,3 @@
+# Public API snapshots. A change to them changes the public API.
+/api/ @netchampfaris
+*.api.md @netchampfaris

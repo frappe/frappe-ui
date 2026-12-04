@@ -8,7 +8,7 @@
         :class="{ invisible: hidePrev }"
         label="previous"
         variant="ghost"
-        icon="lucide-chevron-left"
+        icon="lucide-chevron-left rtl:rotate-180"
         @click="emit('prev')"
       />
       <span class="text-sm-medium text-ink-gray-7">
@@ -18,7 +18,7 @@
         :class="{ invisible: hideNext }"
         label="next"
         variant="ghost"
-        icon="lucide-chevron-right"
+        icon="lucide-chevron-right rtl:rotate-180"
         @click="emit('next')"
       />
     </div>
@@ -37,7 +37,7 @@
           v-if="!hidePrev"
           label="previous"
           variant="ghost"
-          icon="lucide-chevron-left"
+          icon="lucide-chevron-left rtl:rotate-180"
           @click="emit('prev')"
         />
         <Button
@@ -51,7 +51,7 @@
           v-if="!hideNext"
           label="next"
           variant="ghost"
-          icon="lucide-chevron-right"
+          icon="lucide-chevron-right rtl:rotate-180"
           @click="emit('next')"
         />
       </div>
@@ -66,13 +66,16 @@
       >
         <div
           class="flex items-center text-xs-medium uppercase text-ink-gray-4 mb-1 gap-0.5"
+          role="row"
         >
           <div
-            v-for="(d, di) in WEEKDAYS"
-            :key="di"
+            v-for="weekday in weekdays"
+            :key="weekday"
             class="flex size-7 items-center justify-center"
+            role="columnheader"
+            :aria-label="weekday"
           >
-            {{ d }}
+            {{ weekday[0].toUpperCase() }}
           </div>
         </div>
         <div class="flex flex-col gap-0.5">
@@ -82,7 +85,7 @@
             class="flex gap-0.5"
             role="row"
           >
-            <template v-for="cell in week" :key="cell.key">
+            <template v-for="(cell, column) in week" :key="cell.key">
               <div
                 v-if="hideOutOfMonth && !cell.inMonth"
                 class="size-7"
@@ -94,6 +97,7 @@
                 class="flex size-7 items-center justify-center text-sm transition-colors duration-100"
                 :class="cellClass(cell)"
                 role="gridcell"
+                :aria-colindex="column + 1"
                 :aria-selected="ariaSelected(cell)"
                 :aria-disabled="cell.isUnavailable ? 'true' : undefined"
                 :aria-label="ariaLabel(cell)"
@@ -104,20 +108,14 @@
                 :tabindex="isFocusedCell(cell) ? 0 : -1"
                 @mouseenter="emit('hoverCell', cell.date)"
                 @click="!cell.isUnavailable && emit('selectDate', cell.date)"
-                @keydown.left.prevent="
-                  shiftFocus(cell.date.subtract(1, 'day'), -1)
-                "
-                @keydown.right.prevent="shiftFocus(cell.date.add(1, 'day'), 1)"
+                @keydown.left.prevent="shiftDay(cell.date, isRtl ? 1 : -1)"
+                @keydown.right.prevent="shiftDay(cell.date, isRtl ? -1 : 1)"
                 @keydown.up.prevent="
                   shiftFocus(cell.date.subtract(7, 'day'), -1)
                 "
                 @keydown.down.prevent="shiftFocus(cell.date.add(7, 'day'), 1)"
-                @keydown.home.prevent="
-                  shiftFocus(cell.date.subtract(cell.date.day(), 'day'), -1)
-                "
-                @keydown.end.prevent="
-                  shiftFocus(cell.date.add(6 - cell.date.day(), 'day'), 1)
-                "
+                @keydown.home.prevent="focusWeekEdge(week, -1)"
+                @keydown.end.prevent="focusWeekEdge(week, 1)"
                 @keydown.page-up.prevent="
                   shiftFocus(
                     $event.shiftKey
@@ -173,7 +171,7 @@
         </div>
         <div
           ref="monthListRef"
-          class="relative flex w-1/2 flex-col gap-0.5 overflow-y-auto pl-1.5"
+          class="relative flex w-1/2 flex-col gap-0.5 overflow-y-auto ps-1.5"
           role="listbox"
           aria-label="Select month"
         >
@@ -203,6 +201,8 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import type { Dayjs } from 'dayjs/esm'
 import { Button } from '../Button'
+import { documentDir } from '../../utils/document'
+import { WEEKDAYS } from '../../utils/weekdays'
 import { months } from './utils'
 import type {
   CalendarPanelCell,
@@ -286,6 +286,24 @@ watch(
 
 const gridRef = ref<HTMLElement | null>(null)
 
+// A new week start can move the focused date into another keyed row, which
+// replaces its button without changing focusedDate.
+watch(
+  () => props.weeks[0]?.[0]?.date.day(),
+  async () => {
+    const grid = gridRef.value
+    const active = grid?.ownerDocument.activeElement
+    if (!grid || !active || !grid.contains(active)) return
+    const date = active.getAttribute('data-value')
+    if (!date) return
+
+    await nextTick()
+    if (grid.ownerDocument.activeElement === grid.ownerDocument.body) {
+      grid.querySelector<HTMLButtonElement>(`[data-value='${date}']`)?.focus()
+    }
+  },
+)
+
 function isFocusedCell(cell: CalendarPanelCell): boolean {
   return !!props.focusedDate && cell.date.isSame(props.focusedDate, 'day')
 }
@@ -330,6 +348,19 @@ watch(
 // min/max bounds check, an `isDateUnavailable` predicate that returns true
 // for an unbounded run of dates would otherwise spin forever.
 const MAX_SKIP_DISABLED_STEPS = 366
+
+// Weeks run right to left on an RTL page, so ArrowLeft moves to the next day.
+const isRtl = computed(() => documentDir() === 'rtl')
+
+function shiftDay(date: Dayjs, step: 1 | -1) {
+  shiftFocus(date.add(step, 'day'), step)
+}
+
+function focusWeekEdge(week: CalendarPanelCell[], direction: 1 | -1) {
+  const orderedDays = direction === -1 ? week : [...week].reverse()
+  const target = orderedDays.find((cell) => !cell.isUnavailable)
+  if (target) shiftFocus(target.date, direction)
+}
 
 function shiftFocus(target: Dayjs, dir: 1 | -1, retried = false, steps = 0) {
   // Bounds check first — if the target is outside [min, max], the arrow
@@ -387,7 +418,9 @@ function focusInitialCell() {
 
 defineExpose<CalendarPanelExposed>({ focusInitialCell })
 
-const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+const weekdays = computed(
+  () => props.weeks[0]?.map(({ date }) => WEEKDAYS[date.day()]) ?? [],
+)
 
 function ariaSelected(cell: CalendarPanelCell): 'true' | 'false' {
   return cell.isSelected || cell.isRangeStart || cell.isRangeEnd
@@ -395,8 +428,12 @@ function ariaSelected(cell: CalendarPanelCell): 'true' | 'false' {
     : 'false'
 }
 
+// Read aloud, so a spoken date ("Tuesday, 3 February 2026"), not the ISO key
+// (read as digits and dashes). Day and month names follow the dayjs locale.
 function ariaLabel(cell: CalendarPanelCell): string {
-  return cell.date.format('YYYY-MM-DD') + (cell.isToday ? ' (Today)' : '')
+  return (
+    cell.date.format('dddd, D MMMM YYYY') + (cell.isToday ? ' (Today)' : '')
+  )
 }
 
 function cellClass(cell: CalendarPanelCell): Array<string | false> {

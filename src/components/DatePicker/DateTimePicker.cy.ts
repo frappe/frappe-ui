@@ -22,12 +22,53 @@ const clearSlot = {
 }
 
 describe('DateTimePicker', () => {
+  describe('with a Monday-first Day.js locale', () => {
+    let previousLocale: string
+
+    beforeEach(() => {
+      previousLocale = dayjs.locale()
+      dayjs.locale({ ...dayjs.Ls.en, name: 'monday-first-test', weekStart: 1 })
+    })
+
+    afterEach(() => {
+      dayjs.locale(previousLocale)
+    })
+
+    it('starts the headers, dates and keyboard week on Monday', () => {
+      cy.mount(DateTimePicker, {
+        props: { modelValue: '2025-06-18 12:00:00' },
+      })
+      cy.get('input').first().focus().type('{downArrow}')
+      cy.get('[role=columnheader]')
+        .first()
+        .should('have.attr', 'aria-label', 'monday')
+      cy.get('[role=gridcell]')
+        .first()
+        .should('have.attr', 'data-value', '2025-05-26')
+      cy.focused().trigger('keydown', { key: 'Home' })
+      cy.focused().should('have.attr', 'data-value', '2025-06-16')
+    })
+  })
+
   it('renders', () => {
     cy.mount(DateTimePicker)
 
     cy.get('[role=dialog]').should('not.exist')
     cy.get('input').first().dblclick()
     cy.get('[role=dialog]').should('exist')
+  })
+
+  it('typed "tomorrow" keeps the field time', () => {
+    cy.mount(DateTimePicker, {
+      props: {
+        modelValue: '2025-06-10 09:30:00',
+        'onUpdate:modelValue': cy.spy().as('onUpdate'),
+      },
+    })
+    const tomorrow = dayjs().add(1, 'day').format('YYYY-MM-DD')
+    cy.get('input').first().click()
+    cy.get('input').first().clear().type('tomorrow{enter}')
+    cy.get('@onUpdate').should('have.been.calledWith', `${tomorrow} 09:30:00`)
   })
 
   it('has accessible cycle-calendar-view label', () => {
@@ -96,17 +137,17 @@ describe('DateTimePicker', () => {
       },
     })
     cy.get('input').first().dblclick()
-    cy.get('[aria-label="2025-06-09"]').should(
+    cy.get('[data-value="2025-06-09"]').should(
       'have.attr',
       'aria-disabled',
       'true',
     )
-    cy.get('[aria-label="2025-06-21"]').should(
+    cy.get('[data-value="2025-06-21"]').should(
       'have.attr',
       'aria-disabled',
       'true',
     )
-    cy.get('[aria-label="2025-06-15"]').should('not.have.attr', 'aria-disabled')
+    cy.get('[data-value="2025-06-15"]').should('not.have.attr', 'aria-disabled')
   })
 
   it('exposes open() method', () => {
@@ -133,6 +174,35 @@ describe('DateTimePicker', () => {
     cy.get('@onUpdate').should('have.been.called')
   })
 
+  describe('typed text with a format', () => {
+    it('keeps the value on a blur with no edit, though the format drops the seconds', () => {
+      cy.mount(DateTimePicker, {
+        props: {
+          modelValue: '2026-10-24 09:15:30',
+          format: 'DD-MM-YYYY HH:mm',
+          'onUpdate:modelValue': cy.spy().as('onUpdate'),
+        },
+      })
+      cy.get('input').first().should('have.value', '24-10-2026 09:15')
+      cy.get('input').first().focus().blur()
+      cy.get('input').first().should('have.value', '24-10-2026 09:15')
+      cy.get('@onUpdate').should('not.have.been.called')
+    })
+
+    it('reads a typed date-time in the format’s day-month order', () => {
+      cy.mount(DateTimePicker, {
+        props: {
+          modelValue: '2026-10-24 09:15:30',
+          format: 'DD-MM-YYYY HH:mm:ss',
+          'onUpdate:modelValue': cy.spy().as('onUpdate'),
+        },
+      })
+      cy.get('input').first().clear().type('3/11/2026 9:15{enter}')
+      cy.get('@onUpdate').should('have.been.calledWith', '2026-11-03 09:15:00')
+      cy.get('input').first().should('have.value', '03-11-2026 09:15:00')
+    })
+  })
+
   describe('open-on-select (v1 behavior change)', () => {
     it('selecting a date does NOT close the popover', () => {
       // Regression guard for the v1 behavior change: clicking a date used
@@ -140,14 +210,14 @@ describe('DateTimePicker', () => {
       cy.mount(DateTimePicker, { props: { modelValue: '2025-06-15 12:00:00' } })
       cy.get('input').first().dblclick()
       cy.get('[role=dialog]').should('exist')
-      cy.get('[aria-label="2025-06-16"]').click()
+      cy.get('[data-value="2025-06-16"]').click()
       cy.get('[role=dialog]').should('exist')
     })
 
     it('selecting a date moves focus into the time picker input', () => {
       cy.mount(DateTimePicker, { props: { modelValue: '2025-06-15 12:00:00' } })
       cy.get('input').first().dblclick()
-      cy.get('[aria-label="2025-06-16"]').click()
+      cy.get('[data-value="2025-06-16"]').click()
       // The TimePicker is the second <input> inside the popover (the first
       // is the trigger). Focus should land there for keyboard continuation.
       cy.focused().should('match', 'input')
@@ -162,7 +232,7 @@ describe('DateTimePicker', () => {
         },
       })
       cy.get('input').first().dblclick()
-      cy.get('[aria-label="2025-06-16"]').click()
+      cy.get('[data-value="2025-06-16"]').click()
       cy.get('@onUpdate').should((spy: any) => {
         const last = String(spy.lastCall.args[0])
         expect(last.startsWith('2025-06-16')).to.equal(true)
@@ -283,7 +353,7 @@ describe('DateTimePicker', () => {
       cy.get('[role=dialog]').should('exist')
       // The panel shows the bound date and time, not an unseeded month.
       cy.get('[aria-label=cycle-calendar-view]').should('have.text', 'Jun 2025')
-      cy.get('[aria-label="2025-06-15"]').should(
+      cy.get('[data-value="2025-06-15"]').should(
         'have.attr',
         'aria-selected',
         'true',
@@ -367,7 +437,7 @@ describe('DateTimePicker', () => {
       })
 
       cy.get('[role=dialog]').should('exist')
-      cy.get('[aria-label="2025-06-15"]').should('exist')
+      cy.get('[data-value="2025-06-15"]').should('exist')
       cy.document().then((doc) => {
         expect(
           (doc.activeElement as HTMLElement | null)?.closest('[role=dialog]'),

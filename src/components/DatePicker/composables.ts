@@ -1,7 +1,15 @@
 import { ref, computed, watch } from 'vue'
 import type { Dayjs } from 'dayjs/esm'
-import { dayjs } from '../../utils/dayjs'
-import { generateWeeks, monthStart, getDateValue } from './utils'
+import { dayjs, dayjsLocal } from '../../utils/dayjs'
+import {
+  generateWeeks,
+  monthStart,
+  getDateValue,
+  ISO_DATE,
+  typedFormats,
+  withFormatSeparator,
+} from './utils'
+import { parseNaturalDate } from './naturalDate'
 import type { CalendarPanelExposed } from './calendarTypes'
 import type {
   CommonDatePickerProps,
@@ -94,7 +102,13 @@ export function useKeepOpen(props: CommonDatePickerProps) {
 }
 
 // Coerce arbitrary string input to a Dayjs, respecting an optional explicit format.
-export function useDateCoercion(getFormat: () => string | undefined) {
+// With a format, text of numbers alone reads in that format's day-month-year
+// order: `3-11-2026` under `DD-MM-YYYY` is 3 November, not 11 March. ISO text
+// (the value itself) and text with a month name keep the loose parse.
+export function useDateCoercion(
+  getFormat: () => string | undefined,
+  getNaturalLanguage?: () => boolean | undefined,
+) {
   return function coerceToDayjs(val?: string | null): Dayjs | null {
     if (!val) return null
     const raw = String(val).trim()
@@ -103,9 +117,32 @@ export function useDateCoercion(getFormat: () => string | undefined) {
     if (format) {
       const dStrict = dayjs(raw, format, true)
       if (dStrict.isValid()) return dStrict
+      if (!ISO_DATE.test(raw)) {
+        const typed = withFormatSeparator(raw, format)
+        const dTyped = dayjs(typed, typedFormats(format), true)
+        if (dTyped.isValid()) return dTyped
+        // AM/PM is not a month name: the loose parse would read it month-first.
+        if (!/[a-z]/i.test(raw.replace(/[ap]\.?m\.?/gi, ''))) return null
+      }
+    }
+    // Natural language must run before the loose parse: `dayjs(raw)` falls
+    // through to the Date constructor, which eats strings like "may 4" with
+    // a wrong year.
+    if (getNaturalLanguage?.() !== false) {
+      const dNatural = parseNaturalDate(raw, dayjsLocal())
+      if (dNatural) return dNatural
     }
     const dLoose = dayjs(raw)
-    if (dLoose.isValid()) return dLoose
+    if (dLoose.isValid()) {
+      // Chrome reads a date with no year, like `15 oct`, as 2001. Adding this
+      // year must change only the year: text that already has a year turns the
+      // added one into a time (`2026-11-03 2026` reads as 20:26) or fails.
+      const dWithYear = dayjs(`${raw} ${dayjs().year()}`)
+      const sameDay = (d: Dayjs) => d.format('MM-DD HH:mm:ss')
+      return dWithYear.isValid() && sameDay(dWithYear) === sameDay(dLoose)
+        ? dWithYear
+        : dLoose
+    }
     const normalized = getDateValue(raw)
     if (normalized) {
       const dNorm = dayjs(normalized)
