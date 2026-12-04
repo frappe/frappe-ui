@@ -32,6 +32,7 @@ export function createResource(options, vm) {
     : fetch
 
   let controller = new AbortController()
+  let lastFetchId = 0
 
   let out = reactive({
     method: options.method,
@@ -101,6 +102,8 @@ export function createResource(options, vm) {
     // fresh controller per fetch; a signal stays aborted forever once used
     controller = new AbortController()
     options.signal = controller.signal
+    // a fetch that a newer one has replaced must not write its result
+    let fetchId = ++lastFetchId
 
     try {
       out.promise = resourceFetcher({
@@ -109,6 +112,7 @@ export function createResource(options, vm) {
         params: params || options.params,
       })
       let data = await out.promise
+      if (fetchId !== lastFetchId) return out.data
       saveLocal(cacheKey, data)
       out.data = transform(data)
       out.fetched = true
@@ -123,6 +127,7 @@ export function createResource(options, vm) {
         }
       }
     } catch (error) {
+      if (fetchId !== lastFetchId) return out.data
       // a deliberate abort() isn't a resource error; just stop quietly
       if (error?.name !== 'AbortError') {
         handleError(error, errorFunctions)
