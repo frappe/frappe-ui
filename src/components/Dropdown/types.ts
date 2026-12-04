@@ -24,7 +24,14 @@ export type {
 } from '../Menu/types'
 import type { PortalTarget } from '../../composables/usePortalTarget'
 
-export type DropdownSide = 'top' | 'right' | 'bottom' | 'left'
+/** `inline-start` / `inline-end` follow the page direction: `inline-end` is the right in LTR and the left in RTL. */
+export type DropdownSide =
+  | 'top'
+  | 'right'
+  | 'bottom'
+  | 'left'
+  | 'inline-start'
+  | 'inline-end'
 export type DropdownAlign = 'start' | 'center' | 'end'
 
 export interface DropdownProps {
@@ -40,7 +47,10 @@ export interface DropdownProps {
   /** Alignment of the dropdown content along the trigger edge. */
   align?: DropdownAlign
 
-  /** Side of the trigger the dropdown appears on. */
+  /**
+   * Side of the trigger the dropdown appears on. `inline-start` and
+   * `inline-end` follow the page direction.
+   */
   side?: DropdownSide
 
   /** Offset in pixels between trigger and dropdown. */
