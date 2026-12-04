@@ -3,7 +3,8 @@ import type { PortalTarget } from '../../composables/usePortalTarget'
 
 export interface HoverCardProps {
   /**
-   * Side of the trigger the card is placed on.
+   * Side of the trigger the card is placed on. `inline-start` and
+   * `inline-end` follow the reading direction.
    */
   side?: PopoverSide
 

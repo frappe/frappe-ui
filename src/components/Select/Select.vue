@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs, useTemplateRef } from 'vue'
+import { physicalSide } from '../../utils/document'
 import { useInputLabeling } from '../../composables/useInputLabeling'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
 import { usePortalTarget } from '../../composables/usePortalTarget'
@@ -448,7 +449,7 @@ defineExpose(exposed)
               : null
           "
           :position="usesPopperPosition ? 'popper' : 'item-aligned'"
-          :side="side"
+          :side="physicalSide(side)"
           :align="align"
           :side-offset="offset"
         >
