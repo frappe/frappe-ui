@@ -41,7 +41,7 @@ export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
   function mount(event?: Event, shell = event?.currentTarget) {
     if (mounted.value || unmounting) return
     if (event && (!(shell instanceof Element) || !shell.isConnected)) return
-    if (shell instanceof Element && hasUnrestorableFocus(shell)) {
+    if (shell instanceof Element && hasHiddenSelection(shell)) {
       mountOnBlur = true
       return
     }
@@ -85,12 +85,9 @@ export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
   }
 
   function onFocusout(event: FocusEvent) {
-    if (!mountOnBlur) return
-    const shell = event.currentTarget
-    const next = event.relatedTarget
-    // Mounting without the focus event would drop focus that stays inside.
-    if (shell instanceof Node && next instanceof Node && shell.contains(next))
-      return
+    const shell = event.currentTarget as Element
+    // Mounting without a focus event would drop focus that stays inside.
+    if (!mountOnBlur || shell.contains(event.relatedTarget as Node)) return
     mountOnBlur = false
     void nextTick(() => mount())
   }
@@ -293,21 +290,18 @@ function captureFocus(shell: Element) {
   }
 }
 
-const textFieldSelector = [
-  'input:not([type=button],[type=checkbox],[type=color],[type=file],[type=hidden],[type=image],[type=radio],[type=range],[type=reset],[type=submit])',
-  'textarea',
-  '[contenteditable]:not([contenteditable=false])',
-].join()
+// Inputs you type into that hide their selection from scripts.
+const hiddenSelectionTypes = new Set(
+  'date datetime-local email month number time week'.split(' '),
+)
 
-function hasUnrestorableFocus(shell: Element) {
-  const root = shell.getRootNode()
-  const active =
-    root instanceof Document || root instanceof ShadowRoot
-      ? root.activeElement
-      : null
-  if (!active || !shell.contains(active) || !active.matches(textFieldSelector))
-    return false
-  return !isTextField(active) || active.selectionStart === null
+function hasHiddenSelection(shell: Element) {
+  const active = document.activeElement
+  return (
+    active instanceof HTMLInputElement &&
+    shell.contains(active) &&
+    hiddenSelectionTypes.has(active.type)
+  )
 }
 
 function isTextField(
