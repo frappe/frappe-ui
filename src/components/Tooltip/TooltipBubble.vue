@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { TooltipArrow, TooltipContent, TooltipPortal } from 'reka-ui'
 import { usePortalTarget } from '../../composables/usePortalTarget'
-import { physicalSide, type InlineSide } from '../../utils/document'
+import { physicalSide } from '../../utils/document'
 import type { TooltipSide } from './types'
 
 /**
@@ -21,7 +21,7 @@ import type { TooltipSide } from './types'
 withDefaults(
   defineProps<{
     /** Preferred popover side relative to the trigger. */
-    side?: TooltipSide | InlineSide
+    side?: TooltipSide
     /** Distance in px between the trigger and the bubble. */
     offset?: number
     /** Text content when `#content` is not provided. */

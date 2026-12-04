@@ -10,7 +10,7 @@
     name: 'side',
     description: 'Preferred popover side relative to the trigger. `inline-start` and\n`inline-end` follow the page direction.',
     required: false,
-    type: 'PopoverSide | InlineSide'
+    type: 'PopoverSide'
   },
   {
     name: 'align',
@@ -232,7 +232,7 @@
     name: 'side',
     description: 'Preferred popover side relative to the trigger. `inline-start` and\n`inline-end` follow the page direction.',
     required: false,
-    type: 'PopoverSide | InlineSide'
+    type: 'PopoverSide'
   },
   {
     name: 'align',
@@ -461,7 +461,7 @@
     name: 'side',
     description: 'Preferred popover side relative to the trigger. `inline-start` and\n`inline-end` follow the page direction.',
     required: false,
-    type: 'PopoverSide | InlineSide'
+    type: 'PopoverSide'
   },
   {
     name: 'align',

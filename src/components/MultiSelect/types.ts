@@ -1,4 +1,3 @@
-import type { InlineSide } from '../../utils/document'
 import type { Component, VNodeChild } from 'vue'
 import type { InputSize, InputVariant } from '../../composables/inputTypes'
 import type { InputLabelingProps } from '../../composables/useInputLabeling'
@@ -114,7 +113,7 @@ export interface MultiSelectProps extends InputLabelingProps {
    * Preferred popover side. `inline-start` and `inline-end` follow the page
    * direction.
    */
-  side?: PopoverSide | InlineSide
+  side?: PopoverSide
 
   /** Preferred popover alignment. */
   align?: PopoverAlign

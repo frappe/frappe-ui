@@ -1,5 +1,4 @@
 import type { Dayjs } from 'dayjs/esm'
-import type { InlineSide } from '../../utils/document'
 import type { InputSize, InputVariant } from '../../composables/inputTypes'
 import type { InputLabelingProps } from '../../composables/useInputLabeling'
 import type { Weekday } from '../../utils/weekdays'
@@ -17,7 +16,7 @@ export interface CommonDatePickerProps extends InputLabelingProps {
    * Preferred popover side relative to the trigger. `inline-start` and
    * `inline-end` follow the page direction.
    */
-  side?: PopoverSide | InlineSide
+  side?: PopoverSide
 
   /** Alignment of the popover along the trigger edge. */
   align?: PopoverAlign

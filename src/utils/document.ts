@@ -28,9 +28,9 @@ export type InlineSide = 'inline-start' | 'inline-end'
 
 /** The physical side to hand Reka: `inline-start` is the left in LTR and the right in RTL. */
 export function physicalSide<Side extends string>(
-  side: Side | InlineSide,
-): Side | 'left' | 'right' {
+  side: Side,
+): Exclude<Side, InlineSide> | 'left' | 'right' {
   if (side === 'inline-start') return documentDir() === 'rtl' ? 'right' : 'left'
   if (side === 'inline-end') return documentDir() === 'rtl' ? 'left' : 'right'
-  return side
+  return side as Exclude<Side, InlineSide>
 }

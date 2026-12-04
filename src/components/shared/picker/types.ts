@@ -4,7 +4,6 @@ import type {
   InputVariant,
 } from '../../../composables/inputTypes'
 import type { InputLabelingProps } from '../../../composables/useInputLabeling'
-import type { InlineSide } from '../../../utils/document'
 import type { PopoverSide } from '../../Popover/types'
 
 export interface PickerShellProps {
@@ -12,7 +11,7 @@ export interface PickerShellProps {
    * Side of the trigger to render the panel on; defaulted by the caller and
    * resolved to a physical side by Popover.
    */
-  side: PopoverSide | InlineSide
+  side: PopoverSide
 
   /** Alignment of the panel along the chosen side. */
   align: 'start' | 'center' | 'end'

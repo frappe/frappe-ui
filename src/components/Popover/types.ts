@@ -1,6 +1,12 @@
 import type { PortalTarget } from '../../composables/usePortalTarget'
-import type { InlineSide } from '../../utils/document'
-export type PopoverSide = 'top' | 'right' | 'bottom' | 'left'
+/** `inline-start` / `inline-end` follow the page direction: `inline-end` is the right in LTR and the left in RTL. */
+export type PopoverSide =
+  | 'top'
+  | 'right'
+  | 'bottom'
+  | 'left'
+  | 'inline-start'
+  | 'inline-end'
 export type PopoverAlign = 'start' | 'center' | 'end'
 
 export interface PopoverProps {
@@ -11,7 +17,7 @@ export interface PopoverProps {
    * Side of the trigger to render the content on. `inline-start` and
    * `inline-end` follow the reading direction.
    */
-  side?: PopoverSide | InlineSide
+  side?: PopoverSide
 
   /** Alignment of the content along the chosen side. */
   align?: PopoverAlign

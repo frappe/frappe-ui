@@ -23,7 +23,7 @@
     name: 'side',
     description: 'Side of the trigger the tooltip is placed on. `inline-start` and\n`inline-end` follow the reading direction.',
     required: false,
-    type: 'TooltipSide | InlineSide',
+    type: 'TooltipSide',
     default: '"top"'
   },
   {

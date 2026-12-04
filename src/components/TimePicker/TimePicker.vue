@@ -104,7 +104,7 @@ import {
   PopoverPortal,
   PopoverRoot,
 } from 'reka-ui'
-import { physicalSide, type InlineSide } from '../../utils/document'
+import { physicalSide } from '../../utils/document'
 import { TextInput } from '../TextInput'
 import { usePortalTarget } from '../../composables/usePortalTarget'
 import '../shared/selection/popoverMotion.css'
@@ -166,9 +166,7 @@ defineOptions({ inheritAttrs: false })
 
 // ── Prop reconciliation ──────────────────────────────────────────────────────
 
-const resolvedSide = computed<PopoverSide | InlineSide>(
-  () => props.side ?? 'bottom',
-)
+const resolvedSide = computed<PopoverSide>(() => props.side ?? 'bottom')
 const resolvedAlign = computed<PopoverAlign>(() => props.align ?? 'start')
 const resolvedOffset = computed(() => props.offset ?? 4)
 

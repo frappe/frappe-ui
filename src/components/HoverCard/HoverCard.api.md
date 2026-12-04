@@ -10,7 +10,7 @@
     name: 'side',
     description: 'Side of the trigger the card is placed on. `inline-start` and\n`inline-end` follow the reading direction.',
     required: false,
-    type: 'PopoverSide | InlineSide',
+    type: 'PopoverSide',
     default: '"bottom"'
   },
   {

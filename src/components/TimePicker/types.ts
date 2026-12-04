@@ -4,11 +4,17 @@
  * always 24-hour `HH:mm` (or `HH:mm:ss` if seconds were typed).
  */
 
-import type { InlineSide } from '../../utils/document'
 import type { InputLabelingProps } from '../../composables/useInputLabeling'
 import type { InputSize, InputVariant } from '../../composables/inputTypes'
 
-export type PopoverSide = 'top' | 'right' | 'bottom' | 'left'
+/** `inline-start` / `inline-end` follow the page direction: `inline-end` is the right in LTR and the left in RTL. */
+export type PopoverSide =
+  | 'top'
+  | 'right'
+  | 'bottom'
+  | 'left'
+  | 'inline-start'
+  | 'inline-end'
 export type PopoverAlign = 'start' | 'center' | 'end'
 
 /**
@@ -31,7 +37,7 @@ export interface TimePickerProps extends InputLabelingProps {
    * Preferred popover side. `inline-start` and `inline-end` follow the page
    * direction.
    */
-  side?: PopoverSide | InlineSide
+  side?: PopoverSide
 
   /** Alignment of the popover along the trigger edge. */
   align?: PopoverAlign

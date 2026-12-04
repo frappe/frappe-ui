@@ -1,4 +1,3 @@
-import type { InlineSide } from '../../utils/document'
 import type { ButtonProps } from '../Button'
 import type {
   MenuDynamicSlots,
@@ -25,7 +24,14 @@ export type {
 } from '../Menu/types'
 import type { PortalTarget } from '../../composables/usePortalTarget'
 
-export type DropdownSide = 'top' | 'right' | 'bottom' | 'left'
+/** `inline-start` / `inline-end` follow the page direction: `inline-end` is the right in LTR and the left in RTL. */
+export type DropdownSide =
+  | 'top'
+  | 'right'
+  | 'bottom'
+  | 'left'
+  | 'inline-start'
+  | 'inline-end'
 export type DropdownAlign = 'start' | 'center' | 'end'
 
 export interface DropdownProps {
@@ -45,7 +51,7 @@ export interface DropdownProps {
    * Side of the trigger the dropdown appears on. `inline-start` and
    * `inline-end` follow the page direction.
    */
-  side?: DropdownSide | InlineSide
+  side?: DropdownSide
 
   /** Offset in pixels between trigger and dropdown. */
   offset?: number
