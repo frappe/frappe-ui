@@ -28,14 +28,14 @@ const order = computed(() => orders[index.value])
       <ButtonGroup aria-label="Sales orders">
         <Button
           variant="outline"
-          icon="lucide-chevron-left"
+          icon="lucide-chevron-left rtl:rotate-180"
           aria-label="Previous order"
           :disabled="index === 0"
           @click="index--"
         />
         <Button
           variant="outline"
-          icon="lucide-chevron-right"
+          icon="lucide-chevron-right rtl:rotate-180"
           aria-label="Next order"
           :disabled="index === orders.length - 1"
           @click="index++"

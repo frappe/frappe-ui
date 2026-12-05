@@ -36,8 +36,10 @@ opens a `Dropdown` to pick what to sort by. The direction button has a tooltip.
 
 ### Date range
 
-A `DatePicker` with a `#trigger` slot sits between previous and next. The picker
-wraps its trigger, and the join still reaches the button inside.
+A `DatePicker` with a `#trigger` slot sits between previous and next. A
+`#trigger` does not open the picker on its own: the button calls
+`setOpen(!open)` from the slot props. The picker wraps its trigger, and the join
+still reaches the button inside.
 
 <ComponentPreview name="ButtonGroup-DateRange" />
 
