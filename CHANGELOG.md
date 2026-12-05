@@ -1,5 +1,58 @@
 # frappe-ui
 
+## 1.4.0
+
+### Minor Changes
+
+- ButtonGroup: a new component that joins buttons, and components whose trigger
+  is a button, into one control, such as a split button, previous and next, or a
+  filter with its clear button. It is a visual join only: each child keeps its
+  own focus, click and name.
+  [#1392](https://github.com/frappe/frappe-ui/pull/1392)
+- Popover, Tooltip, HoverCard, Dropdown, Select, Combobox, MultiSelect,
+  DatePicker, TimePicker, MultiEmailInput and the editor menus (`options.side`):
+  `side` also takes `inline-start` and `inline-end`, which open on the left in
+  LTR and on the right on a `dir="rtl"` page (and the other way round for
+  `inline-end`). [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- Tag: a new component for small labels, filters and removable chips. It has
+  Badge's `variant`, `theme` and `size` axes, a `dismissible` × and keyboard
+  dismiss with Delete or Backspace.
+  [#1215](https://github.com/frappe/frappe-ui/pull/1215)
+- Tree: the new `activate` event fires with the node when a leaf row is clicked,
+  or Enter or Space is pressed on it.
+  [#1389](https://github.com/frappe/frappe-ui/pull/1389)
+
+### Patch Changes
+
+- Dialog: a `Dialog.Description` placed in the default slot is announced to
+  screen readers again (`aria-describedby` was being dropped).
+  [#1394](https://github.com/frappe/frappe-ui/pull/1394)
+- Avatar: on `dir="rtl"` pages the `#indicator` dot and its cut-out sit on the
+  bottom-left corner, and the cut-out follows the avatar's own direction inside
+  nested `dir` blocks. [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- Calendar (experimental): on `dir="rtl"` pages days, multi-day bars, the hour
+  labels and the now marker run right to left. Dragging an event, the arrow-key
+  shortcuts and the previous/next buttons follow the reading direction.
+  [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- Editor: on `dir="rtl"` pages the table of contents indents from the right, the
+  undo and redo buttons mirror, and ArrowLeft adds a column in the table size
+  picker. [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- FloatingWindow (experimental): on `dir="rtl"` pages it opens and minimizes to
+  the bottom-left corner. [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- Rating: on `dir="rtl"` pages a half star fills from the right, clicking the
+  right half of a star picks the half value, and ArrowLeft raises the rating.
+  [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- ThemeSwitcher (experimental): the theme preview keeps its drawn window left to
+  right on `dir="rtl"` pages.
+  [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- Tooltip and HoverCard: tabbing into a `TextInput` inside the trigger opens the
+  popup and keeps the browser's select-all, so typing replaces the value instead
+  of appending to it, also for `type="number"`, email and date fields.
+  [#1393](https://github.com/frappe/frappe-ui/pull/1393)
+- Tree: Enter or Space on a button or input inside a row now reaches that
+  control, instead of opening, closing or activating the last focused row.
+  [#1389](https://github.com/frappe/frappe-ui/pull/1389)
+
 ## 1.3.0
 
 ### Minor Changes
