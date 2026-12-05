@@ -277,8 +277,8 @@ describe('Tooltip', () => {
       cy.focused().should('have.attr', 'data-slot', 'trigger')
     })
 
-    it('keeps focus when TextInput forwards trigger attributes to its inner input', () => {
-      const size = ref('')
+    it('replaces a selected number when TextInput forwards trigger attributes to its inner input', () => {
+      const size = ref('13')
       cy.mount(() =>
         host(
           h(Tooltip, { text: 'Font size' }, () =>
@@ -292,12 +292,59 @@ describe('Tooltip', () => {
         )(),
       )
 
-      cy.get('input').focus()
-      cy.get('[data-cy=host]').should(($host) =>
-        expect($host[0].childNodes.length).to.be.greaterThan(1),
+      // Tab into a field selects its whole value. The field is replaced when
+      // the tooltip mounts, and the new one selects its value again, so the
+      // tooltip opens and typing still replaces the value.
+      let field: HTMLElement
+      cy.get('input').then(($input) => {
+        field = $input[0]
+        $input[0].ownerDocument.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }),
+        )
+        $input[0].focus()
+      })
+      cy.get('[role=tooltip]').should('have.text', 'Font size')
+      cy.get('input').should(($input) => expect($input[0]).not.to.equal(field))
+      cy.focused().should('match', 'input')
+      cy.focused().then(($input) => {
+        // A number field hides its selection from scripts; deleting the
+        // selection shows whether all of it was selected.
+        $input[0].ownerDocument.execCommand('delete')
+      })
+      cy.get('input').should('have.value', '')
+    })
+
+    it('waits to mount while a number field focused without Tab has focus', () => {
+      const size = ref('13')
+      cy.mount(() =>
+        host(
+          h(Tooltip, { text: 'Font size' }, () =>
+            h(TextInput, {
+              type: 'number',
+              'aria-label': 'Font size',
+              modelValue: size.value,
+              'onUpdate:modelValue': (value: string) => (size.value = value),
+            }),
+          ),
+        )(),
       )
-      cy.focused().should('match', 'input').type('24')
-      cy.get('input').should('have.value', '24')
+      let field: HTMLElement
+      cy.get('input').then(($input) => {
+        field = $input[0]
+        $input[0].ownerDocument.dispatchEvent(new PointerEvent('pointerdown'))
+        $input[0].focus()
+        $input[0].select()
+        cy.focused().should('match', 'input').type('20')
+        cy.get('input').should(($current) => {
+          expect($current[0]).to.equal($input[0])
+          expect($current).to.have.value('20')
+        })
+      })
+      cy.get('[role=tooltip]').should('not.exist')
+      cy.get('input').blur()
+      cy.get('input').should(($input) => expect($input[0]).not.to.equal(field))
+      cy.get('input').focus()
+      cy.get('[role=tooltip]').should('have.text', 'Font size')
     })
 
     it('does not mount a tooltip when an open popover is removed', () => {
@@ -319,6 +366,29 @@ describe('Tooltip', () => {
         cy.then(() => wrapper.unmount())
         cy.contains('button', 'Choose a colour').should('not.exist')
       })
+    })
+
+    it('opens on keyboard focus of a text TextInput and keeps its selection', () => {
+      const name = ref('hello')
+      cy.mount(() =>
+        host(
+          h(Tooltip, { text: 'Name' }, () =>
+            h(TextInput, {
+              'aria-label': 'Name',
+              modelValue: name.value,
+              'onUpdate:modelValue': (value: string) => (name.value = value),
+            }),
+          ),
+        )(),
+      )
+
+      cy.get('input').then(($input) => {
+        $input[0].focus()
+        $input[0].select()
+      })
+      cy.get('[role=tooltip]').should('have.text', 'Name')
+      cy.focused().should('match', 'input').type('world')
+      cy.get('input').should('have.value', 'world')
     })
 
     it('keeps focus and typing in a field inside the trigger', () => {

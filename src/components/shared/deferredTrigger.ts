@@ -16,12 +16,17 @@ import { getCurrentInstance, nextTick, onBeforeUnmount, ref } from 'vue'
  *
  * Mounting replaces the trigger element, because its ancestors change from
  * `Slot` to reka's root and trigger. Focus and text selection inside the
- * trigger move to the new element.
+ * trigger move to the new element. Fields that cannot report their
+ * selection, such as `type="number"`, would lose it. When Tab brought focus to
+ * one, the browser had selected its whole value, so the new field selects it
+ * again. Otherwise, while one of them has focus, the overlay waits and mounts
+ * once the field loses focus.
  *
  * Call it from the overlay's `setup`, and render the full overlay as its root
  * once `mounted` is true.
  */
 export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
+  trackTabKey()
   const instance = getCurrentInstance()!
   const mounted = ref(false)
   let unmounting = false
@@ -33,13 +38,18 @@ export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
   // on any focus.
   let pressed = false
   let stopPointerHandoff: (() => void) | undefined
+  let mountOnBlur = false
 
-  function mount(event?: Event, shell = event?.currentTarget) {
+  function mount(event?: Event, shell = event?.currentTarget, viaTab = false) {
     if (mounted.value || unmounting) return
     if (event && (!(shell instanceof Element) || !shell.isConnected)) return
+    if (shell instanceof Element && hasHiddenSelection(shell) && !viaTab) {
+      mountOnBlur = true
+      return
+    }
     mounted.value = true
     if (!event || !(shell instanceof Element)) return
-    const focus = captureFocus(shell)
+    const focus = captureFocus(shell, viaTab)
     const parent =
       shell.parentElement ??
       (shell.parentNode instanceof ShadowRoot ? shell.parentNode.host : null)
@@ -73,7 +83,16 @@ export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
   function onFocus(event: Event) {
     if (pressed) return
     const shell = event.currentTarget
-    void nextTick(() => mount(event, shell))
+    const viaTab = lastKeyWasTab
+    void nextTick(() => mount(event, shell, viaTab))
+  }
+
+  function onFocusout(event: FocusEvent) {
+    const shell = event.currentTarget as Element
+    // Mounting without a focus event would drop focus that stays inside.
+    if (!mountOnBlur || shell.contains(event.relatedTarget as Node)) return
+    mountOnBlur = false
+    void nextTick(() => mount())
   }
 
   function onPointerdown() {
@@ -96,6 +115,7 @@ export function useDeferredTrigger(kind: 'tooltip' | 'hoverCard') {
     // `focus` covers the trigger itself, `focusin` its descendants.
     onFocus,
     onFocusin: onFocus,
+    onFocusout,
     onPointerdown,
   }
 
@@ -241,7 +261,7 @@ function receivesEvent(target: Element, type: string, action: () => void) {
 
 // Remembers where focus is inside the trigger by child position, so it can be
 // put back in the same place once the trigger element is replaced.
-function captureFocus(shell: Element) {
+function captureFocus(shell: Element, viaTab: boolean) {
   const active = document.activeElement
   if (!active || !shell.contains(active)) return
 
@@ -263,7 +283,10 @@ function captureFocus(shell: Element) {
       for (const index of path) target = target?.children[index]
       if (!(target instanceof HTMLElement)) return
       target.focus({ preventScroll: true })
-      if (!selection || !isTextField(target)) return
+      if (!isTextField(target)) return
+      if (viaTab && hiddenSelectionTypes.has(target.type))
+        return target.select()
+      if (!selection) return
       try {
         target.setSelectionRange(...selection)
       } catch {
@@ -271,6 +294,40 @@ function captureFocus(shell: Element) {
       }
     },
   }
+}
+
+// Whether the last key or pointer press was Tab, so a focus it causes is
+// known to come with the browser's select-all. One listener per document.
+let lastKeyWasTab = false
+let trackingTab = false
+function trackTabKey() {
+  if (trackingTab || typeof document === 'undefined') return
+  trackingTab = true
+  const options = { capture: true, passive: true }
+  document.addEventListener(
+    'keydown',
+    (event) => (lastKeyWasTab = event.key === 'Tab'),
+    options,
+  )
+  document.addEventListener(
+    'pointerdown',
+    () => (lastKeyWasTab = false),
+    options,
+  )
+}
+
+// Inputs you type into that hide their selection from scripts.
+const hiddenSelectionTypes = new Set(
+  'date datetime-local email month number time week'.split(' '),
+)
+
+function hasHiddenSelection(shell: Element) {
+  const active = document.activeElement
+  return (
+    active instanceof HTMLInputElement &&
+    shell.contains(active) &&
+    hiddenSelectionTypes.has(active.type)
+  )
 }
 
 function isTextField(
