@@ -48,8 +48,9 @@ child draws its own variant.
 ### The join
 
 The children overlap by 1px, and the inner corners are square. On `outline` the
-children share one border. On `solid`, `subtle` and `ghost` the seam is a 1px
-line in the page color. So a change of variant moves nothing. The hovered or
-focused child is drawn on top, so its border and the gray focus ring are not cut
-off. The join uses logical properties, so it is also right in a right-to-left
-page.
+children share one border. On `solid` and `subtle` the seam is a 1px line in the
+button's own text color, at 20% on `solid` and 10% on `subtle`, so it reads on
+any background. `ghost` has no line. A change of variant moves nothing. The
+hovered or focused child is drawn on top, so its border and the gray focus ring
+are not cut off. The join uses logical properties, so it is also right in a
+right-to-left page.

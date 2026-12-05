@@ -18,10 +18,11 @@ defineSlots<ButtonGroupSlots>()
   or link, else the first button or link inside it (DatePicker wraps its
   trigger in a div). Items overlap by 1px. A face with its own border
   (outline, disabled, pressed) shares that border with its neighbour. A face
-  without one gets a 1px start border in the page color, which reads as a 1px
-  gap. Either way, switching variants moves nothing. The hovered or focused
-  item is raised, so its border and the gray focus ring draw on top. Logical
-  properties keep the join right in RTL.
+  without one gets a 1px start line in its own text color: 20% on solid
+  (inverse text), 10% on subtle, none on ghost. It sits on the face, so it
+  works on any background. Either way, switching variants moves nothing. The
+  hovered or focused item is raised, so its border and the gray focus ring
+  draw on top. Logical properties keep the join right in RTL.
 */
 [data-slot='button-group'] > * {
   position: relative;
@@ -46,6 +47,13 @@ defineSlots<ButtonGroupSlots>()
 [data-slot='button-group']
   > :not(:first-child):not(button, a)
   :is(button, a):not(.border) {
-  border-inline-start: 1px solid var(--surface-base);
+  border-inline-start: 1px solid
+    color-mix(in srgb, currentColor var(--button-group-seam, 10%), transparent);
+}
+[data-slot='button-group'] :is(button, a).text-ink-base {
+  --button-group-seam: 20%;
+}
+[data-slot='button-group'] :is(button, a).bg-transparent {
+  --button-group-seam: 0%;
 }
 </style>

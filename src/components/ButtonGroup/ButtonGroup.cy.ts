@@ -70,19 +70,25 @@ describe('<ButtonGroup />', () => {
     })
   })
 
-  it('draws the seam in the page color when the buttons have no border', () => {
-    mountGroup('solid')
-    cy.get('[data-cy=a]').should('have.css', 'border-left-width', '0px')
-    cy.get('[data-cy=b]').then(($b) => {
-      const s = getComputedStyle($b[0])
-      expect(s.borderLeftWidth).to.equal('1px')
-      const probe = document.createElement('div')
-      probe.style.color = 'var(--surface-base)'
-      document.body.appendChild(probe)
-      expect(s.borderLeftColor).to.equal(getComputedStyle(probe).color)
-      probe.remove()
+  for (const [variant, mix] of [
+    ['solid', '20%'],
+    ['subtle', '10%'],
+    ['ghost', '0%'],
+  ]) {
+    it(`draws a ${mix} seam in the text color on ${variant} buttons`, () => {
+      mountGroup(variant)
+      cy.get('[data-cy=a]').should('have.css', 'border-left-width', '0px')
+      cy.get('[data-cy=b]').then(($b) => {
+        const s = getComputedStyle($b[0])
+        expect(s.borderLeftWidth).to.equal('1px')
+        const probe = document.createElement('div')
+        probe.style.color = `color-mix(in srgb, ${s.color} ${mix}, transparent)`
+        document.body.appendChild(probe)
+        expect(s.borderLeftColor).to.equal(getComputedStyle(probe).color)
+        probe.remove()
+      })
     })
-  })
+  }
 
   it('keeps the outline border on outline buttons', () => {
     mountGroup('outline')
