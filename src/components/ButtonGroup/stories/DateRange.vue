@@ -27,9 +27,12 @@ const move = (weeks) =>
         @click="move(-1)"
       />
       <DatePicker v-model="day">
-        <template #trigger>
+        <template #trigger="{ open, setOpen }">
           <Button
             variant="outline"
+            aria-haspopup="dialog"
+            :aria-expanded="open"
+            @click="setOpen(!open)"
             icon-left="lucide-calendar"
             :label="label"
             class="tabular-nums"

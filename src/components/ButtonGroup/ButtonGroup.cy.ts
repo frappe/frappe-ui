@@ -175,6 +175,44 @@ describe('<ButtonGroup />', () => {
     cy.contains('[role=menuitem]', 'Save as draft').should('be.visible')
   })
 
+  it('opens a DatePicker trigger inside the group by click, Enter and Space', () => {
+    cy.mount(() =>
+      h(ButtonGroup, null, () => [
+        h(Button, { variant: 'outline', label: 'Prev', 'data-cy': 'a' }),
+        h(DatePicker, null, {
+          trigger: ({
+            open,
+            setOpen,
+          }: {
+            open: boolean
+            setOpen: (v: boolean) => void
+          }) =>
+            h(Button, {
+              variant: 'outline',
+              label: 'Pick a week',
+              'aria-expanded': open,
+              'data-cy': 'c',
+              onClick: () => setOpen(!open),
+            }),
+        }),
+      ]),
+    )
+    const calendar = '[role=dialog]'
+    cy.get('[data-cy=c]').click()
+    cy.get(calendar).should('be.visible')
+    cy.get('[data-cy=c]').should('have.attr', 'aria-expanded', 'true')
+    cy.get('body').type('{esc}')
+    cy.get(calendar).should('not.exist')
+    for (const key of ['{enter}', ' ']) {
+      cy.get('[data-cy=a]').focus()
+      cy.press(Cypress.Keyboard.Keys.TAB)
+      cy.focused().should('have.attr', 'data-cy', 'c').type(key)
+      cy.get(calendar).should('be.visible')
+      cy.get('body').type('{esc}')
+      cy.get(calendar).should('not.exist')
+    }
+  })
+
   it('mirrors the join in RTL', () => {
     cy.document().then((doc) => doc.documentElement.setAttribute('dir', 'rtl'))
     mountGroup('subtle')
