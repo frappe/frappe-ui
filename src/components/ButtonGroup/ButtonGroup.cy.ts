@@ -6,6 +6,8 @@ import { DatePicker } from '../DatePicker'
 
 const group = '[data-slot="button-group"]'
 
+const channels = (color: string) => color.match(/[\d.]+/g)!.map(Number)
+
 function mountGroup(variant: string) {
   cy.mount(() =>
     h(ButtonGroup, null, () => [
@@ -72,7 +74,7 @@ describe('<ButtonGroup />', () => {
 
   for (const [variant, mix] of [
     ['solid', '20%'],
-    ['subtle', '10%'],
+    ['subtle', '8%'],
     ['ghost', '0%'],
   ]) {
     it(`draws a ${mix} seam in the text color on ${variant} buttons`, () => {
@@ -84,7 +86,12 @@ describe('<ButtonGroup />', () => {
         const probe = document.createElement('div')
         probe.style.color = `color-mix(in srgb, ${s.color} ${mix}, transparent)`
         document.body.appendChild(probe)
-        expect(s.borderLeftColor).to.equal(getComputedStyle(probe).color)
+        // Compare channels with a tolerance: color-mix rounds differently
+        // on the border and on the probe.
+        const want = channels(getComputedStyle(probe).color)
+        channels(s.borderLeftColor).forEach((c, i) =>
+          expect(c).to.be.closeTo(want[i], 0.001),
+        )
         probe.remove()
       })
     })

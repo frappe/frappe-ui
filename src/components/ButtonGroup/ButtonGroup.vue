@@ -19,7 +19,7 @@ defineSlots<ButtonGroupSlots>()
   trigger in a div). Items overlap by 1px. A face with its own border
   (outline, disabled, pressed) shares that border with its neighbour. A face
   without one gets a 1px start line in its own text color: 20% on solid
-  (inverse text), 10% on subtle, none on ghost. It sits on the face, so it
+  (inverse text), 8% on subtle, none on ghost. It sits on the face, so it
   works on any background. Either way, switching variants moves nothing. The
   hovered or focused item is raised, so its border and the gray focus ring
   draw on top. Logical properties keep the join right in RTL.
@@ -48,7 +48,7 @@ defineSlots<ButtonGroupSlots>()
   > :not(:first-child):not(button, a)
   :is(button, a):not(.border) {
   border-inline-start: 1px solid
-    color-mix(in srgb, currentColor var(--button-group-seam, 10%), transparent);
+    color-mix(in srgb, currentColor var(--button-group-seam, 8%), transparent);
 }
 [data-slot='button-group'] :is(button, a).text-ink-base {
   --button-group-seam: 20%;
