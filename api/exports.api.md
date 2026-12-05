@@ -379,6 +379,11 @@ const TabTrigger: unknown
 type TabTriggerProps: TabTriggerProps
 type TabTriggerSlotProps: { active: boolean; disabled: boolean; }
 type TabValue: string | number
+const Tag: unknown
+type TagEmits: TagEmits
+type TagExposed: TagExposed
+type TagProps: TagProps
+type TagSlots: TagSlots
 const Textarea: unknown
 type TextareaProps: TextareaProps
 const TextInput: unknown

@@ -36,6 +36,7 @@ export * from './components/Progress'
 export * from './components/Rating'
 export * from './components/Skeleton'
 export * from './components/Spinner'
+export * from './components/Tag'
 export * from './components/Tooltip'
 
 // Form controls
