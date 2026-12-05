@@ -111,14 +111,33 @@ describe('Tree', () => {
   })
 
   it('toggles expansion by clicking the row', () => {
+    const onActivate = cy.stub().as('activate')
     cy.mount(Tree, {
-      props: { nodes: makeNodes(), nodeKey: 'id', expanded: ['root'] },
+      props: {
+        nodes: makeNodes(),
+        nodeKey: 'id',
+        expanded: ['root'],
+        onActivate,
+      },
     })
     cy.contains('Node A').should('exist')
     cy.contains('[data-slot="row"]', 'Root').click()
     cy.contains('Node A').should('not.exist')
     cy.contains('[data-slot="row"]', 'Root').click()
     cy.contains('Node A').should('exist')
+    cy.get('@activate').should('not.have.been.called')
+  })
+
+  // Issue #1345: a leaf row has no open state, so its click is its action.
+  it('emits activate when a leaf row is clicked', () => {
+    const nodes = makeNodes()
+    const leaf = (nodes[0].children as TreeNode[])[1]
+    const onActivate = cy.stub().as('activate')
+    cy.mount(Tree, {
+      props: { nodes, nodeKey: 'id', expanded: ['root'], onActivate },
+    })
+    cy.contains('[data-slot="row"]', 'Node B').click()
+    cy.get('@activate').should('have.been.calledOnceWithExactly', leaf)
   })
 
   it('keeps every key when calls stack up under a bound v-model', () => {
@@ -469,14 +488,98 @@ describe('Tree', () => {
   })
 
   it('toggles expansion with Enter/Space', () => {
+    const onActivate = cy.stub().as('activate')
     cy.mount(Tree, {
-      props: { nodes: makeNodes(), nodeKey: 'id', expanded: ['root'] },
+      props: {
+        nodes: makeNodes(),
+        nodeKey: 'id',
+        expanded: ['root'],
+        onActivate,
+      },
     })
     cy.get('[role="treeitem"]').first().focus()
     cy.focused().should('contain', 'Root')
-    cy.focused().trigger('keydown', { key: 'Enter' })
+    // `force` dispatches on the treeitem itself, as a real keypress does;
+    // without it, `trigger` targets whatever child sits at the row's centre,
+    // and Enter/Space only act when the treeitem is the target.
+    cy.focused().trigger('keydown', { key: 'Enter', force: true })
     cy.contains('Node A').should('not.exist')
+    cy.focused().trigger('keydown', { key: 'Enter', force: true })
+    cy.contains('Node A').should('exist')
+    cy.get('@activate').should('not.have.been.called')
+  })
+
+  it('emits activate with Enter/Space on a leaf', () => {
+    const nodes = makeNodes()
+    const leaf = (nodes[0].children as TreeNode[])[1]
+    const onActivate = cy.stub().as('activate')
+    cy.mount(Tree, {
+      props: { nodes, nodeKey: 'id', expanded: ['root'], onActivate },
+    })
+    cy.contains('[role="treeitem"]', 'Node B').focus()
+    cy.focused().should('contain', 'Node B')
+    cy.focused().trigger('keydown', {
+      key: 'Enter',
+      force: true,
+      ctrlKey: true,
+    })
+    cy.focused().trigger('keydown', {
+      key: 'Enter',
+      force: true,
+      metaKey: true,
+    })
+    cy.focused().trigger('keydown', { key: 'Enter', force: true, altKey: true })
+    cy.get('@activate').should('not.have.been.called')
+    cy.focused().trigger('keydown', { key: 'Enter', force: true })
+    cy.focused().trigger('keydown', { key: ' ', force: true })
+    cy.get('@activate').should('have.been.calledTwice')
+    cy.get('@activate').should('have.been.always.calledWithExactly', leaf)
+  })
+
+  it('does not emit activate on a leaf click or key when disabled', () => {
+    const onActivate = cy.stub().as('activate')
+    cy.mount(Tree, {
+      props: {
+        nodes: makeNodes(),
+        nodeKey: 'id',
+        expanded: ['root'],
+        disabled: true,
+        onActivate,
+      },
+    })
+    cy.contains('[data-slot="row"]', 'Node B').click()
+    cy.contains('[role="treeitem"]', 'Node B').focus()
+    cy.focused().trigger('keydown', { key: 'Enter', force: true })
+    cy.focused().trigger('keydown', { key: ' ', force: true })
+    cy.get('@activate').should('not.have.been.called')
+  })
+
+  // Keyboard events from controls inside a row bubble up to the tree root.
+  it('leaves Enter/Space to a control inside a row', () => {
+    const onActivate = cy.stub().as('activate')
+    cy.mount(Tree, {
+      props: {
+        nodes: makeNodes(),
+        nodeKey: 'id',
+        expanded: ['root'],
+        onActivate,
+      },
+      slots: {
+        'item-suffix': ({ node }: any) =>
+          h('button', { type: 'button', 'data-cy': `btn-${node.id}` }, '…'),
+      },
+    })
+    // A leaf row focused last: the tree must not activate it.
+    cy.contains('[role="treeitem"]', 'Node B').focus()
+    cy.get('[data-cy="btn-b"]').focus()
     cy.focused().trigger('keydown', { key: 'Enter' })
+    cy.focused().trigger('keydown', { key: ' ' })
+    cy.get('@activate').should('not.have.been.called')
+    // A group row focused last: the tree must not close it.
+    cy.get('[role="treeitem"]').first().focus()
+    cy.get('[data-cy="btn-b"]').focus()
+    cy.focused().trigger('keydown', { key: 'Enter' })
+    cy.focused().trigger('keydown', { key: ' ' })
     cy.contains('Node A').should('exist')
   })
 
