@@ -17,9 +17,10 @@ list.
 
 ### Labels
 
-Labels on a record, here an issue list. Each label is a gray `outline` tag with
-a colored dot in `#prefix`: the dot tells labels apart, and the text stays
-neutral so a row of labels stays calm.
+Labels on a record, here an issue list. Each label is a small gray `outline` tag
+with a 6px colored dot in `#prefix`: the dot tells labels apart, and the text
+stays neutral so a row of labels stays calm. `size="sm"` keeps the labels below
+the row's 13px title.
 
 <ComponentPreview name="Tag-Labels" />
 
@@ -55,7 +56,8 @@ keep working through a row of filters.
 ### Label and slots
 
 `label` takes a string or a number. The default slot replaces it. `#prefix` and
-`#suffix` place a 12px icon or dot before and after the label; the × comes after
+`#suffix` place an icon or dot before and after the label. Content is 12px
+unless it sets its own size, such as `size-1.5` for a dot; the × comes after
 `#suffix`.
 
 ### Disabled

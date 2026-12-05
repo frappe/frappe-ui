@@ -48,11 +48,12 @@ const issues = [
           v-for="label in issue.labels"
           :key="label"
           variant="outline"
+          size="sm"
           :label="label"
         >
           <template #prefix>
             <span
-              class="!size-1.5 rounded-full"
+              class="size-1.5 rounded-full"
               :class="dots[label]"
               aria-hidden="true"
             />

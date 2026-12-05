@@ -15,11 +15,14 @@
     :data-disabled="props.disabled ? '' : undefined"
     @keydown="onKeydown"
   >
+    <!-- Prefix and suffix content is 12px unless it sets its own size: the
+         zero-specificity :where() lets a `size-1.5` dot win without `!`, and
+         the slot hugs it, so a dot has no dead space around it. -->
     <span class="flex min-w-0 items-center gap-0.5">
       <span
         v-if="$slots.prefix"
         data-slot="prefix"
-        class="flex size-3 shrink-0 items-center justify-center *:size-full"
+        class="me-0.5 flex shrink-0 items-center [:where(&>*)]:size-3"
       >
         <slot name="prefix" />
       </span>
@@ -29,7 +32,7 @@
       <span
         v-if="$slots.suffix"
         data-slot="suffix"
-        class="flex size-3 shrink-0 items-center justify-center *:size-full"
+        class="flex shrink-0 items-center [:where(&>*)]:size-3"
       >
         <slot name="suffix" />
       </span>
