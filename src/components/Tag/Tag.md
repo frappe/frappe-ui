@@ -24,11 +24,14 @@ the row's 13px title.
 
 <ComponentPreview name="Tag-Labels" />
 
-### Variants and themes
+### Recipients
 
-Every `variant` in every `theme`.
+A "To" field of an email. Each person is a `dismissible` gray tag with an
+`Avatar` in `#prefix`. Type an email and press Enter or comma to add it;
+Backspace in the empty input removes the last person. Tags inside a field use
+the default `md` size, the same height as the input line.
 
-<ComponentPreview name="Tag-Variants" />
+<ComponentPreview name="Tag-Recipients" />
 
 ## Behavior
 
