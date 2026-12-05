@@ -34,6 +34,7 @@ All from the `frappe-ui` root entry.
 - [BottomSheet](https://ui.frappe.io/docs/components/bottomsheet): panel that slides up from the bottom edge; the mobile counterpart to Dialog, same modal semantics.
 - [Breadcrumbs](https://ui.frappe.io/docs/components/breadcrumbs): page-header trail; takes `items: { label, route?, href?, onClick? }[]`.
 - [Button](https://ui.frappe.io/docs/components/button): primary trigger element; `label`, `icon`/`iconLeft`/`iconRight`, `loading`/`loadingText`, `disabled`, `tooltip`, and `route`/`link` for nav.
+- [ButtonGroup](https://ui.frappe.io/docs/components/buttongroup): joins Buttons (and Dropdown/Popover triggers) into one control, e.g. a split button; visual join only.
 - [Checkbox](https://ui.frappe.io/docs/components/checkbox): boolean input; standard labeling contract.
 - [Combobox](https://ui.frappe.io/docs/components/combobox): single-select with search; `v-model` value + `v-model:query`. Set `filterable="false"` when the options come from a server search, or the client re-filters the ranked results away.
 - [ContextMenu](https://ui.frappe.io/docs/components/contextmenu): right-click menu for surfaces, rows and canvas elements; opens at the cursor.
