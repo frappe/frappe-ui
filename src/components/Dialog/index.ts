@@ -1,3 +1,4 @@
+import { defineComponent, h, inject, onBeforeUnmount, type Ref } from 'vue'
 import DialogMain from './Dialog.vue'
 import { DialogTitle, DialogDescription, DialogClose } from 'reka-ui'
 
@@ -23,7 +24,12 @@ type DialogExport = typeof DialogMain & {
 
 const Dialog = DialogMain as DialogExport
 Dialog.Title = DialogTitle
-Dialog.Description = DialogDescription
+Dialog.Description = defineComponent((_, { slots }) => {
+  const count = inject<Ref<number> | null>('dialog-description', null)
+  if (count) count.value++
+  onBeforeUnmount(() => count && count.value--)
+  return () => h(DialogDescription, null, slots)
+}) as unknown as typeof DialogDescription
 Dialog.Close = DialogClose
 
 export { Dialog }

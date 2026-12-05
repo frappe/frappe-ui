@@ -5,14 +5,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick } from 'vue'
 import Dialog from './Dialog.vue'
+import { Dialog as DialogExport } from './index'
 
 async function openDialog(
   props: Record<string, unknown>,
-  { body = true } = {},
+  { body = true, slot = () => h('p', 'Body') } = {},
 ) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const slots = body ? { default: () => h('p', 'Body') } : {}
+  const slots = body ? { default: slot } : {}
   const app = createApp({
     render: () => h(Dialog, { open: true, ...props }, slots),
   })
@@ -68,6 +69,25 @@ describe('Dialog description', () => {
     })
     const id = content?.getAttribute('aria-describedby')
     if (id) expect(document.getElementById(id)).not.toBeNull()
+    expect(
+      warn.mock.calls.some((a) =>
+        String(a[0]).includes('Missing `Description`'),
+      ),
+    ).toBe(false)
+    app.unmount()
+  })
+
+  it('links a Dialog.Description that the default slot renders', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { app, content } = await openDialog(
+      { title: 'Storage limit' },
+      { slot: () => h(DialogExport.Description, () => 'For maya@example.com') },
+    )
+    const id = content?.getAttribute('aria-describedby')
+    expect(id).toBeTruthy()
+    expect(document.getElementById(id!)?.textContent).toBe(
+      'For maya@example.com',
+    )
     expect(
       warn.mock.calls.some((a) =>
         String(a[0]).includes('Missing `Description`'),
