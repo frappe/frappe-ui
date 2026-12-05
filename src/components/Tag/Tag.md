@@ -10,13 +10,16 @@ record. Unlike [Badge](/docs/components/badge), a tag can be a button: with a
 
 ### Filters
 
-Each applied filter is a `dismissible` tag. `@dismiss` removes it from the list.
+Each applied filter is a gray `dismissible` tag. `@dismiss` removes it from the
+list.
 
 <ComponentPreview name="Tag-Filters" />
 
 ### Labels
 
-An `outline` tag with a colored dot in `#prefix` for labels on a record.
+Labels on a record, here an issue list. Each label is a gray `outline` tag with
+a colored dot in `#prefix`: the dot tells labels apart, and the text stays
+neutral so a row of labels stays calm.
 
 <ComponentPreview name="Tag-Labels" />
 

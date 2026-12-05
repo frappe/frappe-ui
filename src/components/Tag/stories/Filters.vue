@@ -3,10 +3,10 @@ import { ref } from 'vue'
 import { Button, Tag } from 'frappe-ui'
 
 const initial = [
-  { id: 'status', label: 'Status: Open', theme: 'blue' },
-  { id: 'priority', label: 'Priority: High', theme: 'red' },
-  { id: 'owner', label: 'Owner: Me', theme: 'gray' },
-  { id: 'label', label: 'Label: Billing', theme: 'violet' },
+  { id: 'status', label: 'Status: Open' },
+  { id: 'priority', label: 'Priority: High' },
+  { id: 'owner', label: 'Assigned to me' },
+  { id: 'label', label: 'Label: Billing' },
 ]
 const filters = ref([...initial])
 
@@ -20,7 +20,6 @@ function remove(id) {
     <Tag
       v-for="filter in filters"
       :key="filter.id"
-      :theme="filter.theme"
       :label="filter.label"
       variant="subtle"
       dismissible
