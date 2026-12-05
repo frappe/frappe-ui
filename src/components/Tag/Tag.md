@@ -29,7 +29,8 @@ the row's 13px title.
 A "To" field of an email. Each person is a `dismissible` gray tag with an
 `Avatar` in `#prefix`. Type an email and press Enter or comma to add it;
 Backspace in the empty input removes the last person. Tags inside a field use
-the default `md` size, the same height as the input line.
+the default `md` size, the same height as the input line. A 16px avatar is wider
+than the 12px prefix box, so `me-0.5` gives it 4px before the name.
 
 <ComponentPreview name="Tag-Recipients" />
 

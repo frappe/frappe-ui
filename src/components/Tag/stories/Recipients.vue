@@ -60,6 +60,7 @@ function onKeydown(e) {
             :label="person.name"
             size="xs"
             theme="blue"
+            class="me-0.5"
           />
         </template>
       </Tag>

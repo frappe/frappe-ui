@@ -16,13 +16,15 @@
     @keydown="onKeydown"
   >
     <!-- Prefix and suffix content is 12px unless it sets its own size: the
-         zero-specificity :where() lets a `size-1.5` dot win without `!`, and
-         the slot hugs it, so a dot has no dead space around it. -->
+         zero-specificity :where() lets a `size-1.5` dot win without `!`. The
+         prefix is an icon-size box at least, so a dot is spaced like an icon:
+         7px from the edge and 5px from the label. Larger content, such as a
+         16px avatar, widens the box. -->
     <span class="flex min-w-0 items-center gap-0.5">
       <span
         v-if="$slots.prefix"
         data-slot="prefix"
-        class="me-0.5 flex shrink-0 items-center [:where(&>*)]:size-3"
+        class="flex min-w-3 shrink-0 items-center justify-center [:where(&>*)]:size-3"
       >
         <slot name="prefix" />
       </span>
