@@ -25,6 +25,8 @@ type BottomSheetSlots: BottomSheetSlots
 const Breadcrumbs: unknown
 type BreadcrumbsProps: BreadcrumbsProps
 const Button: unknown
+const ButtonGroup: unknown
+type ButtonGroupSlots: ButtonGroupSlots
 type ButtonProps: {} & { size?: Size | undefined; theme?: Theme | undefined; variant?: Variant | undefined; label?: string | undefined; icon?: string | Component | undefined; iconLeft?: string | Component | undefined; iconRight?: string | Component | undefined; tooltip?: string | undefined; loading?: boolean | undefined; loadingText?: string | undefined; disabled?: boolean | undefined; route?: RouteDestination | undefined; href?: string | undefined; type?: "button" | "submit" | "reset" | undefined; }
 type CacheKey: string | (string | number | boolean | object)[]
 function call: <TResponse = unknown>(method: string, args?: Record<string, any>, options?: CallOptions) => Promise<TResponse>
