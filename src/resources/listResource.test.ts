@@ -194,4 +194,27 @@ describe('createListResource', () => {
     // for the single-page re-fetch inside reload()
     expect(list.hasPreviousPage).toBe(true)
   })
+
+  it('uses its own resourceFetcher for every request', async () => {
+    const urls: string[] = []
+    const list = createListResource({
+      doctype: 'ListResourceTestFetcher',
+      resourceFetcher: async (options: any) => {
+        urls.push(options.url)
+        return options.url === 'frappe.client.get_list' ? users : {}
+      },
+    })
+
+    await list.list.fetch()
+    await list.insert.submit({ status: 'Active' })
+    await list.list.promise
+
+    expect(list.data).toHaveLength(5)
+    expect(urls).toEqual([
+      'frappe.client.get_list',
+      'frappe.client.insert',
+      'frappe.client.get_list',
+    ])
+    expect(getListCallCount).toBe(0)
+  })
 })
