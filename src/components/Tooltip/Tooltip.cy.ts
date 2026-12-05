@@ -292,10 +292,46 @@ describe('Tooltip', () => {
         )(),
       )
 
-      // Tab into a field selects its value, so typing replaces it.
+      // Tab into a field selects its whole value. The field is replaced when
+      // the tooltip mounts, and the new one selects its value again, so the
+      // tooltip opens and typing still replaces the value.
       let field: HTMLElement
       cy.get('input').then(($input) => {
         field = $input[0]
+        $input[0].ownerDocument.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }),
+        )
+        $input[0].focus()
+      })
+      cy.get('[role=tooltip]').should('have.text', 'Font size')
+      cy.get('input').should(($input) => expect($input[0]).not.to.equal(field))
+      cy.focused().should('match', 'input')
+      cy.focused().then(($input) => {
+        // A number field hides its selection from scripts; deleting the
+        // selection shows whether all of it was selected.
+        $input[0].ownerDocument.execCommand('delete')
+      })
+      cy.get('input').should('have.value', '')
+    })
+
+    it('waits to mount while a number field focused without Tab has focus', () => {
+      const size = ref('13')
+      cy.mount(() =>
+        host(
+          h(Tooltip, { text: 'Font size' }, () =>
+            h(TextInput, {
+              type: 'number',
+              'aria-label': 'Font size',
+              modelValue: size.value,
+              'onUpdate:modelValue': (value: string) => (size.value = value),
+            }),
+          ),
+        )(),
+      )
+      let field: HTMLElement
+      cy.get('input').then(($input) => {
+        field = $input[0]
+        $input[0].ownerDocument.dispatchEvent(new PointerEvent('pointerdown'))
         $input[0].focus()
         $input[0].select()
         cy.focused().should('match', 'input').type('20')
@@ -304,9 +340,7 @@ describe('Tooltip', () => {
           expect($current).to.have.value('20')
         })
       })
-
       cy.get('[role=tooltip]').should('not.exist')
-      // Leaving the field mounts the tooltip, so the next focus opens it.
       cy.get('input').blur()
       cy.get('input').should(($input) => expect($input[0]).not.to.equal(field))
       cy.get('input').focus()

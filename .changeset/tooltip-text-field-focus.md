@@ -2,7 +2,6 @@
 'frappe-ui': patch
 ---
 
-Tooltip and HoverCard: typing over a selected number in a `TextInput` inside the
-trigger now replaces it instead of appending to it. While a field that can't
-report its selection, such as `type="number"`, has focus, the popup waits to
-mount until the field loses focus, and opens on the next focus.
+Tooltip and HoverCard: tabbing into a `TextInput` inside the trigger opens the
+popup and keeps the browser's select-all, so typing replaces the value instead
+of appending to it, also for `type="number"`, email and date fields.
