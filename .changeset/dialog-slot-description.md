@@ -2,6 +2,5 @@
 'frappe-ui': patch
 ---
 
-Dialog: a `Dialog.Description` rendered in the default slot is linked through
-`aria-describedby` again, instead of being dropped since the dangling-reference
-fix.
+Dialog: a `Dialog.Description` placed in the default slot is announced to screen
+readers again (`aria-describedby` was being dropped).

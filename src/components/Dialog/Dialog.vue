@@ -187,6 +187,7 @@ import type {
   DialogTheme,
   DialogReactiveAction,
 } from './types'
+import { dialogDescriptionKey } from './types'
 
 const props = withDefaults(defineProps<DialogProps>(), {
   // Boolean props default to `undefined` so we can detect "not passed" — Vue
@@ -385,7 +386,7 @@ const showHeader = computed(() => {
 })
 
 const slotDescriptions = ref(0)
-provide('dialog-description', slotDescriptions)
+provide(dialogDescriptionKey, slotDescriptions)
 const hasDescription = computed(
   () =>
     props.bare ||
