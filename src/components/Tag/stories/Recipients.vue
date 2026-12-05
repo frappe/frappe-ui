@@ -43,7 +43,7 @@ function onKeydown(e) {
 
 <template>
   <div
-    class="flex w-full max-w-[560px] items-start gap-2 rounded-6 border border-outline-gray-1 bg-surface-base px-3 py-2"
+    class="flex w-full max-w-[560px] items-start gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3 py-2 hover:border-outline-gray-3 focus-within:border-outline-gray-4 focus-within:shadow-sm"
   >
     <span class="pt-1 text-sm text-ink-gray-5">To</span>
     <div class="flex min-w-0 flex-1 flex-wrap items-center gap-1">

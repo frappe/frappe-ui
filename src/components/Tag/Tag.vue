@@ -56,7 +56,7 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, ref, useAttrs, useId } from 'vue'
+import { computed, ref, useAttrs, useId, useSlots } from 'vue'
 import { resolvePropValue } from '../../utils/resolvePropValue'
 import type { TagEmits, TagExposed, TagProps, TagSlots } from './types'
 
@@ -73,6 +73,7 @@ const emit = defineEmits<TagEmits>()
 defineSlots<TagSlots>()
 
 const attrs = useAttrs()
+const slots = useSlots()
 const rootRef = ref<HTMLElement | null>(null)
 const hintId = useId()
 
@@ -249,9 +250,17 @@ const focusOffsetClasses = {
 // Heights 20 / 24 / 28. The label keeps 2px at its end, so without a suffix
 // the right inset matches the left one.
 const sizeClasses = {
-  sm: 'h-5 rounded-2 ps-1.5 pe-1 text-xs',
-  md: 'h-6 rounded-3 ps-1.5 pe-1 text-sm',
-  lg: 'h-7 rounded-4 ps-2 pe-1.5 text-base',
+  sm: 'h-5 rounded-2 pe-1 text-xs',
+  md: 'h-6 rounded-3 pe-1 text-sm',
+  lg: 'h-7 rounded-4 pe-1.5 text-base',
+}
+
+// The start inset is 2px smaller with a prefix: an icon, dot or avatar reads
+// as sitting further in than the same gap before text.
+const startClasses = {
+  sm: { text: 'ps-1.5', prefix: 'ps-1' },
+  md: { text: 'ps-1.5', prefix: 'ps-1' },
+  lg: { text: 'ps-2', prefix: 'ps-1.5' },
 }
 
 // Each axis resolves through `resolvePropValue`, so a value outside the union
@@ -288,6 +297,7 @@ const classes = computed(() => {
     themeClasses[theme.value][variant.value]
   return [
     sizeClasses[size.value],
+    startClasses[size.value][slots.prefix ? 'prefix' : 'text'],
     props.disabled || !interactive.value
       ? props.disabled
         ? (look.disabled ?? look.rest)
