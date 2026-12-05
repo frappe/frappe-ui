@@ -62,13 +62,13 @@ describe('createResource overlapping fetches', () => {
     })
 
     const older = resource.fetch({ txt: 'a' })
-    await resource.fetch({ txt: 'ab' })
-    await older
+    expect(await resource.fetch({ txt: 'ab' })).toEqual({ txt: 'ab' })
+    // Each call still resolves with its own response and runs onSuccess.
+    expect(await older).toEqual({ txt: 'a' })
 
     expect(resource.data).toEqual({ txt: 'ab' })
     expect(resource.loading).toBe(false)
-    expect(onSuccess).toHaveBeenCalledTimes(1)
-    expect(onSuccess).toHaveBeenCalledWith({ txt: 'ab' })
+    expect(onSuccess.mock.calls).toEqual([[{ txt: 'ab' }], [{ txt: 'a' }]])
   })
 
   it('stays loading until the newest fetch resolves', async () => {
@@ -87,26 +87,28 @@ describe('createResource overlapping fetches', () => {
     expect(resource.data).toEqual({ txt: 'ab' })
   })
 
-  it('ignores an error from an older fetch', async () => {
+  it('reports an older failed submit without overwriting the newer state', async () => {
     const onError = vi.fn()
     let calls = 0
     const resource = createResource({
-      url: 'search',
+      url: 'save',
       onError,
       resourceFetcher: ({ params }: any) =>
         new Promise((resolve, reject) =>
           calls++ === 0
-            ? setTimeout(() => reject(new Error('stale')), 50)
+            ? setTimeout(() => reject(new Error('first save failed')), 50)
             : setTimeout(() => resolve({ txt: params.txt }), 10),
         ),
     })
 
-    const older = resource.fetch({ txt: 'a' })
-    await resource.fetch({ txt: 'ab' })
-    await older
+    const first = resource.submit({ txt: 'a' })
+    await resource.submit({ txt: 'ab' })
+    await expect(first).rejects.toThrow('first save failed')
 
+    expect(onError).toHaveBeenCalledTimes(1)
+    expect(onError.mock.calls[0][0].message).toBe('first save failed')
     expect(resource.data).toEqual({ txt: 'ab' })
     expect(resource.error).toBe(null)
-    expect(onError).not.toHaveBeenCalled()
+    expect(resource.loading).toBe(false)
   })
 })
