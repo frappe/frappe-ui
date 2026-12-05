@@ -169,7 +169,7 @@ import {
   DialogDescription,
   DialogClose,
 } from 'reka-ui'
-import { computed, reactive, ref, watchEffect } from 'vue'
+import { computed, provide, reactive, ref, watchEffect } from 'vue'
 import type { ComponentPublicInstance } from 'vue'
 import { useAutofocusOnOpen } from '../../composables/useAutofocusOnOpen'
 import { usePortalTarget } from '../../composables/usePortalTarget'
@@ -187,6 +187,7 @@ import type {
   DialogTheme,
   DialogReactiveAction,
 } from './types'
+import { dialogDescriptionKey } from './types'
 
 const props = withDefaults(defineProps<DialogProps>(), {
   // Boolean props default to `undefined` so we can detect "not passed" — Vue
@@ -384,10 +385,10 @@ const showHeader = computed(() => {
   return false
 })
 
-// reka points aria-describedby at DialogDescription, which renders only for
-// `message` without a #default slot. A bare dialog draws its own parts.
+const slotDescriptions = ref(0)
+provide(dialogDescriptionKey, slotDescriptions)
 const hasDescription = computed(
-  () => props.bare || (!!props.message && !slots.default),
+  () => (!!props.message && !slots.default) || slotDescriptions.value > 0,
 )
 
 // Honor a descendant `[autofocus]` element on open. Reka's FocusScope
