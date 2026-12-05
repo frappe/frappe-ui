@@ -34,13 +34,6 @@ opens a `Dropdown` to pick what to sort by. The direction button has a tooltip.
 
 <ComponentPreview name="ButtonGroup-ListToolbar" />
 
-### Editor toolbar
-
-`ghost` icon buttons with tooltips. A pressed mark sets `data-state="active"`
-and `aria-pressed`. Separate groups keep related tools together.
-
-<ComponentPreview name="ButtonGroup-EditorToolbar" />
-
 ### Date range
 
 A `DatePicker` with a `#trigger` slot sits between previous and next. The picker

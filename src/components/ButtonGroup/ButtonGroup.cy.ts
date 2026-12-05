@@ -110,11 +110,55 @@ describe('<ButtonGroup />', () => {
     })
   })
 
-  it('raises the focused child so its ring draws on top', () => {
+  it('raises the keyboard-focused child so its ring draws on top', () => {
     mountGroup('subtle')
-    cy.get('[data-cy=b]').focus().should('have.css', 'z-index', '1')
+    cy.get('[data-cy=a]').focus()
+    cy.press(Cypress.Keyboard.Keys.TAB)
+    cy.get('[data-cy=b]').should('have.css', 'z-index', '1')
     cy.get('[data-cy=a]').should('have.css', 'z-index', 'auto')
   })
+
+  // The seam is the start border of b. It must stay on top while the cursor
+  // is on a, and after a click on a, in every borderless variant.
+  for (const variant of ['solid', 'subtle']) {
+    for (const action of ['hover', 'click']) {
+      it(`keeps the ${variant} seam visible on ${action} of the first button`, () => {
+        mountGroup(variant)
+        cy.get('[data-cy=a]').then(($a) => {
+          // CDP takes page coordinates. The app runs in a scaled iframe.
+          const frame =
+            window.top!.document.querySelector<HTMLIFrameElement>(
+              'iframe.aut-iframe',
+            )!
+          const f = frame.getBoundingClientRect()
+          const k = f.width / frame.clientWidth
+          const r = $a[0].getBoundingClientRect()
+          const x = f.left + (r.left + 5) * k
+          const y = f.top + (r.top + r.height / 2) * k
+          const mouse = (type: string) =>
+            Cypress.automation('remote:debugger:protocol', {
+              command: 'Input.dispatchMouseEvent',
+              params: { type, x, y, button: 'left', clickCount: 1 },
+            })
+          cy.wrap(mouse('mouseMoved'))
+          if (action === 'click')
+            cy.wrap(mouse('mousePressed')).then(() => mouse('mouseReleased'))
+        })
+        cy.get('[data-cy=a]').should(
+          'match',
+          action === 'hover' ? ':hover' : ':focus',
+        )
+        cy.get('[data-cy=b]').then(($b) => {
+          const r = $b[0].getBoundingClientRect()
+          const top = $b[0].ownerDocument.elementFromPoint(
+            r.left + 0.5,
+            r.top + r.height / 2,
+          )
+          expect($b[0].contains(top)).to.equal(true)
+        })
+      })
+    }
+  }
 
   it('keeps each child a separate tab stop with its own action', () => {
     mountGroup('subtle')

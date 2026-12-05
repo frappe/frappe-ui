@@ -20,14 +20,21 @@ defineSlots<ButtonGroupSlots>()
   (outline, disabled, pressed) shares that border with its neighbour. A face
   without one gets a 1px start line in its own text color: 20% on solid
   (inverse text), 8% on subtle, none on ghost. It sits on the face, so it
-  works on any background. Either way, switching variants moves nothing. The
-  hovered or focused item is raised, so its border and the gray focus ring
-  draw on top. Logical properties keep the join right in RTL.
+  works on any background. Either way, switching variants moves nothing.
+  A keyboard-focused item is raised, so its focus ring draws on top. A hovered
+  item is raised only when it has a border to show. A borderless one stays
+  under its neighbour, so the seam on that neighbour stays visible. Logical
+  properties keep the join right in RTL.
 */
 [data-slot='button-group'] > * {
   position: relative;
 }
-[data-slot='button-group'] > :is(:hover, :focus-within) {
+[data-slot='button-group']
+  > :is(
+    :focus-visible,
+    :has(:focus-visible),
+    :hover:is(.border, :has(.border))
+  ) {
   z-index: 1;
 }
 [data-slot='button-group'] > :not(:first-child) {
