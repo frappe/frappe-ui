@@ -388,10 +388,7 @@ const showHeader = computed(() => {
 const slotDescriptions = ref(0)
 provide(dialogDescriptionKey, slotDescriptions)
 const hasDescription = computed(
-  () =>
-    props.bare ||
-    (!!props.message && !slots.default) ||
-    slotDescriptions.value > 0,
+  () => (!!props.message && !slots.default) || slotDescriptions.value > 0,
 )
 
 // Honor a descendant `[autofocus]` element on open. Reka's FocusScope
