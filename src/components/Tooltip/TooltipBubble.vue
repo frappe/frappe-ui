@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { TooltipArrow, TooltipContent, TooltipPortal } from 'reka-ui'
 import { usePortalTarget } from '../../composables/usePortalTarget'
+import { physicalSide } from '../../utils/document'
 import type { TooltipSide } from './types'
 
 /**
@@ -43,7 +44,7 @@ defineSlots<{
   <TooltipPortal :to="portalTarget">
     <TooltipContent
       data-slot="content"
-      :side="side"
+      :side="physicalSide(side)"
       :side-offset="offset"
       class="z-[100]"
     >

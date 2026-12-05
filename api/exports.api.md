@@ -25,6 +25,8 @@ type BottomSheetSlots: BottomSheetSlots
 const Breadcrumbs: unknown
 type BreadcrumbsProps: BreadcrumbsProps
 const Button: unknown
+const ButtonGroup: unknown
+type ButtonGroupSlots: ButtonGroupSlots
 type ButtonProps: {} & { size?: Size | undefined; theme?: Theme | undefined; variant?: Variant | undefined; label?: string | undefined; icon?: string | Component | undefined; iconLeft?: string | Component | undefined; iconRight?: string | Component | undefined; tooltip?: string | undefined; loading?: boolean | undefined; loadingText?: string | undefined; disabled?: boolean | undefined; route?: RouteDestination | undefined; href?: string | undefined; type?: "button" | "submit" | "reset" | undefined; }
 type CacheKey: string | (string | number | boolean | object)[]
 function call: <TResponse = unknown>(method: string, args?: Record<string, any>, options?: CallOptions) => Promise<TResponse>
@@ -134,7 +136,7 @@ type DropdownItemSlots: MenuItemSlots<TProps>
 type DropdownOption: MenuActionOption | MenuSwitchOption | MenuSubmenuOption
 type DropdownOptions: MenuItem[]
 type DropdownProps: DropdownProps
-type DropdownSide: "top" | "right" | "bottom" | "left"
+type DropdownSide: "top" | "right" | "bottom" | "left" | "inline-start" | "inline-end"
 type DropdownSlotFn: (props: TProps) => VNodeChild
 type DropdownSlotProps: MenuSlotProps
 type DropdownSlots: MenuFixedSlots & MenuDynamicSlots & { default?: ((props: DropdownTriggerSlotProps) => any) | undefined; trigger?: ((props: DropdownTriggerSlotProps) => any) | undefined; }
@@ -261,7 +263,7 @@ type PopoverAlign: "center" | "start" | "end"
 type PopoverEmits: PopoverEmits
 type PopoverExposed: PopoverExposed
 type PopoverProps: PopoverProps
-type PopoverSide: "top" | "right" | "bottom" | "left"
+type PopoverSide: "top" | "right" | "bottom" | "left" | "inline-start" | "inline-end"
 type PopoverSlotProps: PopoverSlotProps
 type PortalTarget: string | HTMLElement
 const portalTargetKey: symbol & InjectionConstraint<MaybeRefOrGetter<PortalTarget | undefined>>
@@ -377,6 +379,11 @@ const TabTrigger: unknown
 type TabTriggerProps: TabTriggerProps
 type TabTriggerSlotProps: { active: boolean; disabled: boolean; }
 type TabValue: string | number
+const Tag: unknown
+type TagEmits: TagEmits
+type TagExposed: TagExposed
+type TagProps: TagProps
+type TagSlots: TagSlots
 const Textarea: unknown
 type TextareaProps: TextareaProps
 const TextInput: unknown
@@ -394,7 +401,7 @@ type ToggleSize: "xs" | "sm" | "md"
 const Tooltip: unknown
 type TooltipProps: TooltipProps
 const TooltipProvider: unknown
-type TooltipSide: "top" | "right" | "bottom" | "left"
+type TooltipSide: "top" | "right" | "bottom" | "left" | "inline-start" | "inline-end"
 const Tree: unknown
 type TreeExposed: TreeExposed
 type TreeKey: string | number

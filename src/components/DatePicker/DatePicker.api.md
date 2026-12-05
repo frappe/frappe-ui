@@ -8,7 +8,7 @@
   const datePickerProps = [
   {
     name: 'side',
-    description: 'Preferred popover side relative to the trigger.',
+    description: 'Preferred popover side relative to the trigger. `inline-start` and\n`inline-end` follow the page direction.',
     required: false,
     type: 'PopoverSide'
   },
@@ -230,7 +230,7 @@
   const dateRangePickerProps = [
   {
     name: 'side',
-    description: 'Preferred popover side relative to the trigger.',
+    description: 'Preferred popover side relative to the trigger. `inline-start` and\n`inline-end` follow the page direction.',
     required: false,
     type: 'PopoverSide'
   },
@@ -459,7 +459,7 @@
   const dateTimePickerProps = [
   {
     name: 'side',
-    description: 'Preferred popover side relative to the trigger.',
+    description: 'Preferred popover side relative to the trigger. `inline-start` and\n`inline-end` follow the page direction.',
     required: false,
     type: 'PopoverSide'
   },

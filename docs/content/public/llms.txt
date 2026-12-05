@@ -34,6 +34,7 @@ All from the `frappe-ui` root entry.
 - [BottomSheet](https://ui.frappe.io/docs/components/bottomsheet): panel that slides up from the bottom edge; the mobile counterpart to Dialog, same modal semantics.
 - [Breadcrumbs](https://ui.frappe.io/docs/components/breadcrumbs): page-header trail; takes `items: { label, route?, href?, onClick? }[]`.
 - [Button](https://ui.frappe.io/docs/components/button): primary trigger element; `label`, `icon`/`iconLeft`/`iconRight`, `loading`/`loadingText`, `disabled`, `tooltip`, and `route`/`link` for nav.
+- [ButtonGroup](https://ui.frappe.io/docs/components/buttongroup): joins Buttons (and Dropdown/Popover triggers) into one control, e.g. a split button; visual join only.
 - [Checkbox](https://ui.frappe.io/docs/components/checkbox): boolean input; standard labeling contract.
 - [Combobox](https://ui.frappe.io/docs/components/combobox): single-select with search; `v-model` value + `v-model:query`. Set `filterable="false"` when the options come from a server search, or the client re-filters the ranked results away.
 - [ContextMenu](https://ui.frappe.io/docs/components/contextmenu): right-click menu for surfaces, rows and canvas elements; opens at the cursor.
@@ -73,6 +74,7 @@ All from the `frappe-ui` root entry.
 - [Switch](https://ui.frappe.io/docs/components/switch): boolean toggle for settings.
 - [TabButtons](https://ui.frappe.io/docs/components/tabbuttons): segmented control with radiogroup semantics, for a filter, setting or form field.
 - [Tabs](https://ui.frappe.io/docs/components/tabs): full content tabs.
+- [Tag](https://ui.frappe.io/docs/components/tag): interactive label for filters and selected values; Badge's `variant` + `theme` axes, plus `dismissible` (× emits `dismiss`, also Delete/Backspace) and `disabled`.
 - [Textarea](https://ui.frappe.io/docs/components/textarea): multi-line text input.
 - [TextInput](https://ui.frappe.io/docs/components/textinput): single-line text input.
 - [ThemeSwitcher](https://ui.frappe.io/docs/components/themeswitcher): light / dark / system picker; drives `<html data-theme>` through `useColorScheme` with no wiring.

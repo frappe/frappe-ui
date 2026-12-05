@@ -7,7 +7,14 @@
 import type { InputLabelingProps } from '../../composables/useInputLabeling'
 import type { InputSize, InputVariant } from '../../composables/inputTypes'
 
-export type PopoverSide = 'top' | 'right' | 'bottom' | 'left'
+/** `inline-start` / `inline-end` follow the page direction: `inline-end` is the right in LTR and the left in RTL. */
+export type PopoverSide =
+  | 'top'
+  | 'right'
+  | 'bottom'
+  | 'left'
+  | 'inline-start'
+  | 'inline-end'
 export type PopoverAlign = 'start' | 'center' | 'end'
 
 /**
@@ -26,7 +33,10 @@ export interface TimePickerProps extends InputLabelingProps {
   /** Caller-provided option values; bypasses the generated grid. */
   options?: Array<{ value: string; label?: string }>
 
-  /** Preferred popover side. */
+  /**
+   * Preferred popover side. `inline-start` and `inline-end` follow the page
+   * direction.
+   */
   side?: PopoverSide
 
   /** Alignment of the popover along the trigger edge. */

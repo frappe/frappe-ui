@@ -1,4 +1,5 @@
 import type { PopoverAlign, PopoverSide } from '#components/Popover/types'
+import { physicalSide } from '#utils/document'
 import type { EditorMenuOptions } from './menu'
 
 /**
@@ -7,9 +8,8 @@ import type { EditorMenuOptions } from './menu'
  */
 
 /** The 12 placements Floating UI accepts, written from the two axes. */
-type FloatingPlacement =
-  | PopoverSide
-  | `${PopoverSide}-${Exclude<PopoverAlign, 'center'>}`
+type Side = 'top' | 'right' | 'bottom' | 'left'
+type FloatingPlacement = Side | `${Side}-${Exclude<PopoverAlign, 'center'>}`
 
 /**
  * Turn the `side` + `align` pair into the single `placement` string Floating
@@ -24,7 +24,7 @@ export function editorMenuPlacement(
   defaultSide: PopoverSide,
 ): FloatingPlacement | undefined {
   if (!options?.side && !options?.align) return undefined
-  const side = options.side ?? defaultSide
+  const side = physicalSide(options.side ?? defaultSide)
   const align = options.align ?? 'center'
   return align === 'center' ? side : `${side}-${align}`
 }

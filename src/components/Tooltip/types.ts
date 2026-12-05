@@ -1,4 +1,11 @@
-export type TooltipSide = 'top' | 'right' | 'bottom' | 'left'
+/** `inline-start` / `inline-end` follow the page direction: `inline-end` is the right in LTR and the left in RTL. */
+export type TooltipSide =
+  | 'top'
+  | 'right'
+  | 'bottom'
+  | 'left'
+  | 'inline-start'
+  | 'inline-end'
 
 export interface TooltipProps {
   /**
@@ -13,7 +20,8 @@ export interface TooltipProps {
   hoverDelay?: number
 
   /**
-   * Side of the trigger the tooltip is placed on.
+   * Side of the trigger the tooltip is placed on. `inline-start` and
+   * `inline-end` follow the reading direction.
    */
   side?: TooltipSide
 
