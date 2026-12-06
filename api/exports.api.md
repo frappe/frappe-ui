@@ -275,6 +275,9 @@ type PromptControl: PromptControl
 type PromptField: (BasePromptField & { type?: "text" | "textarea" | undefined; defaultValue?: string | undefined; }) | (BasePromptField & { type: "select"; defaultValue?: string | undefined; options: { label: string; value: string; }[]; }) | (BasePromptField & { type: "checkbox"; defaultValue?: boolean | undefined; }) | (BasePromptField & { type: "combobox"; defaultValue?: string | undefined; options: ComboboxOption[]; allowCreate?: boolean | undefined; })
 type PromptFieldValidator: (value: any, allValues: Record<string, any>) => string | Promise<string | null | undefined> | null | undefined
 function providePortalTarget: (target: MaybeRefOrGetter<PortalTarget | undefined>) => void
+const PullToRefresh: unknown
+type PullToRefreshProps: PullToRefreshProps
+type PullToRefreshSlots: PullToRefreshSlots
 const Radio: unknown
 const RadioGroup: unknown
 type RadioGroupEmits: RadioGroupEmits
