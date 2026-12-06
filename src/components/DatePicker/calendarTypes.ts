@@ -29,6 +29,12 @@ export interface DateCalendarProps extends WeekStartProps {
 
   /** Label for the action that selects today. Empty hides the button. Default: `Today`. */
   todayLabel?: string
+
+  /**
+   * Fill the container width: 7 equal columns and 44px rows, for touch
+   * screens such as a phone sheet. Default: `false` (fixed 28px cells).
+   */
+  fluid?: boolean
 }
 
 export type DateCalendarEmits = {
@@ -124,6 +130,8 @@ export interface CalendarPanelProps {
    * `< First Month | Second Month >`.
    */
   centerHeader?: boolean
+  /** Fill the container width with 7 equal columns and 44px rows. */
+  fluid?: boolean
   /** Earliest selectable date in YYYY-MM-DD format. Used to bound keyboard nav. */
   min?: string
   /** Latest selectable date in YYYY-MM-DD format. Used to bound keyboard nav. */
