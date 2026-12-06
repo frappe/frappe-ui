@@ -1,7 +1,7 @@
 <template>
   <Popover
     ref="popoverRef"
-    v-model:open="open"
+    v-model:open="popoverOpen"
     trigger="manual"
     :auto-focus="false"
     :side="side"
@@ -29,7 +29,7 @@
             :variant="variant"
             :placeholder="placeholder"
             :disabled="disabled"
-            :readonly="readonly"
+            :readonly="readonly || sheet"
             role="combobox"
             aria-haspopup="dialog"
             :aria-expanded="open"
@@ -57,13 +57,17 @@
       </div>
     </template>
 
-    <slot v-bind="triggerSlotProps" />
+    <slot v-if="!sheet" v-bind="triggerSlotProps" />
   </Popover>
+  <BottomSheet v-if="sheet" v-model:open="open" :title="label || placeholder">
+    <slot v-bind="triggerSlotProps" />
+  </BottomSheet>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch, useAttrs } from 'vue'
 import Popover from '../../Popover/Popover.vue'
+import BottomSheet from '../../BottomSheet/BottomSheet.vue'
 import { TextInput } from '../../TextInput'
 import { useReactiveSlots } from '../../../composables/useReactiveSlots'
 import type { PopoverExposed } from '../../Popover/types'
@@ -81,6 +85,7 @@ const props = withDefaults(defineProps<PickerShellProps>(), {
   disabled: false,
   readonly: false,
   displayLabel: '',
+  sheet: false,
 })
 
 const attrs = useAttrs()
@@ -139,6 +144,12 @@ const anchorEl = computed(() => {
   return textInputRef.value?.inputElement ?? undefined
 })
 
+// In sheet mode the popover never opens; the sheet takes `open` instead.
+const popoverOpen = computed({
+  get: () => open.value && !props.sheet,
+  set: (value: boolean) => (open.value = value),
+})
+
 function setOpen(value: boolean) {
   if (props.disabled && value) return
   open.value = value
@@ -148,14 +159,16 @@ function close() {
   setOpen(false)
 }
 
+// A sheet input is read-only, so there is no typing. Focus returns to the
+// input when the sheet closes; opening on that focus would reopen the sheet.
 function onFocus() {
-  typing.value = true
-  if (props.openOnFocus && !open.value) open.value = true
+  if (!props.sheet) typing.value = true
+  if (props.openOnFocus && !props.sheet && !open.value) open.value = true
   emit('focus')
 }
 
 function onClick(e: MouseEvent) {
-  typing.value = true
+  if (!props.sheet) typing.value = true
   if (props.openOnClick && !open.value) open.value = true
   emit('click', e)
 }

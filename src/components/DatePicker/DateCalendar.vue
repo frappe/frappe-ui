@@ -8,7 +8,7 @@
     :today-label="props.todayLabel"
     :min="props.min"
     :max="props.max"
-    :fluid="props.fluid"
+    :fluid="fluid"
     v-model:focused-date="focusedDate"
     @prev="prev"
     @next="next"
@@ -22,11 +22,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import type { Dayjs } from 'dayjs/esm'
 import { dayjs, dayjsLocal } from '../../utils/dayjs'
 import CalendarPanel from './CalendarPanel.vue'
 import {
+  calendarFluidKey,
   makeUnavailableCheck,
   useCalendarView,
   useFocusedDate,
@@ -42,7 +43,6 @@ import type {
 
 const props = withDefaults(defineProps<DateCalendarProps>(), {
   todayLabel: 'Today',
-  fluid: false,
 })
 
 const emit = defineEmits<DateCalendarEmits>()
@@ -51,6 +51,8 @@ const emit = defineEmits<DateCalendarEmits>()
 const model = defineModel<string>({ default: '' })
 
 const DATE_FORMAT = 'YYYY-MM-DD'
+
+const fluid = inject(calendarFluidKey, ref(false))
 
 const {
   view,
