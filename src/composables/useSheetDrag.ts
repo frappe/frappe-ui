@@ -7,9 +7,8 @@ import {
   type MaybeRefOrGetter,
   type Ref,
 } from 'vue'
+import { GESTURE_SLOP, isGestureClaimed } from '../utils/touchGesture'
 
-/** Movement (px) a gesture must cover before it is classified. */
-const SLOP = 6
 /** Dismiss when the drag passes this fraction of the surface's own height... */
 const CLOSE_HEIGHT_RATIO = 0.25
 /** ...or when it is released with at least this downward speed (px per ms). */
@@ -24,11 +23,10 @@ const VELOCITY_WINDOW = 100
 const CLOSE_EASING = 'cubic-bezier(0.32, 0.72, 0, 1)'
 
 /**
- * Elements that own the gesture themselves. A drag starting on one of these
- * would fight text editing, native scrubbing, or a consumer's own gesture.
+ * A consumer's own gesture, such as a carousel. A drag starting there would
+ * fight it. Text fields and native controls are covered by `isGestureClaimed`.
  */
-const NON_DRAGGABLE =
-  'input, textarea, select, [contenteditable=""], [contenteditable="true"], [data-no-sheet-drag]'
+const NO_SHEET_DRAG = '[data-no-sheet-drag]'
 
 type Phase = 'idle' | 'undecided' | 'dragging' | 'scrolling'
 
@@ -206,11 +204,8 @@ export function useSheetDrag(options: UseSheetDragOptions): UseSheetDrag {
     const el = toValue(target)
     if (!el || closing || !toValue(enabled)) return false
 
+    if (isGestureClaimed(from, NO_SHEET_DRAG)) return false
     const origin = from instanceof Element ? from : null
-    if (origin?.closest(NON_DRAGGABLE)) return false
-    // Dragging away from a live text selection is the user extending it.
-    const selection = window.getSelection?.()
-    if (selection && !selection.isCollapsed) return false
 
     startX = x
     startY = y
@@ -235,7 +230,8 @@ export function useSheetDrag(options: UseSheetDragOptions): UseSheetDrag {
     const dy = y - startY
 
     if (phase === 'undecided') {
-      if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return false
+      if (Math.abs(dx) < GESTURE_SLOP && Math.abs(dy) < GESTURE_SLOP)
+        return false
       // A gesture on the handle is unambiguous, so it skips these checks.
       if (!fromHandle) {
         // Mostly sideways: leave it to whatever paginates horizontally.
