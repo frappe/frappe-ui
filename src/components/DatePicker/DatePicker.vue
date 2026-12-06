@@ -20,6 +20,7 @@
     :disabled="props.disabled"
     :readonly="inputReadonly"
     :display-label="displayLabel"
+    :sheet="isPhone"
     @blur="commitInput()"
     @enter="commitInput(true)"
     @open="onShellOpen"
@@ -37,10 +38,53 @@
     /></template>
 
     <template #default="{ close, open, disabled, setOpen }">
+      <div v-if="isPhone" class="flex flex-col gap-3 px-4 pb-8">
+        <div
+          v-if="$slots.actions"
+          data-slot="actions"
+          aria-label="Shortcuts"
+          class="flex gap-1.5 overflow-x-auto [&>*]:w-auto [&>*]:shrink-0 [&>*]:whitespace-nowrap"
+        >
+          <slot
+            name="actions"
+            v-bind="actionsSlotProps({ close, open, disabled, setOpen })"
+          />
+        </div>
+        <DateCalendar
+          ref="calendarRef"
+          :model-value="selected"
+          :week-start="props.weekStart"
+          today-label=""
+          :min="props.min"
+          :max="props.max"
+          :is-date-unavailable="props.isDateUnavailable"
+          @select="handleDateCellClick"
+        />
+        <div class="flex gap-2">
+          <Button
+            v-if="props.clearable"
+            class="flex-1"
+            size="md"
+            label="Clear"
+            :disabled="!selected"
+            @click="handleClearClick"
+          />
+          <Button
+            class="flex-1"
+            size="md"
+            label="Today"
+            :disabled="checkUnavailable(dayjsLocal())"
+            @click="handleDateCellClick(dayjsLocal())"
+          />
+        </div>
+      </div>
       <div
+        v-else
         class="flex"
         :class="
-          $slots.actions ? 'w-fit divide-x divide-outline-gray-2 rtl:divide-x-reverse' : 'w-56'
+          $slots.actions
+            ? 'w-fit divide-x divide-outline-gray-2 rtl:divide-x-reverse'
+            : 'w-56'
         "
       >
         <aside
@@ -51,15 +95,7 @@
         >
           <slot
             name="actions"
-            v-bind="{
-              selected,
-              setDate: handleDateCellClick,
-              clear: handleClearClick,
-              close,
-              open,
-              disabled,
-              setOpen,
-            }"
+            v-bind="actionsSlotProps({ close, open, disabled, setOpen })"
           />
         </aside>
         <DateCalendar
@@ -79,9 +115,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick, watch } from 'vue'
+import { ref, computed, nextTick, provide, watch } from 'vue'
+import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import { dayjs, dayjsLocal } from '../../utils/dayjs'
 import DateCalendar from './DateCalendar.vue'
+import { Button } from '../Button'
 import PickerShell from '../shared/picker/PickerShell.vue'
 import {
   usePopoverPositioning,
@@ -89,14 +127,17 @@ import {
   useTypeable,
   useDateCoercion,
   makeUnavailableCheck,
+  calendarFluidKey,
 } from './composables'
 import type { Dayjs } from 'dayjs/esm'
-import type { DatePickerProps, DatePickerEmits, DatePickerSlots } from './types'
-import type { DateCalendarExposed } from './calendarTypes'
 import type {
-  PickerExposed,
-  PickerShellExposed,
-} from '../shared/picker/types'
+  DatePickerActionsSlotProps,
+  DatePickerEmits,
+  DatePickerProps,
+  DatePickerSlots,
+} from './types'
+import type { DateCalendarExposed } from './calendarTypes'
+import type { PickerExposed, PickerShellExposed } from '../shared/picker/types'
 
 const props = withDefaults(defineProps<DatePickerProps>(), {
   modelValue: '',
@@ -113,6 +154,12 @@ const props = withDefaults(defineProps<DatePickerProps>(), {
 const emit = defineEmits<DatePickerEmits>()
 
 defineSlots<DatePickerSlots>()
+
+// ── Phone sheet ──────────────────────────────────────────────────────────────
+
+// Below `sm` the calendar opens in a bottom sheet and fills it.
+const isPhone = useBreakpoints(breakpointsTailwind).smaller('sm')
+provide(calendarFluidKey, isPhone)
 
 // ── Popover open state ───────────────────────────────────────────────────────
 
@@ -299,6 +346,20 @@ function handleDateCellClick(date: string | Date | Dayjs) {
   selectDate(date)
   if (!shouldKeepOpen.value) isOpen.value = false
   isTyping.value = false
+}
+
+function actionsSlotProps(
+  shell: Pick<
+    DatePickerActionsSlotProps,
+    'close' | 'open' | 'disabled' | 'setOpen'
+  >,
+): DatePickerActionsSlotProps {
+  return {
+    selected: selected.value,
+    setDate: handleDateCellClick,
+    clear: handleClearClick,
+    ...shell,
+  }
 }
 
 function handleClearClick() {

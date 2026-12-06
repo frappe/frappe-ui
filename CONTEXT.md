@@ -123,10 +123,10 @@ Prop (default `false`) that suppresses the dialog's default chrome so the `#defa
 slot fills the entire modal shell. For command palettes, full-screen settings, etc.
 _Avoid_: `flush`, `chromeless`, `unstyled` (in new code)
 
-**fluid** (TabButtons, DateCalendar):
+**fluid** (TabButtons):
 Prop (default `false`) that makes the items share the container width equally
 instead of sizing to their labels. Use this name for any "stretch to fill the
-parent" prop. DateCalendar's `fluid` also gives its rows a 44px touch height.
+parent" prop.
 _Avoid_: `fullWidth`, `block`, `stretch`, `grow`
 
 **side** (Tabs family):
