@@ -258,6 +258,7 @@ import {
   formattedDuration,
   paintedEventHeight,
   EVENT_HEIGHT_THRESHOLD,
+  weekStartDay,
 } from './calendarUtils'
 import {
   COLUMN_RULE,
@@ -919,7 +920,9 @@ function handleHorizontalMovement(clientX: number, rect: DOMRect) {
   const fromStart = isRtl.value ? rect.right - clientX : clientX - rect.left
   let diff = Math.floor(fromStart / width)
 
-  const column = props.bar ? props.bar.startCol : new Date(props.date).getDay()
+  const column = props.bar
+    ? props.bar.startCol
+    : (new Date(props.date).getDay() - weekStartDay(config.weekStart) + 7) % 7
   diff = Math.max(-column, Math.min(diff, DAY_COLUMNS - 1 - column))
 
   state.xAxis = Math.ceil(diff * width) * (isRtl.value ? -1 : 1)
