@@ -23,17 +23,26 @@ function stubScreen(phone: boolean) {
 
 let app: App | null = null
 
-function mountPicker(initial = '') {
+function mountPicker(
+  initial = '',
+  props: Record<string, unknown> = {},
+  slots: Record<string, () => unknown> = {},
+) {
   const value = ref(initial)
   const host = document.createElement('div')
   document.body.appendChild(host)
   app = createApp({
     render: () =>
-      h(DatePicker, {
-        label: 'Expected start date',
-        modelValue: value.value,
-        'onUpdate:modelValue': (v: string) => (value.value = v),
-      }),
+      h(
+        DatePicker,
+        {
+          label: 'Expected start date',
+          modelValue: value.value,
+          'onUpdate:modelValue': (v: string) => (value.value = v),
+          ...props,
+        },
+        slots,
+      ),
   })
   app.mount(host)
   return { value, input: host.querySelector('input')! }
@@ -50,7 +59,7 @@ function sheet() {
 function button(label: string) {
   return Array.from(sheet()!.querySelectorAll('button')).find(
     (b) => b.textContent?.trim() === label,
-  )!
+  )
 }
 
 afterEach(() => {
@@ -74,9 +83,11 @@ describe('DatePicker on a phone', () => {
     expect(week.classList.contains('grid-cols-7')).toBe(true)
   })
 
-  it('sets the tapped day and closes the sheet', async () => {
+  it('sets the tapped day, closes the sheet and returns focus', async () => {
     stubScreen(true)
     const { value, input } = mountPicker('2026-02-03')
+    // A tap focuses the input before the click; jsdom does not.
+    input.focus()
     input.click()
     await settle()
 
@@ -87,6 +98,58 @@ describe('DatePicker on a phone', () => {
 
     expect(value.value).toBe('2026-02-10')
     expect(sheet()).toBeNull()
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('stays open after a pick with keepOpen', async () => {
+    stubScreen(true)
+    const { value, input } = mountPicker('2026-02-03', { keepOpen: true })
+    input.click()
+    await settle()
+
+    sheet()!
+      .querySelector<HTMLButtonElement>('[data-value="2026-02-10"]')!
+      .click()
+    await settle()
+
+    expect(value.value).toBe('2026-02-10')
+    expect(sheet()).not.toBeNull()
+  })
+
+  it('mounts with the sheet open when open is set', async () => {
+    stubScreen(true)
+    mountPicker('2026-02-03', { open: true })
+    await settle()
+    expect(sheet()).not.toBeNull()
+  })
+
+  it('leaves Clear out when the picker is not clearable', async () => {
+    stubScreen(true)
+    const { input } = mountPicker('2026-02-03', { clearable: false })
+    input.click()
+    await settle()
+    expect(button('Clear')).toBeUndefined()
+    expect(button('Today')).toBeDefined()
+  })
+
+  it('shows #actions as a row above the month', async () => {
+    stubScreen(true)
+    const { input } = mountPicker(
+      '2026-02-03',
+      {},
+      {
+        actions: () => h('button', 'Tomorrow'),
+      },
+    )
+    input.click()
+    await settle()
+
+    const actions = sheet()!.querySelector('[data-slot="actions"]')!
+    const grid = sheet()!.querySelector('[role="grid"]')!
+    expect(actions.textContent).toBe('Tomorrow')
+    expect(
+      actions.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 
   it('clears the value from the footer, and disables Clear when empty', async () => {
@@ -95,13 +158,13 @@ describe('DatePicker on a phone', () => {
     input.click()
     await settle()
 
-    button('Clear').click()
+    button('Clear')!.click()
     await settle()
     expect(value.value).toBe('')
 
     input.click()
     await settle()
-    expect(button('Clear').disabled).toBe(true)
+    expect(button('Clear')!.disabled).toBe(true)
   })
 
   it('sets today from the footer', async () => {
@@ -110,7 +173,7 @@ describe('DatePicker on a phone', () => {
     input.click()
     await settle()
 
-    button('Today').click()
+    button('Today')!.click()
     await settle()
     expect(value.value).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })

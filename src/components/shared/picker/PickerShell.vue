@@ -217,7 +217,9 @@ function onOpened(moveFocus = true) {
   // the parent to move focus there. The default `TextInput` trigger
   // keeps its focus so the user can type, and only the explicit ↓
   // handler emits `requestFocus`.
-  if (moveFocus && hasCustomTrigger.value) emit('requestFocus')
+  // A sheet takes focus itself, on its container, and the panel id stays
+  // unset: `aria-controls` names popover content only.
+  if (moveFocus && hasCustomTrigger.value && !props.sheet) emit('requestFocus')
 }
 
 watch(open, (val, prev) => {
