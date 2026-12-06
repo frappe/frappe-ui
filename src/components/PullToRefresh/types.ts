@@ -4,6 +4,7 @@ export interface PullToRefreshProps {
   /**
    * Reloads the content (`@refresh`). Runs when a pull is released past the
    * line. When it returns a promise, the spinner stays until it settles.
+   * Without it, the content does not pull.
    */
   onRefresh?: () => unknown
 

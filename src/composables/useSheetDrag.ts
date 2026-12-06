@@ -7,7 +7,11 @@ import {
   type MaybeRefOrGetter,
   type Ref,
 } from 'vue'
-import { GESTURE_SLOP, isGestureClaimed } from '../utils/touchGesture'
+import {
+  GESTURE_SLOP,
+  findScroller,
+  isGestureClaimed,
+} from '../utils/touchGesture'
 
 /** Dismiss when the drag passes this fraction of the surface's own height... */
 const CLOSE_HEIGHT_RATIO = 0.25
@@ -60,23 +64,6 @@ export interface UseSheetDrag {
 function rubberband(overscroll: number, dimension: number, constant = 0.55) {
   const d = dimension || window.innerHeight
   return -((overscroll * d * constant) / (d + constant * overscroll))
-}
-
-/**
- * The nearest scrollable ancestor of `from`, searching up to and including
- * `root`. Returns null when nothing between the two can scroll.
- */
-function findScroller(from: Element | null, root: HTMLElement) {
-  let el: Element | null = from
-  while (el) {
-    if (el instanceof HTMLElement && el.scrollHeight > el.clientHeight) {
-      const overflowY = getComputedStyle(el).overflowY
-      if (overflowY === 'auto' || overflowY === 'scroll') return el
-    }
-    if (el === root) break
-    el = el.parentElement
-  }
-  return null
 }
 
 /**

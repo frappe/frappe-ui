@@ -25,3 +25,20 @@ export function isGestureClaimed(
   const selection = window.getSelection?.()
   return !!selection && !selection.isCollapsed
 }
+
+/**
+ * The nearest scrollable ancestor of `from`, searching up to and including
+ * `root`. Returns null when nothing between the two can scroll.
+ */
+export function findScroller(from: Element | null, root: HTMLElement) {
+  let el: Element | null = from
+  while (el) {
+    if (el instanceof HTMLElement && el.scrollHeight > el.clientHeight) {
+      const overflowY = getComputedStyle(el).overflowY
+      if (overflowY === 'auto' || overflowY === 'scroll') return el
+    }
+    if (el === root) break
+    el = el.parentElement
+  }
+  return null
+}

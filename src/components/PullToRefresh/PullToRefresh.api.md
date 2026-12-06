@@ -7,7 +7,7 @@
   const propsData = [
   {
     name: 'onRefresh',
-    description: 'Reloads the content (`@refresh`). Runs when a pull is released past the\nline. When it returns a promise, the spinner stays until it settles.',
+    description: 'Reloads the content (`@refresh`). Runs when a pull is released past the\nline. When it returns a promise, the spinner stays until it settles.\nWithout it, the content does not pull.',
     required: false,
     type: '(() => unknown)'
   },

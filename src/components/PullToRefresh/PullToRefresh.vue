@@ -8,7 +8,6 @@
     data-slot="pull-to-refresh"
     :data-state="state"
     :data-disabled="disabled || undefined"
-    :aria-busy="state === 'refreshing' || undefined"
     class="relative overflow-y-auto overscroll-y-contain"
     @touchstart.passive="onTouchStart"
     @touchend.passive="onTouchEnd"
@@ -36,6 +35,7 @@
     </div>
     <div
       data-slot="content"
+      :aria-busy="state === 'refreshing' || undefined"
       class="flex min-h-full flex-col"
       :class="{
         'transition-transform duration-200 motion-reduce:transition-none':
@@ -45,6 +45,7 @@
     >
       <slot />
     </div>
+    <!-- Outside the busy content, so screen readers do not hold it back. -->
     <span class="sr-only" aria-live="polite">
       {{ state === 'refreshing' ? refreshingText : '' }}
     </span>
@@ -54,7 +55,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Spinner } from '../Spinner'
-import { GESTURE_SLOP, isGestureClaimed } from '../../utils/touchGesture'
+import {
+  GESTURE_SLOP,
+  findScroller,
+  isGestureClaimed,
+} from '../../utils/touchGesture'
 import type {
   PullToRefreshProps,
   PullToRefreshSlots,
@@ -84,7 +89,11 @@ const offset = ref(0)
 const isPulling = ref(false)
 const isRefreshing = ref(false)
 
-/** `undecided` until the finger moves past the slop, then locked. */
+/**
+ * `undecided` until the finger moves past the slop, then locked. The slop is
+ * below the browser's own scroll threshold, so the first move it decides on
+ * can still be cancelled.
+ */
 let phase: 'idle' | 'undecided' | 'pulling' = 'idle'
 let startX = 0
 let startY = 0
@@ -95,6 +104,9 @@ const state = computed<PullToRefreshState>(() => {
   if (!isPulling.value) return 'idle'
   return offset.value >= READY_OFFSET ? 'ready' : 'pulling'
 })
+
+/** A pull with no handler would promise a refresh that never comes. */
+const isEnabled = computed(() => !props.disabled && !!props.onRefresh)
 
 const hint = computed(() => {
   if (state.value === 'refreshing') return props.refreshingText
@@ -110,7 +122,7 @@ const hint = computed(() => {
 function trackTop() {
   const el = scroller.value
   if (!el) return
-  const isAtTop = !props.disabled && el.scrollTop <= 0
+  const isAtTop = isEnabled.value && el.scrollTop <= 0
   if (isAtTop === isTrackingMoves) return
   isTrackingMoves = isAtTop
   if (isAtTop) {
@@ -124,19 +136,19 @@ onMounted(trackTop)
 onBeforeUnmount(() =>
   scroller.value?.removeEventListener('touchmove', onTouchMove),
 )
-watch(
-  () => props.disabled,
-  (disabled) => {
-    if (disabled) cancel()
-    trackTop()
-  },
-)
+watch(isEnabled, (enabled) => {
+  if (!enabled) cancel()
+  trackTop()
+})
 
 function onTouchStart(event: TouchEvent) {
   if (event.touches.length !== 1) return cancel()
-  if (props.disabled || isRefreshing.value) return
-  if (!scroller.value || scroller.value.scrollTop > 0) return
-  if (isGestureClaimed(event.target)) return
+  const root = scroller.value
+  if (!root || !isEnabled.value || isRefreshing.value) return
+  if (root.scrollTop > 0 || isGestureClaimed(event.target)) return
+  // A scrolled list inside scrolls back up before anything pulls.
+  const origin = event.target instanceof Element ? event.target : null
+  if ((findScroller(origin, root)?.scrollTop ?? 0) > 0) return
   startX = event.touches[0].clientX
   startY = event.touches[0].clientY
   phase = 'undecided'
@@ -144,7 +156,8 @@ function onTouchStart(event: TouchEvent) {
 
 function onTouchMove(event: TouchEvent) {
   if (phase === 'idle') return
-  // A move something inside already claimed, such as a lifted card, is theirs.
+  // A move another gesture already claimed, such as a lifted card, is theirs.
+  // It has to claim it from inside the scroller or in the capture phase.
   if (event.defaultPrevented || event.touches.length !== 1) return cancel()
   const dx = event.touches[0].clientX - startX
   const dy = event.touches[0].clientY - startY

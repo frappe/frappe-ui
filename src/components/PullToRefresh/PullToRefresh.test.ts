@@ -134,7 +134,7 @@ describe('PullToRefresh', () => {
     await nextTick()
     expect(onRefresh).toHaveBeenCalledTimes(1)
     expect(root.getAttribute('data-state')).toBe('refreshing')
-    expect(root.getAttribute('aria-busy')).toBe('true')
+    expect(content.getAttribute('aria-busy')).toBe('true')
     expect(root.querySelector('[aria-live="polite"]')!.textContent).toContain(
       'Refreshing',
     )
@@ -290,5 +290,113 @@ describe('PullToRefresh', () => {
     touch('touchend', root)
     await nextTick()
     expect(root.textContent).toContain('Actualisation')
+  })
+
+  it('waits for the slop before it decides or prevents a move', async () => {
+    const { root, content } = mount(vi.fn())
+    touch('touchstart', content, 0, 0)
+    const small = touch('touchmove', content, 0, 4)
+    await nextTick()
+    expect(small.defaultPrevented).toBe(false)
+    expect(root.getAttribute('data-state')).toBe('idle')
+    expect(touch('touchmove', content, 0, 40).defaultPrevented).toBe(true)
+  })
+
+  it('holds a non-passive touchmove listener only at the top', () => {
+    const { root } = mount(vi.fn())
+    const remove = vi.spyOn(root, 'removeEventListener')
+    const add = vi.spyOn(root, 'addEventListener')
+    root.scrollTop = 200
+    root.dispatchEvent(new Event('scroll'))
+    expect(remove).toHaveBeenCalledWith('touchmove', expect.any(Function))
+    root.scrollTop = 0
+    root.dispatchEvent(new Event('scroll'))
+    expect(add).toHaveBeenCalledWith('touchmove', expect.any(Function), {
+      passive: false,
+    })
+  })
+
+  it('does not pull without a refresh handler', async () => {
+    const { root, content } = mount()
+    const move = pull(content, PAST_LINE)
+    await nextTick()
+    expect(move.defaultPrevented).toBe(false)
+    expect(root.getAttribute('data-state')).toBe('idle')
+  })
+
+  it('lets a scrolled list inside scroll back up first', async () => {
+    const onRefresh = vi.fn()
+    const { root } = mount(onRefresh, {
+      slot: () => h('div', { class: 'inner' }, [h('p', 'Row')]),
+    })
+    const inner = root.querySelector('.inner') as HTMLElement
+    for (const [key, value] of Object.entries({
+      scrollHeight: 1000,
+      clientHeight: 200,
+      scrollTop: 300,
+    })) {
+      Object.defineProperty(inner, key, { value, configurable: true })
+    }
+    inner.style.overflowY = 'auto'
+    const row = inner.querySelector('p')!
+    const move = pull(row, PAST_LINE)
+    touch('touchend', row)
+    expect(move.defaultPrevented).toBe(false)
+    expect(onRefresh).not.toHaveBeenCalled()
+  })
+
+  it('gives way to a move claimed by a window capture listener', async () => {
+    const onRefresh = vi.fn()
+    const { root, content } = mount(onRefresh)
+    const claim = (e: Event) => e.preventDefault()
+    touch('touchstart', content, 0, 0)
+    touch('touchmove', content, 0, 50)
+    // Not passive: a touchmove listener on window is passive by default.
+    window.addEventListener('touchmove', claim, {
+      capture: true,
+      passive: false,
+    })
+    touch('touchmove', content, 0, PAST_LINE)
+    window.removeEventListener('touchmove', claim, { capture: true })
+    touch('touchend', content)
+    await nextTick()
+    expect(root.getAttribute('data-state')).toBe('idle')
+    expect(onRefresh).not.toHaveBeenCalled()
+  })
+
+  it('finishes a running refresh when disabled meanwhile', async () => {
+    let settle!: () => void
+    const onRefresh = vi.fn(() => new Promise<void>((r) => (settle = r)))
+    const { root, content, disabled } = mount(onRefresh)
+    pull(content, PAST_LINE)
+    touch('touchend', content)
+    disabled.value = true
+    await nextTick()
+    expect(root.getAttribute('data-state')).toBe('refreshing')
+    expect(content.style.transform).toBe('translateY(52px)')
+    settle()
+    await vi.waitFor(() => expect(root.getAttribute('data-state')).toBe('idle'))
+  })
+
+  it('ends a pull when disabled mid-gesture', async () => {
+    const onRefresh = vi.fn()
+    const { root, content, disabled } = mount(onRefresh)
+    pull(content, PAST_LINE)
+    disabled.value = true
+    await nextTick()
+    touch('touchend', content)
+    expect(root.getAttribute('data-state')).toBe('idle')
+    expect(onRefresh).not.toHaveBeenCalled()
+  })
+
+  it('unmounts cleanly during a refresh', async () => {
+    let settle!: () => void
+    const { app, content } = mount(() => new Promise<void>((r) => (settle = r)))
+    pull(content, PAST_LINE)
+    touch('touchend', content)
+    app.unmount()
+    harness = null
+    settle()
+    await nextTick()
   })
 })
