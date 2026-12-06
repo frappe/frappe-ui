@@ -249,6 +249,10 @@ the sheet off.
 - A date click sets the value and closes the sheet unless `keepOpen` is set.
   The sheet also closes on a swipe down, a tap outside it and `Escape`.
 
+A picker mounted with `open` on a phone mounts with its sheet open. A window
+that crosses 640px while the panel is open swaps the popover and the sheet, and
+the calendar starts again on the selected month.
+
 `PickerShell` owns the switch through its `sheet` prop. `DateTimePicker` and
 `DateRangePicker` do not set it yet.
 
