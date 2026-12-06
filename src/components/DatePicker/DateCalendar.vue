@@ -8,6 +8,7 @@
     :today-label="props.todayLabel"
     :min="props.min"
     :max="props.max"
+    :fluid="props.fluid"
     v-model:focused-date="focusedDate"
     @prev="prev"
     @next="next"
@@ -41,6 +42,7 @@ import type {
 
 const props = withDefaults(defineProps<DateCalendarProps>(), {
   todayLabel: 'Today',
+  fluid: false,
 })
 
 const emit = defineEmits<DateCalendarEmits>()

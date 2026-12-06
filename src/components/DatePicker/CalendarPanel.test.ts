@@ -16,3 +16,33 @@ describe('Calendar date labels', () => {
     app.unmount()
   })
 })
+
+describe('Calendar fluid size', () => {
+  function mountCalendar(props: Record<string, unknown>) {
+    const host = document.createElement('div')
+    const app = createApp(DateCalendar, { modelValue: '2026-02-03', ...props })
+    app.mount(host)
+    const weekRows = host.querySelectorAll('[role="grid"] [role="row"]')
+    const cell = host.querySelector('[data-value="2026-02-03"]')
+    return { app, weekRows, cell }
+  }
+
+  it('keeps fixed 28px cells by default', () => {
+    const { app, weekRows, cell } = mountCalendar({})
+    expect(weekRows[1].classList.contains('flex')).toBe(true)
+    expect(weekRows[1].classList.contains('grid-cols-7')).toBe(false)
+    expect(cell?.classList.contains('size-7')).toBe(true)
+    app.unmount()
+  })
+
+  it('splits each row into 7 equal columns with 44px cells', () => {
+    const { app, weekRows, cell } = mountCalendar({ fluid: true })
+    weekRows.forEach((row) => {
+      expect(row.classList.contains('grid-cols-7')).toBe(true)
+    })
+    expect(cell?.classList.contains('h-11')).toBe(true)
+    expect(cell?.classList.contains('w-full')).toBe(true)
+    expect(cell?.classList.contains('size-7')).toBe(false)
+    app.unmount()
+  })
+})

@@ -114,6 +114,12 @@ that month.
 
 <ComponentPreview name="DatePicker-DateCalendar" />
 
+`fluid` makes `DateCalendar` fill its container: 7 equal columns and 44px rows,
+for touch screens such as a phone sheet. Without it the days are fixed 28px
+cells.
+
+<ComponentPreview name="DatePicker-DateCalendarFluid" />
+
 <ComponentPreview name="DatePicker-DateRangeCalendar" />
 
 ## FloatingWindow
