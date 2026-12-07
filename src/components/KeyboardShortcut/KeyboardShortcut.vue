@@ -15,7 +15,7 @@
       <kbd
         v-for="(part, idx) in parsedParts"
         :key="idx + '-' + part.raw"
-        class="inline-flex items-center justify-center rounded-4 bg-surface-gray-2 font-sans"
+        class="inline-flex items-center justify-center rounded-4 bg-surface-gray-2 font-sans text-ink-gray-5"
         :class="chip.key"
         data-slot="key"
         :data-key-type="part.type"
@@ -103,11 +103,8 @@ const props = withDefaults(defineProps<KeyboardShortcutProps>(), {
 const effectiveCombo = computed(() => props.combo)
 
 const chipClasses = {
-  sm: { gap: 'gap-1', key: 'h-5 min-w-5 px-1 text-sm text-ink-gray-5' },
-  md: {
-    gap: 'gap-0.5',
-    key: 'h-6 min-w-[1.5rem] px-1.5 text-xs-medium text-ink-gray-7',
-  },
+  sm: { gap: 'gap-1', key: 'h-5 min-w-5 px-1 text-sm' },
+  md: { gap: 'gap-0.5', key: 'h-6 min-w-[1.5rem] px-1.5 text-xs-medium' },
 }
 
 const chip = computed(() =>
