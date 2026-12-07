@@ -44,7 +44,7 @@
         :class="{ invisible: props.event.isDraft }"
       />
       <div
-        class="relative flex h-full min-w-0 select-none items-center gap-2 overflow-hidden"
+        class="relative flex h-full min-w-0 select-none items-center gap-1 overflow-hidden"
       >
         <div v-if="config.showIcon && eventIcon">
           <component :is="eventIcon" class="h-4 w-4 text-ink-gray-8" />
