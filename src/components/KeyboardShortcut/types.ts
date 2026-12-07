@@ -7,7 +7,7 @@ export interface KeyboardShortcutProps {
   bg?: boolean
   /** Shortcut combo string, e.g. `"Mod+Shift+K"`. `Mod` resolves to Cmd on macOS, Ctrl elsewhere. */
   combo?: string
-  /** Draw `+` between keys. `'auto'` draws it only between two text keys: "Ctrl+K", but "⌘K" and "⇧F2". Plain mode only. */
+  /** Draw `+` between keys. `'auto'` draws it only between two text keys: "Ctrl+K", but "⌘K" and "⇧F2". `ghost` only. */
   showPlus?: boolean | 'auto'
   /** Alternative equivalent combos, rendered after a `/` separator (display only). */
   altCombos?: string[]

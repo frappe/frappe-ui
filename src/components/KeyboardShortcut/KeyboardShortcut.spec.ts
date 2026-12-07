@@ -181,7 +181,7 @@ describe('<KeyboardShortcut />', () => {
     expect(root?.hasAttribute('aria-label')).toBe(false)
   })
 
-  it('honours useIcons in bg mode, for the keys the prop names', () => {
+  it('honours useIcons on chips, for the keys the prop names', () => {
     const withIcons = render({
       combo: 'Mod+Enter',
       variant: 'subtle',

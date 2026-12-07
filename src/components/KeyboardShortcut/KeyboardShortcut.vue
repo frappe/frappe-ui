@@ -24,7 +24,11 @@
         data-slot="key"
         :data-key-type="part.type"
       >
-        <span v-if="bgIconFor(part)" :class="bgIconFor(part)" class="size-3" />
+        <span
+          v-if="chipIconFor(part)"
+          :class="chipIconFor(part)"
+          class="size-3"
+        />
         <template v-else>{{ part.display }}</template>
       </kbd>
     </template>
@@ -222,7 +226,7 @@ const keyIconMap: Record<string, string> = {
 const iconNameFor = (display: string): string | null =>
   Object.hasOwn(keyIconMap, display) ? keyIconMap[display] : null
 
-// Plain mode draws ⌘, Shift and Alt as icons, and the keys `iconFor` covers.
+// `ghost` draws ⌘, Shift and Alt as icons, and the keys `iconFor` covers.
 function drawsIcon(part: ComboPart): boolean {
   return ['cmd', 'shift', 'alt'].includes(part.type) || iconFor(part) !== null
 }
@@ -234,9 +238,9 @@ function iconFor(part: ComboPart): string | null {
 }
 
 // `useIcons` covers the non-modifier keys, the same set `iconFor` covers in
-// plain mode. A modifier glyph is not one of them, so ⌘ stays an icon either
-// way and the two modes agree.
-function bgIconFor(part: ComboPart): string | null {
+// `ghost`. A modifier glyph is not one of them, so ⌘ stays an icon either
+// way and the chip variants agree with `ghost`.
+function chipIconFor(part: ComboPart): string | null {
   if (part.type === 'cmd') return 'lucide-command'
   if (!props.useIcons) return null
   return iconNameFor(part.display)

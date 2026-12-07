@@ -33,7 +33,7 @@
   },
   {
     name: 'showPlus',
-    description: 'Draw `+` between keys. `\'auto\'` draws it only between two text keys: "Ctrl+K", but "⌘K" and "⇧F2". Plain mode only.',
+    description: 'Draw `+` between keys. `\'auto\'` draws it only between two text keys: "Ctrl+K", but "⌘K" and "⇧F2". `ghost` only.',
     required: false,
     type: 'boolean | "auto"',
     default: '"auto"'
