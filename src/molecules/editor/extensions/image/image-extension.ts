@@ -12,8 +12,10 @@ import {
   Node as NodeExtension,
   nodeInputRule,
   mergeAttributes,
+  fromString,
 } from '@tiptap/core'
 import type { Editor } from '@tiptap/core'
+import type { DOMOutputSpec } from '@tiptap/pm/model'
 import { VueNodeViewRenderer } from '@tiptap/vue-3'
 import MediaNodeView from '#molecules/editor/components/MediaNodeView.vue'
 import { createMediaPlugin } from '#molecules/editor/extensions/shared/media-plugin'
@@ -110,9 +112,10 @@ export const ImageExtension = NodeExtension.create<ImageExtensionOptions>({
       align: {
         default: 'center',
         parseHTML: (element) => {
+          const image = imageElement(element)
           const align = (
-            element.getAttribute('data-align') ||
-            element.getAttribute('align') ||
+            image.getAttribute('data-align') ||
+            image.getAttribute('align') ||
             'left'
           ).toLowerCase()
 
@@ -130,7 +133,7 @@ export const ImageExtension = NodeExtension.create<ImageExtensionOptions>({
       float: {
         default: null,
         parseHTML: (element) => {
-          return element.getAttribute('data-float') || null
+          return imageElement(element).getAttribute('data-float') || null
         },
         renderHTML: (attributes) => {
           if (!attributes.float) return {}
@@ -151,15 +154,33 @@ export const ImageExtension = NodeExtension.create<ImageExtensionOptions>({
   },
 
   // Every attribute is read by its own `parseHTML` (TipTap injects those into
-  // the rule and they take precedence), so the rule itself only has to match.
+  // the rule and they take precedence), so the `img` rule only has to match.
+  // The caption wrapper's attributes sit on its inner `<img>` instead.
   parseHTML() {
-    return [{ tag: 'img[src]' }]
+    return [
+      { tag: 'img[src]' },
+      {
+        tag: 'span[data-image-figure]',
+        priority: 60,
+        getAttrs: parseImageFigure,
+      },
+    ]
   },
 
-  renderHTML({ HTMLAttributes }) {
-    return [
+  // A caption is also written out as text under the image, so readers that
+  // ignore `data-caption`, such as mail clients, still show it.
+  renderHTML({ node, HTMLAttributes }) {
+    const image: DOMOutputSpec = [
       'img',
       mergeAttributes(this.options.HTMLAttributes || {}, HTMLAttributes),
+    ]
+    if (!node.attrs.caption) return image
+    return [
+      'span',
+      { 'data-image-figure': '' },
+      image,
+      ['br'],
+      ['span', { 'data-image-caption': '' }, node.attrs.caption],
     ]
   },
 
@@ -293,4 +314,25 @@ function backfillFromSrc(editor: Editor, pos: number, src: string): void {
     .catch(() => {
       /* best-effort dimension back-fill */
     })
+}
+
+/** The `<img>` of a captioned image's wrapper, or the element itself. */
+function imageElement(element: HTMLElement): HTMLElement {
+  return element.querySelector('img') ?? element
+}
+
+function parseImageFigure(element: HTMLElement) {
+  const image = element.querySelector('img[src]')
+  if (!image) return false
+  return {
+    src: image.getAttribute('src'),
+    alt: image.getAttribute('alt'),
+    title: image.getAttribute('title'),
+    width: fromString(image.getAttribute('width')),
+    height: fromString(image.getAttribute('height')),
+    caption:
+      image.getAttribute('data-caption') ||
+      element.querySelector('[data-image-caption]')?.textContent ||
+      null,
+  }
 }
