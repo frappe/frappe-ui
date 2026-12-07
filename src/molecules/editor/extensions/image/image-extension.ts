@@ -91,20 +91,24 @@ export const ImageExtension = NodeExtension.create<ImageExtensionOptions>({
 
   addAttributes() {
     return {
-      src: { default: null },
+      src: { default: null, parseHTML: fromImage('src') },
       /**
        * Screen-reader description. Never rendered as visible text, and never
        * touched by the caption UI, so an existing `alt` round-trips as it is.
        */
-      alt: { default: null },
-      caption: captionAttribute,
+      alt: { default: null, parseHTML: fromImage('alt') },
+      caption: {
+        ...captionAttribute,
+        parseHTML: (element) =>
+          captionAttribute.parseHTML?.(imageElement(element)),
+      },
       /**
        * Native `title` tooltip. Filled by the markdown input rule
        * (`![alt](src "title")`) and round-tripped, but it has no UI of its own.
        */
-      title: { default: null },
-      width: { default: null },
-      height: { default: null },
+      title: { default: null, parseHTML: fromImage('title') },
+      width: { default: null, parseHTML: fromImage('width') },
+      height: { default: null, parseHTML: fromImage('height') },
       loading: {
         default: false,
         parseHTML: () => false,
@@ -153,9 +157,8 @@ export const ImageExtension = NodeExtension.create<ImageExtensionOptions>({
     }
   },
 
-  // Every attribute is read by its own `parseHTML` (TipTap injects those into
-  // the rule and they take precedence), so the `img` rule only has to match.
-  // The caption wrapper's attributes sit on its inner `<img>` instead.
+  // Every attribute's `parseHTML` reads the inner `<img>` of a caption wrapper
+  // and takes precedence over `getAttrs`, so the rules only have to match.
   parseHTML() {
     return [
       { tag: 'img[src]' },
@@ -321,18 +324,15 @@ function imageElement(element: HTMLElement): HTMLElement {
   return element.querySelector('img') ?? element
 }
 
+/** Read `name` from the image the way TipTap reads an attribute by default. */
+function fromImage(name: string) {
+  return (element: HTMLElement) =>
+    fromString(imageElement(element).getAttribute(name))
+}
+
 function parseImageFigure(element: HTMLElement) {
-  const image = element.querySelector('img[src]')
-  if (!image) return false
+  if (!element.querySelector('img[src]')) return false
   return {
-    src: image.getAttribute('src'),
-    alt: image.getAttribute('alt'),
-    title: image.getAttribute('title'),
-    width: fromString(image.getAttribute('width')),
-    height: fromString(image.getAttribute('height')),
-    caption:
-      image.getAttribute('data-caption') ||
-      element.querySelector('[data-image-caption]')?.textContent ||
-      null,
+    caption: element.querySelector('[data-image-caption]')?.textContent || null,
   }
 }
