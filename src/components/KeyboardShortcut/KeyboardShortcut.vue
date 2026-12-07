@@ -3,18 +3,20 @@
        physical keys, so neither mirrors. -->
   <span
     dir="ltr"
-    class="inline-flex items-center gap-0.5"
-    :class="!bg ? 'text-ink-gray-5 text-sm' : ''"
+    class="inline-flex items-center"
+    :class="!bg ? 'gap-0.5 text-ink-gray-5 text-sm' : chip.gap"
     :aria-label="ariaLabel"
     :role="ariaLabel ? 'img' : undefined"
     data-slot="keyboard-shortcut"
     :data-bg="bg ? 'true' : undefined"
   >
     <template v-if="bg && parsedParts.length">
+      <!-- Preflight gives `kbd` a monospace font; `font-sans` matches the text around it. -->
       <kbd
         v-for="(part, idx) in parsedParts"
         :key="idx + '-' + part.raw"
-        class="inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-4 bg-surface-gray-2 px-1.5 text-xs-medium text-ink-gray-7"
+        class="inline-flex items-center justify-center rounded-4 bg-surface-gray-2 font-sans"
+        :class="chip.key"
         data-slot="key"
         :data-key-type="part.type"
       >
@@ -86,17 +88,34 @@ import {
   spellOut,
   type ComboPart,
 } from '../../utils/keyboardShortcutCombo'
+import { resolvePropValue } from '../../utils/resolvePropValue'
 import type { KeyboardShortcutProps } from './types'
 
 const isMac = computed(() => isMacPlatform())
 
 const props = withDefaults(defineProps<KeyboardShortcutProps>(), {
+  size: 'md',
   showPlus: 'auto',
   altCombos: () => [],
   useIcons: true,
 })
 
 const effectiveCombo = computed(() => props.combo)
+
+const chipClasses = {
+  sm: { gap: 'gap-1', key: 'h-5 min-w-5 px-1 text-sm text-ink-gray-5' },
+  md: {
+    gap: 'gap-0.5',
+    key: 'h-6 min-w-[1.5rem] px-1.5 text-xs-medium text-ink-gray-7',
+  },
+}
+
+const chip = computed(() =>
+  resolvePropValue(chipClasses, props.size, 'md', {
+    component: 'KeyboardShortcut',
+    prop: 'size',
+  }),
+)
 
 const parse = (raw?: string) => parseCombo(raw, isMac.value)
 

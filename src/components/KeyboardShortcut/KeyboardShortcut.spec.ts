@@ -280,4 +280,18 @@ describe('<KeyboardShortcut />', () => {
         ?.getAttribute('data-bg'),
     ).toBe('true')
   })
+
+  it('sizes bg chips with size, and keeps them in the sans font', () => {
+    const chip = (props: Record<string, unknown>) =>
+      render({ combo: 'K', bg: true, ...props }).querySelector('kbd')!.classList
+
+    expect(chip({}).contains('h-6')).toBe(true)
+    expect(chip({ size: 'sm' }).contains('h-5')).toBe(true)
+    expect(chip({ size: 'sm' }).contains('text-sm')).toBe(true)
+    expect(chip({ size: 'sm' }).contains('font-sans')).toBe(true)
+    expect(chip({}).contains('font-sans')).toBe(true)
+
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(chip({ size: 'xl' }).contains('h-6')).toBe(true)
+  })
 })

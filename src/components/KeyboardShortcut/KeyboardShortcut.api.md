@@ -12,6 +12,13 @@
     type: 'boolean'
   },
   {
+    name: 'size',
+    description: 'Chip size in `bg` mode. `sm` fits inline with 13px text, such as menu rows.',
+    required: false,
+    type: '"sm" | "md"',
+    default: '"md"'
+  },
+  {
     name: 'combo',
     description: 'Shortcut combo string, e.g. `"Mod+Shift+K"`. `Mod` resolves to Cmd on macOS, Ctrl elsewhere.',
     required: false,

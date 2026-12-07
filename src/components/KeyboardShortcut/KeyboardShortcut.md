@@ -54,6 +54,12 @@ In plain mode, a `+` appears only between two keys drawn as text, as in
 "Ctrl+K". A key drawn as an icon needs none, so `Mod+K` shows "⌘K" on macOS.
 `bg` mode draws no `+`.
 
+### Size
+
+`size` sets the chip size in `bg` mode. `md`, the default, draws 24px chips.
+`sm` draws 20px chips in 13px regular text, to sit inline with body text such
+as a menu row or an input suffix. Plain mode ignores `size`.
+
 ### Alternative combos
 
 `altCombos` lists other combos after a `/`. A combo that shows the same keys as
