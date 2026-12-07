@@ -221,25 +221,30 @@ Per P10, every part carries a `data-slot`.
 `group`, `group-title`, `shortcut`, `description`, `shortcut-keys`. The empty
 element also carries `data-state="empty"` or `data-state="no-results"`.
 
-`KeyboardShortcut`: `keyboard-shortcut` on the root, with `data-bg` when `bg`
-is set; `key` on each key, with `data-key-type`; `separator` on the `+`
+`KeyboardShortcut`: `keyboard-shortcut` on the root, with `data-variant`, and
+`data-size` on the chip variants only; `data-bg="true"` stays on the root for
+`subtle`. `key` on each key, with `data-key-type`; `separator` on the `+`
 glyphs; `alt-combos` on the alternatives, inside the root.
 
-### `bg` is not the `variant` axis
+### `variant` names the key style, `size` the chip
 
-`bg` picks a template branch. In `bg` mode each key is a `<kbd>` chip with its
-own geometry and type scale: `h-6`, `min-w-[1.5rem]`, `px-1.5`, `rounded-4`,
-`bg-surface-gray-2` and `text-xs-medium`. Plain mode sets only
+`variant` is `ghost | subtle | outline`, default `ghost`. `ghost` sets
 `text-ink-gray-5 text-sm` on the root and draws each key as a bare `<span>`,
-with a `+` between them.
+with a `+` between them. `subtle` and `outline` draw each key as a `<kbd>` chip
+with `rounded-4` corners, and differ only in fill: `bg-surface-gray-2` against a
+`border-outline-gray-2` border. The names follow `Badge`, so an app picks a key
+style with the word it already uses. `solid` is left out on purpose.
 
-The house `variant` axis, `solid | subtle | outline | ghost` on `Badge`,
-changes how one shape is filled. `bg` changes the shape: height, minimum
-width, padding, radius, element and type scale. `variant="subtle"` against
-`variant="ghost"` would promise a swap of skin that this component does not
-make.
+`size` is `sm | md`, default `md`, and sets chip geometry only. `md` is `h-6`,
+`min-w-[1.5rem]`, `px-1.5`, `text-xs-medium` and a `gap-0.5` between keys; `sm`
+is `h-5`, `min-w-5`, `px-1`, `text-sm` and `gap-1`. `ghost` has no chip, so it
+ignores `size`.
 
-The choice is deliberate. `bg` and `data-bg` stay as they are at 1.0.0.
+Chip text is `font-sans` and `ink-gray-5` in every variant and size, so a key
+reads as normal UI text in a quieter grey.
+
+`bg` is deprecated in favour of `variant="subtle"`. Per P13 it still works and
+warns once per page in dev, and `data-bg` stays on the root for `subtle`.
 
 ## How a screen reader meets a chip
 
@@ -249,9 +254,9 @@ Backspace, or Delete". A labelled `img` replaces its subtree, so a reader in
 browse mode meets each key once, not once per chip. Without a `combo` the root
 carries no label and no role, and the fallback slot reads normally.
 
-`useIcons` covers the arrow, Enter, Backspace and Delete keys, in both `bg` and
-plain mode. ⌘ stays an icon in both modes. Plain mode draws Shift and Alt as
-icons, `bg` mode draws them as text.
+`useIcons` covers the arrow, Enter, Backspace and Delete keys, in `ghost` and
+the chip variants alike. ⌘ stays an icon in every variant. `ghost` draws Shift
+and Alt as icons, the chip variants draw them as text.
 
 ## Where the combo is checked
 
