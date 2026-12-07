@@ -1,8 +1,10 @@
 export interface KeyboardShortcutProps {
-  /** Background chip style. */
-  bg?: boolean
-  /** Chip size in `bg` mode. `sm` fits inline with 13px text, such as menu rows. */
+  /** Key style. `ghost` draws plain glyphs; `subtle` and `outline` draw each key as a chip. Defaults to `ghost`. */
+  variant?: 'subtle' | 'outline' | 'ghost'
+  /** Chip size for `subtle` and `outline`. `sm` fits inline with 13px text, such as menu rows. */
   size?: 'sm' | 'md'
+  /** @deprecated Use `variant="subtle"`. */
+  bg?: boolean
   /** Shortcut combo string, e.g. `"Mod+Shift+K"`. `Mod` resolves to Cmd on macOS, Ctrl elsewhere. */
   combo?: string
   /** Draw `+` between keys. `'auto'` draws it only between two text keys: "Ctrl+K", but "⌘K" and "⇧F2". Plain mode only. */

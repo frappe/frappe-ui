@@ -6,17 +6,24 @@
 
   const propsData = [
   {
-    name: 'bg',
-    description: 'Background chip style.',
+    name: 'variant',
+    description: 'Key style. `ghost` draws plain glyphs; `subtle` and `outline` draw each key as a chip. Defaults to `ghost`.',
     required: false,
-    type: 'boolean'
+    type: '"subtle" | "outline" | "ghost"'
   },
   {
     name: 'size',
-    description: 'Chip size in `bg` mode. `sm` fits inline with 13px text, such as menu rows.',
+    description: 'Chip size for `subtle` and `outline`. `sm` fits inline with 13px text, such as menu rows.',
     required: false,
     type: '"sm" | "md"',
     default: '"md"'
+  },
+  {
+    name: 'bg',
+    description: '',
+    required: false,
+    type: 'boolean',
+    deprecated: 'Use `variant="subtle"`.'
   },
   {
     name: 'combo',

@@ -4,19 +4,23 @@
   <span
     dir="ltr"
     class="inline-flex items-center"
-    :class="!bg ? 'gap-0.5 text-ink-gray-5 text-sm' : chip.gap"
+    :class="
+      isChip ? chipSizeClasses[size].gap : 'gap-0.5 text-ink-gray-5 text-sm'
+    "
     :aria-label="ariaLabel"
     :role="ariaLabel ? 'img' : undefined"
     data-slot="keyboard-shortcut"
-    :data-bg="bg ? 'true' : undefined"
+    :data-variant="variant"
+    :data-size="isChip ? size : undefined"
+    :data-bg="variant === 'subtle' ? 'true' : undefined"
   >
-    <template v-if="bg && parsedParts.length">
+    <template v-if="isChip && parsedParts.length">
       <!-- Preflight gives `kbd` a monospace font; `font-sans` matches the text around it. -->
       <kbd
         v-for="(part, idx) in parsedParts"
         :key="idx + '-' + part.raw"
-        class="inline-flex items-center justify-center rounded-4 bg-surface-gray-2 font-sans text-ink-gray-5"
-        :class="chip.key"
+        class="inline-flex items-center justify-center rounded-4 font-sans text-ink-gray-5"
+        :class="[chipVariantClasses[variant], chipSizeClasses[size].key]"
         data-slot="key"
         :data-key-type="part.type"
       >
@@ -75,7 +79,12 @@
         :key="'alt-' + i + altCombo"
       >
         <span class="text-xs text-ink-gray-4" aria-hidden="true">/</span>
-        <KeyboardShortcut :combo="altCombo" :bg="bg" :show-plus="showPlus" />
+        <KeyboardShortcut
+          :combo="altCombo"
+          :variant="variant"
+          :size="size"
+          :show-plus="showPlus"
+        />
       </template>
     </span>
   </span>
@@ -89,6 +98,7 @@ import {
   type ComboPart,
 } from '../../utils/keyboardShortcutCombo'
 import { resolvePropValue } from '../../utils/resolvePropValue'
+import { warnDeprecated } from '../../utils/warnDeprecated'
 import type { KeyboardShortcutProps } from './types'
 
 const isMac = computed(() => isMacPlatform())
@@ -102,13 +112,45 @@ const props = withDefaults(defineProps<KeyboardShortcutProps>(), {
 
 const effectiveCombo = computed(() => props.combo)
 
-const chipClasses = {
+type Variant = NonNullable<KeyboardShortcutProps['variant']>
+type Size = NonNullable<KeyboardShortcutProps['size']>
+
+const variants: Record<Variant, Variant> = {
+  subtle: 'subtle',
+  outline: 'outline',
+  ghost: 'ghost',
+}
+
+const sizes: Record<Size, Size> = { sm: 'sm', md: 'md' }
+
+const chipVariantClasses: Record<Variant, string> = {
+  subtle: 'bg-surface-gray-2',
+  outline: 'border border-outline-gray-2',
+  ghost: '',
+}
+
+const chipSizeClasses: Record<Size, { gap: string; key: string }> = {
   sm: { gap: 'gap-1', key: 'h-5 min-w-5 px-1 text-sm' },
   md: { gap: 'gap-0.5', key: 'h-6 min-w-[1.5rem] px-1.5 text-xs-medium' },
 }
 
-const chip = computed(() =>
-  resolvePropValue(chipClasses, props.size, 'md', {
+// `variant` has no `withDefaults` entry, so an unset one can fall back to `bg`.
+const variant = computed(() => {
+  if (props.variant === undefined) {
+    if (!props.bg) return 'ghost'
+    warnDeprecated('KeyboardShortcut `bg`', '`variant="subtle"`')
+    return 'subtle'
+  }
+  return resolvePropValue(variants, props.variant, 'ghost', {
+    component: 'KeyboardShortcut',
+    prop: 'variant',
+  })
+})
+
+const isChip = computed(() => variant.value !== 'ghost')
+
+const size = computed(() =>
+  resolvePropValue(sizes, props.size, 'md', {
     component: 'KeyboardShortcut',
     prop: 'size',
   }),
