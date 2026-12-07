@@ -185,7 +185,10 @@ describe('Textinput', () => {
         .then(($input) => {
           const id = $input.attr('id')!
           expect($input.attr('aria-errormessage')).to.equal(`${id}-error`)
-          cy.get(`#${id}-error`).should('contain.text', 'Required')
+          // Same ink as ErrorMessage; ink-red-5 is under 4.5:1 in both themes.
+          cy.get(`#${id}-error`)
+            .should('contain.text', 'Required')
+            .and('have.class', 'text-ink-red-7')
           cy.get(`#${id}-description`).should('not.exist')
         })
     })
