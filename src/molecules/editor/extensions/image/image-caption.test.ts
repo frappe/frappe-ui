@@ -172,13 +172,18 @@ describe('image caption in the HTML output', () => {
 
   it('reads its own output back as one image with its caption and no stray text', () => {
     withEditor(
-      '<p>Before <img src="/files/cat.png" width="320" data-align="right" data-caption="Our cat"> after</p>',
+      '<p>Before <img src="/files/cat.png" alt="A cat" title="Cat" width="320" height="200" data-align="right" data-float="left" data-caption="Our cat"> after</p>',
       (editor) => {
         withEditor(editor.getHTML(), (reloaded) => {
           const attrs = imageAttrs(reloaded)
           expect(attrs?.caption).toBe('Our cat')
+          expect(attrs?.src).toBe('/files/cat.png')
+          expect(attrs?.alt).toBe('A cat')
+          expect(attrs?.title).toBe('Cat')
           expect(attrs?.width).toBe(320)
+          expect(attrs?.height).toBe(200)
           expect(attrs?.align).toBe('right')
+          expect(attrs?.float).toBe('left')
           expect(reloaded.state.doc.textContent).toBe('Before  after')
           expect(reloaded.getHTML()).toBe(editor.getHTML())
         })
