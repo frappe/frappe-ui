@@ -119,7 +119,7 @@
                measured, the title came back, and the pill blinked. -->
           <div
             ref="contentRef"
-            class="relative flex h-full min-w-0 flex-1 select-none gap-2 overflow-hidden"
+            class="relative flex h-full min-w-0 flex-1 select-none gap-1 overflow-hidden"
             :class="isAllDay ? 'items-center' : 'items-start'"
           >
             <div v-if="config.showIcon && eventIcon">

@@ -11,7 +11,7 @@
   >
     <div
       v-bind="$attrs"
-      class="event flex rounded-4 transition-all duration-75 overflow-hidden"
+      class="event flex cursor-pointer rounded-4 transition-all duration-75 overflow-hidden"
       :class="{
         'h-5 gap-1 px-1 py-0.5': dense,
         'h-7 gap-1.5 px-1 py-1': !dense,
@@ -44,7 +44,7 @@
         :class="{ invisible: props.event.isDraft }"
       />
       <div
-        class="relative flex h-full min-w-0 select-none items-center gap-2 overflow-hidden"
+        class="relative flex h-full min-w-0 select-none items-center gap-1 overflow-hidden"
       >
         <div v-if="config.showIcon && eventIcon">
           <component :is="eventIcon" class="h-4 w-4 text-ink-gray-8" />

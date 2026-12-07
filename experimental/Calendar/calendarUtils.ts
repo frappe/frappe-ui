@@ -399,7 +399,7 @@ export const colorMap: Record<string, CalendarColor> = {
   },
   orange: {
     color: 'var(--ink-orange-6)',
-    border: 'var(--outline-orange-1)',
+    border: 'var(--ink-orange-6)',
     subtext: 'var(--ink-gray-6)',
     bg: 'var(--surface-orange-1)',
     bgActive: 'var(--surface-orange-2)',

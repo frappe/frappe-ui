@@ -40,7 +40,7 @@
          lines tall and takes a size up of both, so a block does not read as
          a cramped card. -->
     <div
-      class="event calendar-row flex w-full gap-1.5 ps-1.5 pe-3 text-start"
+      class="event calendar-row flex w-full cursor-pointer gap-1.5 ps-1.5 pe-3 text-start"
       :class="{
         narrow: props.narrow,
         'rounded-4 py-2.5': props.narrow,

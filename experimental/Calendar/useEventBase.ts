@@ -140,8 +140,13 @@ export function useEventBase(props: { event: CalendarEvent; date: Date }) {
     }
     if (e.detail !== 1) return
 
+    // Marked at once, not after the wait below: the wait only decides whether
+    // the click opens the event or edits it, and either way this is the event
+    // the reader reached for. Marked after it, the pill under the pointer sat
+    // unchanged for a fifth of a second, which read as a click that missed.
+    markActive()
+
     const open = () => {
-      markActive()
       if (calendarActions.props.onClick)
         calendarActions.props.onClick({
           e,
