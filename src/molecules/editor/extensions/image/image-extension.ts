@@ -165,7 +165,8 @@ export const ImageExtension = NodeExtension.create<ImageExtensionOptions>({
       {
         tag: 'span[data-image-figure]',
         priority: 60,
-        getAttrs: parseImageFigure,
+        getAttrs: (element) =>
+          element.querySelector('img[src]') ? null : false,
       },
     ]
   },
@@ -328,11 +329,4 @@ function imageElement(element: HTMLElement): HTMLElement {
 function fromImage(name: string) {
   return (element: HTMLElement) =>
     fromString(imageElement(element).getAttribute(name))
-}
-
-function parseImageFigure(element: HTMLElement) {
-  if (!element.querySelector('img[src]')) return false
-  return {
-    caption: element.querySelector('[data-image-caption]')?.textContent || null,
-  }
 }
