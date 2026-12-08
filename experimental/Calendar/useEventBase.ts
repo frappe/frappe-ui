@@ -1,6 +1,6 @@
 import { ref, inject, computed, watch, reactive, onUnmounted } from 'vue'
 import { isTargetEditable } from '#composables/useKeyboardShortcut'
-import { activeEvent } from './composables/useCalendarData'
+import { activeEvent, hoveredEvent } from './composables/useCalendarData'
 import { colorMap } from './calendarUtils'
 import {
   CALENDAR_ACTIONS_KEY,
@@ -110,6 +110,29 @@ export function useEventBase(props: { event: CalendarEvent; date: Date }) {
   // outlive the component that owns it.
   onUnmounted(unregisterDeleteShortcut)
 
+  const eventKey = () => props.event.id || props.event.name || ''
+  const isHovered = computed(
+    () => !!hoveredEvent.value && hoveredEvent.value == eventKey(),
+  )
+  let isPointerOn = false
+
+  function handleEventMouseEnter() {
+    isPointerOn = true
+    hoveredEvent.value = eventKey()
+  }
+
+  function handleEventMouseLeave() {
+    isPointerOn = false
+    if (hoveredEvent.value == eventKey()) hoveredEvent.value = ''
+  }
+
+  // A piece can go with the pointer still on it — deleted, or moved by a drag
+  // into another row — and then hears no `mouseleave`. Its event would stay lit
+  // wherever else it is drawn until the pointer next crossed one of them.
+  onUnmounted(() => {
+    if (isPointerOn) handleEventMouseLeave()
+  })
+
   // Asked of the document, so it hears keys that are owed to something else:
   // Backspace in a text field is an edit, not a delete, and swallowing it there
   // leaves the field looking uneditable. An overlay is not excluded the way the
@@ -178,7 +201,7 @@ export function useEventBase(props: { event: CalendarEvent; date: Date }) {
    * `activeEvent` is exported, so a host can still move or clear it.
    */
   function markActive() {
-    activeEvent.value = props.event.id || props.event.name || ''
+    activeEvent.value = eventKey()
   }
 
   const showEventModal = ref(false)
@@ -211,6 +234,9 @@ export function useEventBase(props: { event: CalendarEvent; date: Date }) {
     showEventModal,
     eventBgStyle,
     markActive,
+    isHovered,
+    handleEventMouseEnter,
+    handleEventMouseLeave,
     preventClick,
     handleEventClick,
     handleEventEdit,

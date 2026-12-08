@@ -58,6 +58,7 @@
           'h-7': isAllDay && !bar,
           'min-h-6': !isAllDay,
           active: activeEvent == (props.event?.id || props.event?.name),
+          hovered: isHovered,
           'rounded-s-none': bar && !bar.isStart,
           'rounded-e-none': bar && !bar.isEnd,
           'rounded-b-none': !isAllDay && props.event.segIsEnd === false,
@@ -65,6 +66,8 @@
           'event-draft': !!props.event.isDraft,
         }"
         :style="innerStyle"
+        @mouseenter="handleEventMouseEnter"
+        @mouseleave="handleEventMouseLeave"
         @click.stop.prevent="
           handleEventClick($event, () => (isPopoverOpen = !isPopoverOpen))
         "
@@ -308,6 +311,9 @@ const isPopoverOpen = ref(false)
 
 const {
   activeEvent,
+  isHovered,
+  handleEventMouseEnter,
+  handleEventMouseLeave,
   config,
   calendarActions,
   calendarEvent,

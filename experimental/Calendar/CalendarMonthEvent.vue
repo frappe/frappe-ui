@@ -16,11 +16,14 @@
         'h-5 gap-1 px-1 py-0.5': dense,
         'h-7 gap-1.5 px-1 py-1': !dense,
         active: activeEvent == (props.event?.id || props.event?.name),
+        hovered: isHovered,
         'rounded-s-none': bar && !bar.isStart,
         'rounded-e-none': bar && !bar.isEnd,
         'event-draft': !!props.event.isDraft,
       }"
       :style="eventBgStyle"
+      @mouseenter="handleEventMouseEnter"
+      @mouseleave="handleEventMouseLeave"
       @click.stop="
         handleEventClick(
           $event,
@@ -106,6 +109,9 @@ defineOptions({ inheritAttrs: false })
 
 const {
   activeEvent,
+  isHovered,
+  handleEventMouseEnter,
+  handleEventMouseLeave,
   config,
   calendarEvent,
   updatedEvent,

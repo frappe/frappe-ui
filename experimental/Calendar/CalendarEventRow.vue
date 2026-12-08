@@ -46,12 +46,15 @@
         'rounded-4 py-2.5': props.narrow,
         'rounded-3 py-1.5': !props.narrow,
         active: activeEvent == (props.event?.id || props.event?.name),
+        hovered: isHovered,
         past: isPast,
         'event-draft': !!props.event.isDraft,
       }"
       :style="eventBgStyle"
       role="button"
       tabindex="0"
+      @mouseenter="handleEventMouseEnter"
+      @mouseleave="handleEventMouseLeave"
       @click.prevent="onClick($event)"
       @dblclick.prevent="handleEventEdit($event)"
       @keydown.enter.prevent="onKeydown($event)"
@@ -261,6 +264,9 @@ const now = useNow()
 
 const {
   activeEvent,
+  isHovered,
+  handleEventMouseEnter,
+  handleEventMouseLeave,
   config,
   calendarActions,
   calendarEvent,
