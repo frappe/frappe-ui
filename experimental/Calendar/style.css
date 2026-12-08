@@ -56,11 +56,16 @@
 @media (hover: hover) {
   /* Pointed at: one step deeper in the event's own colour. The palette's own
      hover step was the same as its rest, so hovering an event changed nothing —
-     the pill a reader was about to click looked like every pill they were not. */
-  .event:hover {
+     the pill a reader was about to click looked like every pill they were not.
+     `.hovered` is every other piece of the same event: one that runs into
+     another week or day is drawn as a piece in each, and lighting only the one
+     under the pointer made the others look like separate events. */
+  .event:hover,
+  .event.hovered {
     background-color: var(--bg-active);
   }
-  .event.event-draft:hover {
+  .event.event-draft:hover,
+  .event.event-draft.hovered {
     background-color: var(--surface-base);
   }
 }
@@ -75,7 +80,8 @@
    on, having just opened it — went back to its white ground and looked like
    the one draft that was not open. */
 .event.active,
-.event.active:hover {
+.event.active:hover,
+.event.active.hovered {
   background-color: color-mix(in srgb, var(--border) 10%, var(--bg-active));
 }
 /* Behind you: the event fades whole. Not the open one: the event the reader

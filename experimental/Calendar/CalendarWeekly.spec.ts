@@ -125,4 +125,37 @@ describe('CalendarWeekly event click', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
     app.unmount()
   })
+
+  /*
+   * An overnight event is drawn as a piece in each day it touches. Pointing at
+   * one piece lights every piece, as opening it does, so the two read as one
+   * event and not as two.
+   */
+  it('lights every piece of an event while the pointer is on one', async () => {
+    const { app, host } = await mountWeek([
+      {
+        id: 'night-shift',
+        title: 'Night shift',
+        fromDate: '2026-08-04',
+        toDate: '2026-08-05',
+        fromTime: '22:00',
+        toTime: '02:00',
+      },
+    ])
+    const pieces = Array.from(host.querySelectorAll('.event'))
+    expect(pieces).toHaveLength(2)
+
+    pieces[0].dispatchEvent(new MouseEvent('mouseenter'))
+    await nextTick()
+    for (const piece of pieces) {
+      expect(piece.classList.contains('hovered')).toBe(true)
+    }
+
+    pieces[0].dispatchEvent(new MouseEvent('mouseleave'))
+    await nextTick()
+    for (const piece of pieces) {
+      expect(piece.classList.contains('hovered')).toBe(false)
+    }
+    app.unmount()
+  })
 })
