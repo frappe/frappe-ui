@@ -317,10 +317,10 @@ describe('<KeyboardShortcut />', () => {
       render({ combo: 'K', variant: 'subtle', ...props }).querySelector('kbd')!
         .classList
 
-    expect(chip({})).toContain('h-6')
-    expect(chip({ size: 'sm' })).toContain('h-5')
-    expect(chip({ size: 'sm' })).toContain('text-sm')
-    for (const size of ['sm', 'md']) {
+    expect(chip({})).toContain('h-5')
+    expect(chip({ size: 'sm' })).toContain('h-4')
+    expect(chip({ size: 'lg' })).toContain('h-6')
+    for (const size of ['sm', 'md', 'lg']) {
       expect(chip({ size })).toContain('font-sans')
       expect(chip({ size })).toContain('text-ink-gray-5')
     }
@@ -340,7 +340,7 @@ describe('<KeyboardShortcut />', () => {
       render({ combo: 'K', variant: 'subtle', size: 'xl' }).querySelector(
         'kbd',
       )!.classList,
-    ).toContain('h-6')
+    ).toContain('h-5')
     expect(warn).toHaveBeenCalled()
   })
 
@@ -348,6 +348,11 @@ describe('<KeyboardShortcut />', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const host = render({ combo: 'K', bg: true })
     expect(host.querySelector('kbd')!.classList).toContain('bg-surface-gray-2')
+    expect(host.querySelector('kbd')!.classList).toContain('h-6')
+    expect(
+      render({ combo: 'K', bg: true, size: 'sm' }).querySelector('kbd')!
+        .classList,
+    ).toContain('h-4')
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('bg'))
     expect(
       render({ combo: 'K', bg: true, variant: 'outline' }).querySelector('kbd')!

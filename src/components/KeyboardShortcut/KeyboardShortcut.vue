@@ -19,7 +19,7 @@
       <kbd
         v-for="(part, idx) in parsedParts"
         :key="idx + '-' + part.raw"
-        class="inline-flex items-center justify-center rounded-4 font-sans text-ink-gray-5"
+        class="inline-flex items-center justify-center rounded-1 font-sans text-ink-gray-5"
         :class="[chipVariantClasses[variant], chipSizeClasses[size].key]"
         data-slot="key"
         :data-key-type="part.type"
@@ -108,7 +108,6 @@ import type { KeyboardShortcutProps } from './types'
 const isMac = computed(() => isMacPlatform())
 
 const props = withDefaults(defineProps<KeyboardShortcutProps>(), {
-  size: 'md',
   showPlus: 'auto',
   altCombos: () => [],
   useIcons: true,
@@ -125,7 +124,7 @@ const variants: Record<Variant, Variant> = {
   ghost: 'ghost',
 }
 
-const sizes: Record<Size, Size> = { sm: 'sm', md: 'md' }
+const sizes: Record<Size, Size> = { sm: 'sm', md: 'md', lg: 'lg' }
 
 const chipVariantClasses: Record<Variant, string> = {
   subtle: 'bg-surface-gray-2',
@@ -134,8 +133,9 @@ const chipVariantClasses: Record<Variant, string> = {
 }
 
 const chipSizeClasses: Record<Size, { gap: string; key: string }> = {
-  sm: { gap: 'gap-1', key: 'h-5 min-w-5 px-1 text-sm' },
-  md: { gap: 'gap-0.5', key: 'h-6 min-w-[1.5rem] px-1.5 text-xs-medium' },
+  sm: { gap: 'gap-0.5', key: 'h-4 min-w-4 px-0.5 text-xs' },
+  md: { gap: 'gap-0.5', key: 'h-5 min-w-5 px-1 text-xs' },
+  lg: { gap: 'gap-0.5', key: 'h-6 min-w-6 px-1.5 text-sm' },
 }
 
 // `variant` has no `withDefaults` entry, so an unset one can fall back to `bg`.
@@ -153,8 +153,9 @@ const variant = computed(() => {
 
 const isChip = computed(() => variant.value !== 'ghost')
 
+// `bg` chips were 24px before `size` existed, so an unset size keeps them there.
 const size = computed(() =>
-  resolvePropValue(sizes, props.size, 'md', {
+  resolvePropValue(sizes, props.size ?? (props.bg ? 'lg' : 'md'), 'md', {
     component: 'KeyboardShortcut',
     prop: 'size',
   }),

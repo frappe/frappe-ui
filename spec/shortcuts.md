@@ -231,14 +231,17 @@ glyphs; `alt-combos` on the alternatives, inside the root.
 `variant` is `ghost | subtle | outline`, default `ghost`. `ghost` sets
 `text-ink-gray-5 text-sm` on the root and draws each key as a bare `<span>`,
 with a `+` between them. `subtle` and `outline` draw each key as a `<kbd>` chip
-with `rounded-4` corners, and differ only in fill: `bg-surface-gray-2` against a
+with `rounded-1` corners at every size, and differ only in fill: `bg-surface-gray-2` against a
 `border-outline-gray-2` border. The names follow `Badge`, so an app picks a key
 style with the word it already uses. `solid` is left out on purpose.
 
-`size` is `sm | md`, default `md`, and sets chip geometry only. `md` is `h-6`,
-`min-w-[1.5rem]`, `px-1.5`, `text-xs-medium` and a `gap-0.5` between keys; `sm`
-is `h-5`, `min-w-5`, `px-1`, `text-sm` and `gap-1`. `ghost` has no chip, so it
-ignores `size`.
+`size` is `sm | md | lg`, default `md`, and sets chip geometry only. It follows
+`Badge`'s scale: `sm` is `h-4` with `px-0.5` and `md` is `h-5` with `px-1`, both
+`text-xs`;
+`lg` is `h-6`, `px-1.5` and `text-sm`. Each key is at least as wide as it is
+tall, and keys sit `gap-0.5` apart. An unset `size` with the deprecated `bg`
+resolves to `lg`, the 24px chip `bg` drew before `size` existed. `ghost` has no
+chip, so it ignores `size`.
 
 Chip text is `font-sans` and `ink-gray-5` in every variant and size, so a key
 reads as normal UI text in a quieter grey.

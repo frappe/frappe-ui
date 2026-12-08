@@ -13,10 +13,9 @@
   },
   {
     name: 'size',
-    description: 'Chip size for `subtle` and `outline`. `sm` fits inline with 13px text, such as menu rows.',
+    description: 'Chip size for `subtle` and `outline`, on `Badge`\'s scale: 16, 20 and 24px. Defaults to `md`.',
     required: false,
-    type: '"sm" | "md"',
-    default: '"md"'
+    type: '"sm" | "md" | "lg"'
   },
   {
     name: 'bg',

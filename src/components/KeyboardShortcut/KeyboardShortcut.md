@@ -61,9 +61,9 @@ The chip variants draw no `+`.
 still works as `variant="subtle"`, and warns in development that it is
 deprecated.
 
-`size` sets the chip size. `md`, the default, draws 24px chips. `sm` draws
-20px chips in 13px regular text, to sit inline with body text such as a menu
-row or an input suffix. `ghost` ignores `size`.
+`size` sets the chip size on `Badge`'s scale: `sm` is 16px, `md`, the default,
+is 20px, and `lg` is 24px. Use `sm` inside an input, `md` in menu rows and
+footers. `ghost` ignores `size`.
 
 ### Alternative combos
 

@@ -37,6 +37,7 @@ const knobs: Knob[] = [
     options: [
       { label: 'sm', value: 'sm' },
       { label: 'md', value: 'md' },
+      { label: 'lg', value: 'lg' },
     ],
   },
   { name: 'useIcons', type: 'switch', default: true },
