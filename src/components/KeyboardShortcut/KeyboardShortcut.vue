@@ -5,13 +5,15 @@
     dir="ltr"
     class="inline-flex items-center"
     :class="
-      isChip ? chipSizeClasses[size].gap : 'gap-0.5 text-ink-gray-5 text-sm'
+      isChip
+        ? chipSizeClasses[size].gap
+        : ['gap-0.5 text-ink-gray-5', ghostSizeClasses[size].text]
     "
     :aria-label="ariaLabel"
     :role="ariaLabel ? 'img' : undefined"
     data-slot="keyboard-shortcut"
     :data-variant="variant"
-    :data-size="isChip ? size : undefined"
+    :data-size="size"
     :data-bg="variant === 'subtle' ? 'true' : undefined"
   >
     <template v-if="isChip && parsedParts.length">
@@ -41,24 +43,30 @@
           data-slot="key"
           :data-key-type="part.type"
         >
-          <span class="lucide-command size-3" />
+          <span class="lucide-command" :class="ghostSizeClasses[size].icon" />
         </span>
         <span
           v-else-if="part.type === 'shift'"
           data-slot="key"
           :data-key-type="part.type"
         >
-          <span class="lucide-arrow-big-up size-3" />
+          <span
+            class="lucide-arrow-big-up"
+            :class="ghostSizeClasses[size].icon"
+          />
         </span>
         <span
           v-else-if="part.type === 'alt'"
           data-slot="key"
           :data-key-type="part.type"
         >
-          <span class="lucide-option size-3" />
+          <span class="lucide-option" :class="ghostSizeClasses[size].icon" />
         </span>
         <span v-else data-slot="key" :data-key-type="part.type">
-          <span v-if="iconFor(part)" :class="iconFor(part)" class="size-3" />
+          <span
+            v-if="iconFor(part)"
+            :class="[iconFor(part), ghostSizeClasses[size].icon]"
+          />
           <span v-else class="leading-none uppercase">{{ part.display }}</span>
         </span>
         <span
@@ -141,7 +149,7 @@ const chipSizeClasses: Record<
 > = {
   sm: {
     gap: 'gap-0.5',
-    key: 'h-4 min-w-4 px-0.5 text-xs',
+    key: 'h-4 min-w-4 px-0.5 text-2xs',
     text: 'translate-y-px',
   },
   md: {
@@ -154,6 +162,13 @@ const chipSizeClasses: Record<
     key: 'h-6 min-w-6 px-1.5 text-sm',
     text: 'translate-y-[0.5px]',
   },
+}
+
+// `md` is ghost's look from before `size` existed.
+const ghostSizeClasses: Record<Size, { text: string; icon: string }> = {
+  sm: { text: 'text-xs', icon: 'size-3' },
+  md: { text: 'text-sm', icon: 'size-3' },
+  lg: { text: 'text-base', icon: 'size-3.5' },
 }
 
 // `variant` has no `withDefaults` entry, so an unset one can fall back to `bg`.

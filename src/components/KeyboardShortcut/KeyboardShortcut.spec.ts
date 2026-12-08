@@ -320,6 +320,9 @@ describe('<KeyboardShortcut />', () => {
     expect(chip({})).toContain('h-5')
     expect(chip({ size: 'sm' })).toContain('h-4')
     expect(chip({ size: 'lg' })).toContain('h-6')
+    expect(chip({ size: 'sm' })).toContain('text-2xs')
+    expect(chip({})).toContain('text-xs')
+    expect(chip({ size: 'lg' })).toContain('text-sm')
     for (const size of ['sm', 'md', 'lg']) {
       expect(chip({ size })).toContain('font-sans')
       expect(chip({ size })).toContain('text-ink-gray-5')
@@ -329,6 +332,23 @@ describe('<KeyboardShortcut />', () => {
         .querySelector('[data-slot=keyboard-shortcut]')!
         .getAttribute('data-size'),
     ).toBe('sm')
+  })
+
+  it('sizes ghost text and icons with size, md unchanged', () => {
+    const ghost = (size?: string) =>
+      render({ combo: 'Shift+K', ...(size && { size }) }).querySelector(
+        '[data-slot=keyboard-shortcut]',
+      )!
+    expect(ghost().classList).toContain('text-sm')
+    expect(ghost().querySelector('.lucide-arrow-big-up')!.classList).toContain(
+      'size-3',
+    )
+    expect(ghost('sm').classList).toContain('text-xs')
+    expect(ghost('lg').classList).toContain('text-base')
+    expect(
+      ghost('lg').querySelector('.lucide-arrow-big-up')!.classList,
+    ).toContain('size-3.5')
+    expect(ghost('lg').getAttribute('data-size')).toBe('lg')
   })
 
   it('falls back to defaults for unknown variant and size values', () => {

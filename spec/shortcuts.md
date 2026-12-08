@@ -221,27 +221,29 @@ Per P10, every part carries a `data-slot`.
 `group`, `group-title`, `shortcut`, `description`, `shortcut-keys`. The empty
 element also carries `data-state="empty"` or `data-state="no-results"`.
 
-`KeyboardShortcut`: `keyboard-shortcut` on the root, with `data-variant`, and
-`data-size` on the chip variants only; `data-bg="true"` stays on the root for
+`KeyboardShortcut`: `keyboard-shortcut` on the root, with `data-variant` and
+`data-size`; `data-bg="true"` stays on the root for
 `subtle`. `key` on each key, with `data-key-type`; `separator` on the `+`
 glyphs; `alt-combos` on the alternatives, inside the root.
 
 ### `variant` names the key style, `size` the chip
 
 `variant` is `ghost | subtle | outline`, default `ghost`. `ghost` sets
-`text-ink-gray-5 text-sm` on the root and draws each key as a bare `<span>`,
+`text-ink-gray-5` and its size's text class on the root and draws each key as a bare `<span>`,
 with a `+` between them. `subtle` and `outline` draw each key as a `<kbd>` chip
 with `rounded-1` corners at every size, and differ only in fill: `bg-surface-gray-2` against a
 `border-outline-gray-2` border. The names follow `Badge`, so an app picks a key
 style with the word it already uses. `solid` is left out on purpose.
 
-`size` is `sm | md | lg`, default `md`, and sets chip geometry only. It follows
-`Badge`'s scale: `sm` is `h-4` with `px-0.5` and `md` is `h-5` with `px-1`, both
-`text-xs`;
-`lg` is `h-6`, `px-1.5` and `text-sm`. Each key is at least as wide as it is
+`size` is `sm | md | lg`, default `md`. For the chip variants it sets geometry,
+following
+`Badge`'s scale, and text grows with it: `sm` is `h-4`, `px-0.5` and `text-2xs`;
+`md` is `h-5`, `px-1` and `text-xs`; `lg` is `h-6`, `px-1.5` and `text-sm`. Each key is at least as wide as it is
 tall, and keys sit `gap-0.5` apart. An unset `size` with the deprecated `bg`
 resolves to `lg`, the 24px chip `bg` drew before `size` existed. `ghost` has no
-chip, so it ignores `size`.
+chip, so `size` sets its text and icons instead: `text-xs` and `size-3` at `sm`,
+`text-sm` and `size-3` at `md` (ghost's look before `size` existed), and
+`text-base` and `size-3.5` at `lg`.
 
 Chip text is `font-sans` and `ink-gray-5` in every variant and size, so a key
 reads as normal UI text in a quieter grey. Inter sits above centre in a chip, so the text

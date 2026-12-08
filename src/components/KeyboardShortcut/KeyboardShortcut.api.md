@@ -13,7 +13,7 @@
   },
   {
     name: 'size',
-    description: 'Chip size for `subtle` and `outline`, on `Badge`\'s scale: 16, 20 and 24px. Defaults to `md`.',
+    description: 'Key size. Chips are 16, 20 and 24px (`Badge`\'s scale) with 11, 12 and 13px text; `ghost` text is 12, 13 and 14px. Defaults to `md`.',
     required: false,
     type: '"sm" | "md" | "lg"'
   },

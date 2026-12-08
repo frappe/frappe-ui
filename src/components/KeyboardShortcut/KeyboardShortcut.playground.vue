@@ -47,7 +47,7 @@ function buildCode(v: Record<string, any>) {
   const attrs = []
   attrs.push(`combo="${v.combo}"`)
   if (v.variant !== 'ghost') attrs.push(`variant="${v.variant}"`)
-  if (v.variant !== 'ghost' && v.size !== 'md') attrs.push(`size="${v.size}"`)
+  if (v.size !== 'md') attrs.push(`size="${v.size}"`)
   if (!v.useIcons) attrs.push(':use-icons="false"')
   return ['<KeyboardShortcut', ...attrs.map((a) => '  ' + a), '/>'].join('\n')
 }
