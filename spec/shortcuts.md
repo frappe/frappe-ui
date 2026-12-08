@@ -244,7 +244,9 @@ resolves to `lg`, the 24px chip `bg` drew before `size` existed. `ghost` has no
 chip, so it ignores `size`.
 
 Chip text is `font-sans` and `ink-gray-5` in every variant and size, so a key
-reads as normal UI text in a quieter grey.
+reads as normal UI text in a quieter grey. Inter sits above centre in a chip, so the text
+moves down by 1px at `sm` and `md` and by 0.5px at `lg`; icons are already
+centred and stay put.
 
 `bg` is deprecated in favour of `variant="subtle"`. Per P13 it still works and
 warns once per page in dev, and `data-bg` stays on the root for `subtle`.

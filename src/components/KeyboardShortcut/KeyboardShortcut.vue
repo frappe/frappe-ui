@@ -29,7 +29,9 @@
           :class="chipIconFor(part)"
           class="size-3"
         />
-        <template v-else>{{ part.display }}</template>
+        <span v-else :class="chipSizeClasses[size].text">{{
+          part.display
+        }}</span>
       </kbd>
     </template>
     <template v-else-if="parsedParts.length">
@@ -132,10 +134,26 @@ const chipVariantClasses: Record<Variant, string> = {
   ghost: '',
 }
 
-const chipSizeClasses: Record<Size, { gap: string; key: string }> = {
-  sm: { gap: 'gap-0.5', key: 'h-4 min-w-4 px-0.5 text-xs' },
-  md: { gap: 'gap-0.5', key: 'h-5 min-w-5 px-1 text-xs' },
-  lg: { gap: 'gap-0.5', key: 'h-6 min-w-6 px-1.5 text-sm' },
+// Inter sits above centre in a chip, about 1px at sm and md; icons are already centred.
+const chipSizeClasses: Record<
+  Size,
+  { gap: string; key: string; text: string }
+> = {
+  sm: {
+    gap: 'gap-0.5',
+    key: 'h-4 min-w-4 px-0.5 text-xs',
+    text: 'translate-y-px',
+  },
+  md: {
+    gap: 'gap-0.5',
+    key: 'h-5 min-w-5 px-1 text-xs',
+    text: 'translate-y-px',
+  },
+  lg: {
+    gap: 'gap-0.5',
+    key: 'h-6 min-w-6 px-1.5 text-sm',
+    text: 'translate-y-[0.5px]',
+  },
 }
 
 // `variant` has no `withDefaults` entry, so an unset one can fall back to `bg`.
