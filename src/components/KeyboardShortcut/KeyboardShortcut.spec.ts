@@ -324,7 +324,7 @@ describe('<KeyboardShortcut />', () => {
     expect(chip({})).toContain('text-xs')
     expect(chip({ size: 'lg' })).toContain('text-sm')
     for (const size of ['sm', 'md', 'lg']) {
-      expect(chip({ size })).toContain('font-sans')
+      expect(chip({ size })).toContain('font-[inherit]')
       expect(chip({ size })).toContain('text-ink-gray-5')
     }
     expect(

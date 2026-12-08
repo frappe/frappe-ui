@@ -17,11 +17,12 @@
     :data-bg="variant === 'subtle' ? 'true' : undefined"
   >
     <template v-if="isChip && parsedParts.length">
-      <!-- Preflight gives `kbd` a monospace font; `font-sans` matches the text around it. -->
+      <!-- Preflight gives `kbd` a monospace font, and `font-sans` is the system
+           stack, not Inter, so the key inherits the text around it. -->
       <kbd
         v-for="(part, idx) in parsedParts"
         :key="idx + '-' + part.raw"
-        class="inline-flex items-center justify-center rounded-1 font-sans text-ink-gray-5"
+        class="inline-flex items-center justify-center rounded-1 font-[inherit] text-ink-gray-5"
         :class="[chipVariantClasses[variant], chipSizeClasses[size].key]"
         data-slot="key"
         :data-key-type="part.type"
@@ -31,7 +32,8 @@
           :class="chipIconFor(part)"
           class="size-3"
         />
-        <span v-else :class="chipSizeClasses[size].text">{{
+        <!-- Trimmed to cap height and baseline, so the letters themselves centre. -->
+        <span v-else class="[text-box:trim-both_cap_alphabetic]">{{
           part.display
         }}</span>
       </kbd>
@@ -142,26 +144,10 @@ const chipVariantClasses: Record<Variant, string> = {
   ghost: '',
 }
 
-// Inter sits above centre in a chip, about 1px at sm and md; icons are already centred.
-const chipSizeClasses: Record<
-  Size,
-  { gap: string; key: string; text: string }
-> = {
-  sm: {
-    gap: 'gap-0.5',
-    key: 'h-4 min-w-4 px-0.5 text-2xs',
-    text: 'translate-y-px',
-  },
-  md: {
-    gap: 'gap-0.5',
-    key: 'h-5 min-w-5 px-1 text-xs',
-    text: 'translate-y-px',
-  },
-  lg: {
-    gap: 'gap-0.5',
-    key: 'h-6 min-w-6 px-1.5 text-sm',
-    text: 'translate-y-[0.5px]',
-  },
+const chipSizeClasses: Record<Size, { gap: string; key: string }> = {
+  sm: { gap: 'gap-0.5', key: 'h-4 min-w-4 px-0.5 text-2xs' },
+  md: { gap: 'gap-0.5', key: 'h-5 min-w-5 px-1 text-xs' },
+  lg: { gap: 'gap-0.5', key: 'h-6 min-w-6 px-1.5 text-sm' },
 }
 
 // `md` is ghost's look from before `size` existed.

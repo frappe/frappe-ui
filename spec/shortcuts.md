@@ -245,10 +245,7 @@ chip, so `size` sets its text and icons instead: `text-xs` and `size-3` at `sm`,
 `text-sm` and `size-3` at `md` (ghost's look before `size` existed), and
 `text-base` and `size-3.5` at `lg`.
 
-Chip text is `font-sans` and `ink-gray-5` in every variant and size, so a key
-reads as normal UI text in a quieter grey. Inter sits above centre in a chip, so the text
-moves down by 1px at `sm` and `md` and by 0.5px at `lg`; icons are already
-centred and stay put.
+Chip text inherits the surrounding font (Inter; `font-sans` would be the system stack) in `ink-gray-5` in every variant and size, so a key reads as normal UI text in a quieter grey. The text is trimmed to cap height and baseline with `text-box: trim-both cap alphabetic`, so flex centring centres the letters themselves; icons are centred already. Browsers without `text-box` show the text about 1px high.
 
 `bg` is deprecated in favour of `variant="subtle"`. Per P13 it still works and
 warns once per page in dev, and `data-bg` stays on the root for `subtle`.
