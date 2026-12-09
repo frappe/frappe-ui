@@ -767,6 +767,11 @@ type ChartTooltipSlots: { default: (props: ChartTooltipSlotProps) => unknown; }
 type ChartValueAxisOptions: { title?: string | undefined; min?: number | undefined; max?: number | undefined; format?: ChartValueFormatter | undefined; integer?: boolean | undefined; echartOptions?: EchartOptionsOverride | undefined; }
 type ChartValueFormatter: (value: number) => string
 type ChartXAxisOptions: { title?: string | undefined; type?: "value" | "category" | "time" | undefined; timeGrain?: TimeGrain | undefined; format?: ChartCategoryFormatter | undefined; echartOptions?: EchartOptionsOverride | undefined; }
+type DeltaConfig: { delta?: number | null | undefined; deltaPrefix?: string | undefined; deltaSuffix?: string | undefined; deltaFormat?: ChartValueFormatter | undefined; negativeIsBetter?: boolean | undefined; }
+function deltaDirection: (config: DeltaConfig) => DeltaDirection
+type DeltaDirection: "flat" | "up" | "down"
+function deltaTone: (config: DeltaConfig) => DeltaTone
+type DeltaTone: "positive" | "negative" | "neutral"
 const DonutChart: unknown
 type DonutChartEmits: { 'update:hiddenSlices': [value: string[]]; select: [event: DonutSliceEvent]; }
 type DonutChartProps: ChartBaseProps & { data: Record<string, any>[]; category: string; value: string; maxSlices?: number | undefined; order?: SliceOrder | undefined; hiddenSlices?: string[] | undefined; showDataLabels?: boolean | undefined; centerLabel?: string | undefined; variant?: DonutVariant | undefined; format?: ChartValueFormatter | undefined; palette?: ChartPalette | undefined; colors?: Record<string, string> | undefined; echartOptions?: EchartOptionsOverride | undefined; }
@@ -774,6 +779,7 @@ type DonutChartSlots: ChartActionsSlot & ChartTitleSuffixSlot & ChartStateSlots 
 type DonutSliceEvent: { name: string; label: string; value: number; percent: number; rows: Record<string, any>[]; }
 type DonutVariant: "full" | "half"
 type EchartOptionsOverride: { [x: string]: any; }
+function formatCardDelta: (config: DeltaConfig, delta?: number | null | undefined) => string
 const FunnelChart: unknown
 type FunnelChartEmits: { select: [event: FunnelStageEvent]; }
 type FunnelChartProps: ChartBaseProps & { data: Record<string, any>[]; category: string; value: string; format?: ChartValueFormatter | undefined; palette?: ChartPalette | undefined; }

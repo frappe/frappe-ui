@@ -51,6 +51,7 @@ unchanged — what entered still entered. See the
 | Scatter point labels (2nd pass) | `showDataLabels` on `ScatterChart` | Convention 4. A donut prints `showInlineLabels` and an axis series prints `showDataLabels`, so a scatter that cannot name its points is the odd one out. It prints the `label` column: both measures are already on the axes. |
 | `NumberCard` value color (2nd pass) | `color` on `NumberCardProps` | Consistency, against convention 2. See below. |
 | `NumberCard` progress (4th pass, 2026-10-19) | `progress: { value, color? }` on `NumberCardProps` | Convention 1. How far a reading has come towards a whole is a reading of the data. The caller passes `value` as a percent, by convention 5: the library does not compute the caller's numbers. It is not derived from `target`, because a percent reading such as disk used has a whole of 100% and no target. |
+| `NumberCard` delta helpers (5th pass, 2026-12-09) | `deltaDirection`, `deltaTone`, `formatCardDelta` and `DeltaConfig` from `frappe-ui/charts` | Conventions 2 and 4. A table that prints a number with its change reads that change the way the card does: the same flat rule, the same good-or-bad flip for `negativeIsBetter`, the same unsigned text. Exported rather than copied, so there is one reading of a delta. By convention 5 the caller still computes the delta; the helpers only read it. The other format helpers stay internal. |
 
 Reference lines have an internal rule that is not API: each line is hosted on
 its own empty series, one per axis, so a legend toggle cannot remove the line

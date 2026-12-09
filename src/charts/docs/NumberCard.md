@@ -33,6 +33,32 @@ whether the number went up or down.
 
 <ComponentPreview name="Charts-NumberProgress" csr="true" self-layout />
 
+## A change outside the card
+
+To show a change where there is no card, such as in a table cell, use the
+helpers the card uses. Each takes the card's delta props: `delta`,
+`deltaPrefix`, `deltaSuffix`, `deltaFormat` and `negativeIsBetter`.
+
+- `deltaDirection` returns `'up'`, `'down'` or `'flat'`. A delta that prints the
+  same as zero is flat, so no arrow points at a change the reader cannot see.
+- `deltaTone` returns `'positive'`, `'negative'` or `'neutral'`.
+  `negativeIsBetter` swaps positive and negative and keeps the direction.
+- `formatCardDelta` prints the delta without its sign, because the arrow shows
+  it. Draw the arrow from `deltaDirection`, or the reader cannot tell a rise
+  from a fall.
+
+```ts
+import { deltaDirection, deltaTone, formatCardDelta } from 'frappe-ui/charts'
+
+const change = { delta: -257 }
+deltaDirection(change) // 'down'
+deltaTone(change) // 'negative'
+formatCardDelta(change) // '257'
+```
+
+The card prints a positive tone in `text-ink-green-7`, a negative one in
+`text-ink-red-7` and a neutral one in `text-ink-gray-6`.
+
 ## The title row
 
 `#actions` goes at the end of the row and `#title-suffix` right after the title
