@@ -13,6 +13,7 @@ import { physicalSide } from '../../utils/document'
 import OptionIcon from '../shared/selection/OptionIcon.vue'
 import PopoverPanel from '../shared/popover/PopoverPanel.vue'
 import ComboboxResults from './ComboboxResults.vue'
+import { readMenuMaxWidth } from '../Menu/utils'
 import { useInputLabeling } from '../../composables/useInputLabeling'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
 import { usePortalTarget } from '../../composables/usePortalTarget'
@@ -113,6 +114,15 @@ const inputRef = useTemplateRef('inputRef')
 const searchInputRef = useTemplateRef('searchInputRef')
 const triggerButtonRef = useTemplateRef('triggerButtonRef')
 const anchorRef = useTemplateRef('anchorRef')
+
+// The portaled popover cannot inherit `--menu-max-width`; copy it on open, as Dropdown does.
+const maxWidth = computed(() =>
+  open.value
+    ? readMenuMaxWidth(
+        (anchorRef.value as { $el?: Element | CharacterData } | null)?.$el,
+      )
+    : undefined,
+)
 const hasTypedSinceOpen = ref(false)
 
 const {
@@ -661,6 +671,7 @@ defineSlots<ComboboxSlots>()
 
         <template v-else>
           <ComboboxAnchor
+            ref="anchorRef"
             data-slot="trigger"
             :data-state="open ? 'open' : 'closed'"
             :data-disabled="disabled ? '' : undefined"
@@ -728,9 +739,10 @@ defineSlots<ComboboxSlots>()
             :data-size="size"
             :data-loading="loading ? '' : undefined"
             :class="[
-              'z-[100]',
+              'z-[100] max-w-[var(--menu-max-width,none)]',
               !isButtonMode && 'min-w-[--reka-combobox-trigger-width]',
             ]"
+            :style="{ '--menu-max-width': maxWidth }"
             position="popper"
             :side="physicalSide(side)"
             :align="align"
