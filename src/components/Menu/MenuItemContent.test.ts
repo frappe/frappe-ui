@@ -30,4 +30,31 @@ describe('MenuItemContent', () => {
 
     app.unmount()
   })
+
+  it('uses ink-gray-5 for disabled item text and icon for stronger light-mode contrast', () => {
+    const host = document.createElement('div')
+    const app = createApp(MenuItemContent, {
+      item: {
+        label: 'Disabled action',
+        icon: 'lucide-trash',
+        disabled: true,
+      },
+      close: () => {},
+    })
+    app.mount(host)
+
+    const labelEl = host.querySelector('.truncate')
+    expect(labelEl?.className).toContain('text-ink-gray-5')
+    expect(labelEl?.className).not.toContain('text-ink-gray-4')
+
+    const iconEl = host.querySelector('[data-slot="icon"], svg')
+    if (iconEl) {
+      expect(iconEl.getAttribute('class') || '').toContain('text-ink-gray-5')
+      expect(iconEl.getAttribute('class') || '').not.toContain(
+        'text-ink-gray-4',
+      )
+    }
+
+    app.unmount()
+  })
 })
