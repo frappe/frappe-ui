@@ -834,4 +834,98 @@ describe('useCall', () => {
 
     logSpy.mockRestore()
   })
+
+  it('unwraps standard Frappe /api/method { message } responses across data, onSuccess, transform, execute, reload, and submit', async () => {
+    let calls = 0
+    server.use(
+      http.post(url('/api/method/my_app.api.get_attendance_status'), () => {
+        calls += 1
+        return HttpResponse.json({
+          message: {
+            employee: 'HR-EMP-00004',
+            can_in: calls === 1,
+            can_out: calls > 1,
+          },
+        })
+      }),
+    )
+
+    const onSuccess = vi.fn()
+    const statusCall = useCall<{
+      employee: string
+      can_in: boolean
+      can_out: boolean
+      label?: string
+    }>({
+      url: url('/api/method/my_app.api.get_attendance_status'),
+      method: 'POST',
+      immediate: false,
+      transform(res) {
+        return { ...res, label: `${res.employee}:${res.can_in}` }
+      },
+      onSuccess,
+    })
+
+    const executed = await statusCall.execute()
+    expect(executed).toEqual({
+      employee: 'HR-EMP-00004',
+      can_in: true,
+      can_out: false,
+      label: 'HR-EMP-00004:true',
+    })
+    expect(statusCall.data).toEqual(executed)
+    expect(onSuccess).toHaveBeenCalledWith(executed)
+
+    const reloaded = await statusCall.reload()
+    expect(reloaded).toEqual({
+      employee: 'HR-EMP-00004',
+      can_in: false,
+      can_out: true,
+      label: 'HR-EMP-00004:false',
+    })
+    expect(statusCall.data).toEqual(reloaded)
+
+    const submitted = await statusCall.submit()
+    expect(submitted).toEqual({
+      employee: 'HR-EMP-00004',
+      can_in: false,
+      can_out: true,
+      label: 'HR-EMP-00004:false',
+    })
+  })
+
+  it('preserves falsy values in { message } and prefers { data } when both are present', async () => {
+    server.use(
+      http.get(url('/api/method/bool_false'), () =>
+        HttpResponse.json({ message: false }),
+      ),
+      http.get(url('/api/method/zero'), () =>
+        HttpResponse.json({ message: 0 }),
+      ),
+      http.get(url('/api/method/both'), () =>
+        HttpResponse.json({ data: 'from-data', message: 'from-message' }),
+      ),
+    )
+
+    const falseCall = useCall<boolean>({
+      url: url('/api/method/bool_false'),
+      immediate: false,
+    })
+    expect(await falseCall.execute()).toBe(false)
+    expect(falseCall.data).toBe(false)
+
+    const zeroCall = useCall<number>({
+      url: url('/api/method/zero'),
+      immediate: false,
+    })
+    expect(await zeroCall.execute()).toBe(0)
+    expect(zeroCall.data).toBe(0)
+
+    const bothCall = useCall<string>({
+      url: url('/api/method/both'),
+      immediate: false,
+    })
+    expect(await bothCall.execute()).toBe('from-data')
+    expect(bothCall.data).toBe('from-data')
+  })
 })
