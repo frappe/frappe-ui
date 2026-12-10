@@ -181,6 +181,16 @@ describe('useLongPress', () => {
     expect(onLongPress).toHaveBeenCalledTimes(2)
   })
 
+  it('lets a new press replace one whose release never came', () => {
+    const { down, onLongPress } = setup()
+    down()
+    vi.advanceTimersByTime(400)
+    // The element under the finger was replaced: no pointerup reached the window.
+    down()
+    vi.advanceTimersByTime(400)
+    expect(onLongPress).toHaveBeenCalledTimes(2)
+  })
+
   it('sees the release when a child stops it from bubbling', () => {
     const { down, element, onLongPress } = setup()
     const child = document.createElement('span')

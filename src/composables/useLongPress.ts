@@ -58,11 +58,11 @@ export function useLongPress(
 
   function start(event: PointerEvent) {
     if (event.pointerType === 'mouse') return
-    if (!event.isPrimary || press) {
-      // Another finger makes it a pinch, not a press.
-      press?.end()
-      return
-    }
+    // Another finger makes it a pinch, not a press.
+    if (!event.isPrimary) return void press?.end()
+    // A press whose release never came (its element was replaced under the
+    // finger, so WebKit sends the pointerup nowhere) gives way to this one.
+    press?.end()
     const element = unrefElement(target)
     if (!(element instanceof HTMLElement)) return
     isPressing.value = true
