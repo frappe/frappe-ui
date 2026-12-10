@@ -131,6 +131,7 @@ function onCopy() {
         class="grid divide-y divide-outline-gray-1 lg:grid-cols-[minmax(0,1fr)_17rem] lg:divide-x lg:divide-y-0"
       >
         <div
+          data-demo-preview
           class="flex min-w-0 items-center justify-center overflow-auto bg-surface-base p-8"
           :class="{ 'dot-grid': props.dots }"
           :style="{ minHeight: previewMinHeight }"
