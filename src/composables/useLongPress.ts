@@ -33,8 +33,9 @@ const PRESS_STYLES = [
  * `delay` ms. A mouse is ignored: it has right-click.
  *
  * The press is cancelled by a move of more than 10 px, a scroll anywhere, a
- * `pointercancel`, or lifting before the delay. While pressed, the target
- * shows no iOS callout and selects no text. When the press fires, the phone
+ * `pointercancel`, a second finger, or lifting before the delay. While
+ * pressed, the target shows no iOS callout, selects no text and opens no
+ * native context menu. When the press fires, the phone
  * vibrates briefly (where supported) and the click that ends the press is
  * swallowed, so the target's tap handler does not also run.
  *
@@ -57,9 +58,9 @@ export function useLongPress(
 
   function start(event: PointerEvent) {
     if (event.pointerType === 'mouse') return
-    if (press) {
-      // A second finger is a pinch, not a press.
-      press.end()
+    if (!event.isPrimary || press) {
+      // Another finger makes it a pinch, not a press.
+      press?.end()
       return
     }
     const element = unrefElement(target)
@@ -100,6 +101,7 @@ class Press {
   private fired = false
   private savedStyles: [name: string, value: string, priority: string][] = []
   private cleanups: (() => void)[] = []
+  private startClickGuardTimeout: (() => void) | null = null
 
   constructor(
     private down: PointerEvent,
@@ -109,10 +111,13 @@ class Press {
   ) {
     this.holdStyles()
     this.timer = setTimeout(() => this.fire(), delay)
-    this.listen(window, 'pointermove', this.move)
-    this.listen(window, 'pointerup', this.release)
-    this.listen(window, 'pointercancel', this.cancel)
-    this.listen(window, 'scroll', this.cancel, { capture: true, passive: true })
+    // Capture, so a child that stops propagation cannot hide the release.
+    const capture = { capture: true }
+    this.listen('pointermove', this.move, capture)
+    this.listen('pointerup', this.release, capture)
+    this.listen('pointercancel', this.release, capture)
+    this.listen('scroll', this.cancel, { capture: true, passive: true })
+    this.listen('contextmenu', blockContextMenu, capture)
   }
 
   /** Ends the press: removes its timer, listeners and styles. */
@@ -121,12 +126,18 @@ class Press {
     this.cleanups.forEach((cleanup) => cleanup())
     this.cleanups = []
     this.restoreStyles()
+    this.startClickGuardTimeout?.()
     this.callbacks.onEnd()
   }
 
   private fire() {
     this.fired = true
-    navigator.vibrate?.(10)
+    // Guard from here, not from the release: `onLongPress` may stop this press.
+    this.startClickGuardTimeout = swallowEndingClick()
+    // Chrome refuses, and warns, before the page's first tap.
+    if (navigator.userActivation?.hasBeenActive !== false) {
+      navigator.vibrate?.(10)
+    }
     this.callbacks.onFire()
   }
 
@@ -136,18 +147,15 @@ class Press {
       event.clientX - this.down.clientX,
       event.clientY - this.down.clientY,
     )
-    if (distance > MOVE_TOLERANCE_PX) this.cancel()
+    if (distance > MOVE_TOLERANCE_PX) this.end()
   }
 
   private cancel = () => {
-    if (this.fired) return
-    this.end()
+    if (!this.fired) this.end()
   }
 
   private release = (event: PointerEvent) => {
-    if (event.pointerId !== this.down.pointerId) return
-    if (this.fired) swallowNextClick()
-    this.end()
+    if (event.pointerId === this.down.pointerId) this.end()
   }
 
   private holdStyles() {
@@ -170,26 +178,32 @@ class Press {
   }
 
   private listen<K extends keyof WindowEventMap>(
-    on: Window,
     type: K,
     handler: (event: WindowEventMap[K]) => void,
-    options?: AddEventListenerOptions,
+    options: AddEventListenerOptions,
   ) {
-    on.addEventListener(type, handler, options)
-    this.cleanups.push(() => on.removeEventListener(type, handler, options))
+    window.addEventListener(type, handler, options)
+    this.cleanups.push(() => window.removeEventListener(type, handler, options))
   }
+}
+
+/** Android opens its own link menu on a held touch; the press owns it. */
+function blockContextMenu(event: Event) {
+  event.preventDefault()
 }
 
 /** A click that ends a press comes within a frame or two of the release. */
 const CLICK_GUARD_MS = 1000
 
 /**
- * Swallows the click a browser may send after a fired press. Most browsers
- * send none after a long touch, so the guard also ends on the next
+ * Swallows the click a browser may send after a fired press, and returns a
+ * function that starts the guard's timeout once the press ends. Most browsers
+ * send no click after a long touch, so the guard also ends on the next
  * pointerdown or keydown, or after `CLICK_GUARD_MS`, before it could eat a
  * click the user meant.
  */
-function swallowNextClick() {
+function swallowEndingClick() {
+  let timer: ReturnType<typeof setTimeout> | undefined
   const swallow = (event: MouseEvent) => {
     event.preventDefault()
     event.stopPropagation()
@@ -204,5 +218,7 @@ function swallowNextClick() {
   window.addEventListener('click', swallow, true)
   window.addEventListener('pointerdown', remove, true)
   window.addEventListener('keydown', remove, true)
-  const timer = setTimeout(remove, CLICK_GUARD_MS)
+  return () => {
+    timer = setTimeout(remove, CLICK_GUARD_MS)
+  }
 }

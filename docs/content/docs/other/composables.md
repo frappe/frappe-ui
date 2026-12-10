@@ -278,6 +278,8 @@ useLongPress(row, () => startSelecting())
 
 `target` is an element ref, or a getter such as `() => button.value?.$el` for a
 component. `onLongPress` gets the `pointerdown` event that started the press.
+Read `event.target` from it: by the time the press fires, `currentTarget` is
+`null`.
 
 | Option  | Type     | Default | Description                                                            |
 | ------- | -------- | ------- | ---------------------------------------------------------------------- |
@@ -300,13 +302,16 @@ How a press behaves:
 - While the finger is down, the element shows no iOS callout and selects no text
   (`-webkit-touch-callout` and `user-select` are set to `none` inline). The
   element's own inline values come back when the press ends.
+- While the finger is down, the browser's own context menu does not open, such
+  as Android's link menu. A right-click with a mouse is not affected.
 - When the press fires, the phone vibrates for 10 ms where the browser supports
-  it (Android; iOS Safari has no vibration).
+  it (Android; iOS Safari has no vibration). Chrome allows it only after the
+  page has had its first tap.
 - The click that ends a fired press is swallowed, so the element's `@click` does
   not also run. A tap shorter than the delay is a normal click.
 
 For a long list, put one `useLongPress` on the list and find the row from the
-event target, as the example above does:
+event target, as the demo at the top of this section does:
 
 ```ts
 useLongPress(list, (event) => {

@@ -6,7 +6,19 @@ import { useLongPress } from './useLongPress'
 /** jsdom has no PointerEvent constructor, so dress a MouseEvent as one. */
 function pointer(
   type: string,
-  { x = 0, y = 0, pointerType = 'touch', pointerId = 1 } = {},
+  {
+    x = 0,
+    y = 0,
+    pointerType = 'touch',
+    pointerId = 1,
+    isPrimary = pointerId === 1,
+  }: {
+    x?: number
+    y?: number
+    pointerType?: string
+    pointerId?: number
+    isPrimary?: boolean
+  } = {},
 ) {
   const event = new MouseEvent(type, {
     bubbles: true,
@@ -14,7 +26,7 @@ function pointer(
     clientX: x,
     clientY: y,
   })
-  Object.assign(event, { pointerType, pointerId })
+  Object.assign(event, { pointerType, pointerId, isPrimary })
   return event as PointerEvent
 }
 
@@ -150,6 +162,72 @@ describe('useLongPress', () => {
     expect(onLongPress).not.toHaveBeenCalled()
   })
 
+  it('ignores a second finger that lands first on the target', () => {
+    const { down, onLongPress, isPressing } = setup()
+    down({ pointerId: 2 })
+    expect(isPressing.value).toBe(false)
+    vi.advanceTimersByTime(400)
+    expect(onLongPress).not.toHaveBeenCalled()
+  })
+
+  it('ends a fired press on pointercancel, so the next press fires', () => {
+    const { down, element, onLongPress } = setup()
+    down()
+    vi.advanceTimersByTime(400)
+    element.dispatchEvent(pointer('pointercancel'))
+    expect(element.style.userSelect).toBe('')
+    down()
+    vi.advanceTimersByTime(400)
+    expect(onLongPress).toHaveBeenCalledTimes(2)
+  })
+
+  it('sees the release when a child stops it from bubbling', () => {
+    const { down, element, onLongPress } = setup()
+    const child = document.createElement('span')
+    element.appendChild(child)
+    child.addEventListener('pointerup', (event) => event.stopPropagation())
+    down()
+    vi.advanceTimersByTime(400)
+    child.dispatchEvent(pointer('pointerup'))
+    expect(element.style.userSelect).toBe('')
+    down()
+    vi.advanceTimersByTime(400)
+    expect(onLongPress).toHaveBeenCalledTimes(2)
+  })
+
+  it('still swallows the ending click when onLongPress stops the press', () => {
+    const element = document.createElement('div')
+    document.body.appendChild(element)
+    const scope = effectScope()
+    scopes.push(scope)
+    scope.run(() => {
+      const { stop } = useLongPress(ref(element), () => stop())
+    })
+    element.dispatchEvent(pointer('pointerdown'))
+    vi.advanceTimersByTime(400)
+    element.dispatchEvent(pointer('pointerup'))
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+    element.dispatchEvent(click)
+    expect(click.defaultPrevented).toBe(true)
+  })
+
+  it('blocks the native context menu during a press only', () => {
+    const { down, up, element } = setup()
+    const contextMenu = () => {
+      const event = new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+      })
+      element.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    down()
+    vi.advanceTimersByTime(400)
+    expect(contextMenu()).toBe(true)
+    up()
+    expect(contextMenu()).toBe(false)
+  })
+
   it('swallows exactly the click that ends a fired press', () => {
     const { down, up, click, element } = setup()
     const onClick = vi.fn()
@@ -219,6 +297,20 @@ describe('useLongPress', () => {
     expect(vibrate).not.toHaveBeenCalled()
     vi.advanceTimersByTime(400)
     expect(vibrate).toHaveBeenCalledWith(10)
+  })
+
+  it('does not vibrate before the page has had a tap', () => {
+    const vibrate = vi.fn()
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      vibrate,
+      userActivation: { hasBeenActive: false },
+    })
+    const { down, onLongPress } = setup()
+    down()
+    vi.advanceTimersByTime(400)
+    expect(vibrate).not.toHaveBeenCalled()
+    expect(onLongPress).toHaveBeenCalledTimes(1)
   })
 
   it('fires without navigator.vibrate', () => {
