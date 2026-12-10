@@ -41,9 +41,12 @@ const props = withDefaults(
     knobs: Knob[]
     code: (values: Record<string, any>) => string
     previewMinHeight?: string
+    /** Draws the dot grid behind the preview. Turn off for previews that draw their own dashed border. */
+    dots?: boolean
   }>(),
   {
     previewMinHeight: '200px',
+    dots: true,
   },
 )
 
@@ -128,7 +131,8 @@ function onCopy() {
         class="grid divide-y divide-outline-gray-1 lg:grid-cols-[minmax(0,1fr)_17rem] lg:divide-x lg:divide-y-0"
       >
         <div
-          class="flex min-w-0 items-center justify-center overflow-auto bg-surface-base p-8 dot-grid"
+          class="flex min-w-0 items-center justify-center overflow-auto bg-surface-base p-8"
+          :class="{ 'dot-grid': props.dots }"
           :style="{ minHeight: previewMinHeight }"
         >
           <slot name="preview" :values="values" />
