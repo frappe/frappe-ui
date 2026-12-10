@@ -16,8 +16,8 @@ next, and one solid action in `#actions`.
 
 ### Two actions
 
-Offer a main action and an alternative path. Put both buttons in `#actions`:
-the `solid` main action first, then the `outline` alternative.
+Offer a main action and an alternative path. Put both buttons in `#actions`: the
+`solid` main action first, then the `outline` alternative.
 
 <ComponentPreview name="EmptyState-TwoActions" />
 
