@@ -46,13 +46,13 @@ centered, so long copy stays readable at any container width.
 
 ### Icon
 
-`icon` takes a `lucide-*` string or a component. The `#icon` slot replaces the
-content of the circle, for an illustration or an `Avatar`. The icon is
-decorative and hidden from screen readers.
+`icon` takes a `lucide-*` string, an emoji or a component, the same as Button's
+`icon`. The `#icon` slot replaces the content of the circle, for an illustration
+or an `Avatar`. The icon is decorative and hidden from screen readers.
 
 ### Actions
 
-`#actions` holds the buttons. They sit centered with a 8px gap and wrap on a
+`#actions` holds the buttons. They sit centered with an 8px gap and wrap on a
 narrow container. Put the main action first and make it `solid`.
 
 ### Not a heading

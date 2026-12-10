@@ -7,7 +7,14 @@ export interface EmptyStateProps {
   /** Supporting text under the title: why it is empty or what to do next */
   description?: string
 
-  /** `lucide-*` string or a component, shown in a circle above the title. The `#icon` slot replaces it */
+  /**
+   * Icon shown in a circle above the title. Supported forms:
+   * - `lucide-*` string
+   * - emoji / symbol string
+   * - Vue component
+   * Any other string is unsupported: it shows no circle and warns once in
+   * dev. The `#icon` slot replaces it.
+   */
   icon?: string | Component
 
   /** `outline` draws a dashed box. `ghost` has no border, for use inside a card or list that already has a frame */

@@ -19,7 +19,7 @@
   },
   {
     name: 'icon',
-    description: '`lucide-*` string or a component, shown in a circle above the title. The `#icon` slot replaces it',
+    description: 'Icon shown in a circle above the title. Supported forms:\n- `lucide-*` string\n- emoji / symbol string\n- Vue component\nAny other string is unsupported: it shows no circle and warns once in\ndev. The `#icon` slot replaces it.',
     required: false,
     type: 'string | Component'
   },

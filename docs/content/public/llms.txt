@@ -44,7 +44,7 @@ All from the `frappe-ui` root entry.
 - [Divider](https://ui.frappe.io/docs/components/divider): horizontal/vertical rule.
 - [Dropdown](https://ui.frappe.io/docs/components/dropdown): action menu anchored to a trigger; takes `options` (flat or grouped).
 - [Duration](https://ui.frappe.io/docs/components/duration): text input for a length of time; `v-model` is **seconds**, the user types any common duration notation.
-- [EmptyState](https://ui.frappe.io/docs/components/emptystate): placeholder for a list or section with nothing in it; `title`, `description`, `icon` (`lucide-*` or component), `variant` (`outline` dashed box, `ghost` for inside a framed card), `#icon` and `#actions` slots.
+- [EmptyState](https://ui.frappe.io/docs/components/emptystate): placeholder for a list or section with nothing in it; `title`, `description`, `icon` (`lucide-*`, emoji or component), `variant` (`outline` dashed box, `ghost` for inside a framed card), `#icon` and `#actions` slots.
 - [ErrorMessage](https://ui.frappe.io/docs/components/errormessage): inline error display.
 - [FileUploader](https://ui.frappe.io/docs/components/fileuploader): Frappe-native file upload with progress.
 - [FormControl](https://ui.frappe.io/docs/components/formcontrol): the default labeled-field wrapper and a thin dispatcher; `type` is `TextInputTypes | "textarea" | "select" | "checkbox" | "combobox" | "multiselect" | "daterange" | "datetime"`, and type-specific props follow the resolved child component.
