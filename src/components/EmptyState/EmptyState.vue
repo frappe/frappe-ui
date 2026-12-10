@@ -15,13 +15,7 @@
       aria-hidden="true"
     >
       <slot name="icon">
-        <span v-if="lucideIcon" class="size-4.5" :class="props.icon" />
-        <component
-          :is="props.icon"
-          v-else-if="componentIcon"
-          class="size-4.5"
-        />
-        <span v-else class="text-p-base">{{ props.icon }}</span>
+        <Icon :icon="props.icon" class="size-4.5 text-base" />
       </slot>
     </span>
     <p data-slot="title" class="text-p-base-medium text-ink-gray-8">
@@ -46,7 +40,9 @@
 
 <script lang="ts" setup>
 import { computed, useSlots, watchEffect } from 'vue'
+import Icon from '../Icon/Icon.vue'
 import {
+  isEmojiIconString,
   isLucideIconString,
   warnUnsupportedIconString,
 } from '../../utils/iconString'
@@ -59,16 +55,17 @@ const props = withDefaults(defineProps<EmptyStateProps>(), {
 defineSlots<EmptyStateSlots>()
 const slots = useSlots()
 
+// An unsupported string never reaches Icon (no circle is drawn for it), so
+// warn here instead.
 watchEffect(() => {
-  if (typeof props.icon === 'string') {
-    warnUnsupportedIconString('EmptyState', 'icon', props.icon)
-  }
+  warnUnsupportedIconString('EmptyState', 'icon', props.icon)
 })
 
-const hasIcon = computed(() => Boolean(props.icon || slots.icon))
-const lucideIcon = computed(() => isLucideIconString(props.icon))
-// A non-lucide string is an emoji (or an unsupported name, which warns above).
-const componentIcon = computed(
-  () => props.icon && typeof props.icon !== 'string',
-)
+// The circle shows only for something Icon can draw, or for the #icon slot.
+const hasIcon = computed(() => {
+  if (slots.icon) return true
+  if (typeof props.icon === 'string')
+    return isLucideIconString(props.icon) || isEmojiIconString(props.icon)
+  return Boolean(props.icon)
+})
 </script>

@@ -39,6 +39,17 @@ describe('<EmptyState />', () => {
     cy.get('[data-slot="icon"] [data-test="svg"]').should('exist')
   })
 
+  it('shows an emoji icon', () => {
+    cy.mount(EmptyState, { props: { title: 'x', icon: '📦' } })
+    cy.get('[data-slot="icon"]').should('have.text', '📦')
+  })
+
+  it('draws no circle for an unsupported icon string', () => {
+    cy.mount(EmptyState, { props: { title: 'x', icon: 'database' } })
+    cy.get('[data-slot="icon"]').should('not.exist')
+    cy.contains('database').should('not.exist')
+  })
+
   it('the #icon slot replaces the icon content', () => {
     cy.mount(EmptyState, {
       props: { title: 'x', icon: 'lucide-search' },
