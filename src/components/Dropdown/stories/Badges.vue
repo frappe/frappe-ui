@@ -55,6 +55,6 @@ const actions = computed<DropdownOption[]>(() => [
   <Dropdown
     :options="actions"
     :button="{ label: 'Actions' }"
-    class="menu-max-w-72"
+    class="menu-max-w-72 sm:menu-max-w-96 lg:menu-max-w-none"
   />
 </template>
