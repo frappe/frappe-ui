@@ -170,7 +170,7 @@ export function getMenuIconColor(item: {
   disabled?: boolean
   theme?: MenuTheme
 }) {
-  if (item.disabled) return 'text-ink-gray-4'
+  if (item.disabled) return 'text-ink-gray-5'
   return item.theme === 'red' ? 'text-ink-red-7' : 'text-ink-gray-6'
 }
 
@@ -178,7 +178,7 @@ export function getMenuTextColor(item: {
   disabled?: boolean
   theme?: MenuTheme
 }) {
-  if (item.disabled) return 'text-ink-gray-4'
+  if (item.disabled) return 'text-ink-gray-5'
   return item.theme === 'red' ? 'text-ink-red-7' : 'text-ink-gray-7'
 }
 
