@@ -97,4 +97,12 @@ right away. They need `<Dialogs />` somewhere in the app, which
 `paddingTop` sets the space above the dialog. It takes a number of pixels or a
 CSS length: `:padding-top="80"` or `padding-top="20vh"`.
 
+### Back on a phone
+
+Below the `sm` breakpoint (640px), the browser's Back closes the dialog instead
+of leaving the page, the same as `Escape`. With stacked dialogs, each Back
+closes the top one. A dialog with `:dismissible="false"` stays open. On a wider
+screen, Back leaves the page as usual. The `dialog.*` functions get the same
+behavior. See [`useDismissOnBack`](../other/composables#usedismissonback).
+
 <!-- @include: ./Dialog.api.md -->

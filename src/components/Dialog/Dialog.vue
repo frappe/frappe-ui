@@ -172,6 +172,8 @@ import {
 import { computed, provide, reactive, ref, watchEffect } from 'vue'
 import type { ComponentPublicInstance } from 'vue'
 import { useAutofocusOnOpen } from '../../composables/useAutofocusOnOpen'
+import { useDismissOnBack } from '../../composables/useDismissOnBack'
+import { useIsPhone } from '../../composables/useIsPhone'
 import { usePortalTarget } from '../../composables/usePortalTarget'
 import { Button } from '../Button'
 import { useReactiveSlots } from '../../composables/useReactiveSlots'
@@ -253,6 +255,15 @@ const isOpen = computed({
 function close() {
   isOpen.value = false
 }
+
+// On a phone, Back closes the dialog. On a wider screen Back keeps leaving the page.
+const isPhone = useIsPhone()
+useDismissOnBack(
+  () => isOpen.value && isPhone.value,
+  () => {
+    if (isDismissible.value) close()
+  },
+)
 
 // Resolved icon: a `lucide-*` class name, or a component to render.
 const lucideIcon = computed(() =>
@@ -371,9 +382,7 @@ const reactiveActions = computed((): DialogReactiveAction[] => {
 
 const isSingleActionFullWidth = computed(() => {
   const smallSizes = ['xs', 'sm', 'md']
-  return (
-    reactiveActions.value.length === 1 && smallSizes.includes(props.size)
-  )
+  return reactiveActions.value.length === 1 && smallSizes.includes(props.size)
 })
 
 // Whether the auto-header should render at all. Per spec, the header
