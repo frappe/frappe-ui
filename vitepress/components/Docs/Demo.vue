@@ -14,9 +14,11 @@ const props = defineProps<ComponentPreviewProps>()
 const expanded = ref(false)
 
 // Tailwind Typography cannot re-enable prose inside `.not-prose`, which every
-// preview uses to shield itself from the article. Editor demos render their own
-// prose content, so they opt out of it.
-const isEditorDemo = computed(() => props.name?.startsWith('Editor'))
+// preview uses to shield itself from the article. Editor and Markdown demos
+// render their own prose content, so they opt out of it.
+const isProseDemo = computed(() =>
+  ['Editor', 'Markdown'].some((family) => props.name?.startsWith(family)),
+)
 </script>
 
 <template>
@@ -32,7 +34,7 @@ const isEditorDemo = computed(() => props.name?.startsWith('Editor'))
         data-demo-preview
         :class="[
           'vp-raw',
-          isEditorDemo ? '' : 'not-prose',
+          isProseDemo ? '' : 'not-prose',
           'bg-surface-base overflow-x-auto scrollbar min-h-[200px]',
           selfLayout
             ? 'p-4'
