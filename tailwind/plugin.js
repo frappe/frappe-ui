@@ -304,8 +304,19 @@ export default plugin(
           'outline-alpha': semanticColors['outline-alpha'],
         }),
         ringColor: {
+          // A bare `ring` takes the default border color rather than
+          // Tailwind's blue. Tailwind parses a string default to apply
+          // `ringOpacity`, and a `var()` it cannot parse falls back to blue,
+          // so the default is a function, which it uses as is.
+          DEFAULT: () => 'var(--outline-gray-1)',
           outline: semanticColors.outline,
           'outline-alpha': semanticColors['outline-alpha'],
+          surface: semanticColors.surface,
+          'surface-alpha': semanticColors['surface-alpha'],
+        },
+        ringOffsetColor: {
+          surface: semanticColors.surface,
+          'surface-alpha': semanticColors['surface-alpha'],
         },
         divideColor: {
           outline: semanticColors.outline,

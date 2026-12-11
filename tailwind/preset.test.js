@@ -286,3 +286,29 @@ describe('truncate', () => {
     expect(css).toMatch(/\.text-clip \{\s*text-overflow: clip/)
   })
 })
+
+describe('ring colors', () => {
+  it('cuts out with the page color, in both themes', async () => {
+    const css = await compile(
+      '<div class="ring-2 ring-surface-base ring-offset-surface-base">',
+    )
+    expect(css).toMatch(/\.ring-surface-base \{[^}]*var\(--surface-base/)
+    expect(css).toMatch(
+      /\.ring-offset-surface-base \{[^}]*--tw-ring-offset-color:[^;]*var\(--surface-base/,
+    )
+  })
+
+  it('takes the translucent surfaces too', async () => {
+    const css = await compile('<div class="ring-surface-alpha-gray-2">')
+    expect(css).toMatch(
+      /\.ring-surface-alpha-gray-2 \{[^}]*var\(--surface-alpha-gray-2/,
+    )
+  })
+
+  it('draws a bare ring in the default border color, not blue', async () => {
+    const css = await compile('<div class="ring-2">', '@tailwind base')
+    const defaults = css.match(/--tw-ring-color: ([^;]+);/)
+    expect(defaults?.[1]).toBe('var(--outline-gray-1)')
+    expect(css).not.toMatch(/147 197 253|59 130 246/)
+  })
+})
