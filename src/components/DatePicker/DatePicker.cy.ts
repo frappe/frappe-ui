@@ -50,6 +50,12 @@ const getTodaysDate = () => {
 }
 
 describe('DatePicker', () => {
+  // Cypress mounts in a 500px viewport, below `sm`, where the calendar opens
+  // in a bottom sheet. These specs cover the desktop popover.
+  beforeEach(() => {
+    cy.viewport(1280, 720)
+  })
+
   describe('with a Monday-first Day.js locale', () => {
     let previousLocale: string
 
@@ -775,8 +781,7 @@ describe('DatePicker', () => {
                     DatePicker,
                     { modelValue: '2025-06-15', open: true },
                     {
-                      trigger: () =>
-                        h('button', { 'data-cy': 'pick' }, 'Pick'),
+                      trigger: () => h('button', { 'data-cy': 'pick' }, 'Pick'),
                     },
                   )
                 : null,
@@ -807,6 +812,49 @@ describe('DatePicker', () => {
       cy.get('[data-cy=pick]').click()
       cy.get('[role=dialog]').should('exist')
       cy.focused().should('have.attr', 'data-value', '2025-06-15')
+    })
+  })
+
+  describe('on a phone', () => {
+    beforeEach(() => {
+      cy.viewport(390, 844)
+    })
+
+    it('opens a sheet with the month filling it, and closes on a pick', () => {
+      const onUpdate = cy.spy().as('update')
+      cy.mount(DatePicker, {
+        props: {
+          label: 'Expected start date',
+          modelValue: '2025-06-15',
+          'onUpdate:modelValue': onUpdate,
+        },
+      })
+
+      cy.get('input').should('have.attr', 'readonly')
+      cy.get('input').click()
+      cy.get('[role=dialog]').should(
+        'have.attr',
+        'aria-label',
+        'Expected start date',
+      )
+      cy.get('[role=grid] [role=row]').eq(1).should('have.class', 'grid-cols-7')
+      cy.get('[data-value="2025-06-18"]')
+        .invoke('outerWidth')
+        .should('be.gt', 44)
+      cy.get('[data-value="2025-06-18"]').click()
+      cy.get('@update').should('have.been.calledWith', '2025-06-18')
+      cy.get('[role=dialog]').should('not.exist')
+    })
+
+    it('clears the value from the sheet footer', () => {
+      const onUpdate = cy.spy().as('update')
+      cy.mount(DatePicker, {
+        props: { modelValue: '2025-06-15', 'onUpdate:modelValue': onUpdate },
+      })
+
+      cy.get('input').click()
+      cy.get('[role=dialog] button').contains('Clear').click()
+      cy.get('@update').should('have.been.calledWith', '')
     })
   })
 })

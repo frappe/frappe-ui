@@ -124,6 +124,8 @@ export interface CalendarPanelProps {
    * `< First Month | Second Month >`.
    */
   centerHeader?: boolean
+  /** Fill the container width with 7 equal columns and 44px rows. */
+  fluid?: boolean
   /** Earliest selectable date in YYYY-MM-DD format. Used to bound keyboard nav. */
   min?: string
   /** Latest selectable date in YYYY-MM-DD format. Used to bound keyboard nav. */

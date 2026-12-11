@@ -189,8 +189,9 @@ renders their own buttons inside an `<aside class="flex flex-col p-2 gap-0.5">`
 that carries `data-slot="actions"`. Fixed panel widths switch to `w-fit` when
 the sidebar is present.
 
-There is no footer and no built-in Clear button inside the panel. A consumer
-who wants one writes it in `#actions` using the `clear` slot prop.
+In the popover there is no footer and no built-in Clear button. A consumer who
+wants one writes it in `#actions` using the `clear` slot prop. The phone sheet
+has a footer; see [On a phone](#on-a-phone).
 
 `DateRangePicker` gets an extra helper:
 
@@ -226,6 +227,34 @@ Behavior:
   </template>
 </DateRangePicker>
 ```
+
+## On a phone
+
+Below the Tailwind `sm` breakpoint (640px wide), `DatePicker` opens its
+calendar in a `BottomSheet` instead of a popover. The switch follows the window
+width as it changes. Wider screens keep the popover. There is no prop to turn
+the sheet off.
+
+- The sheet's title is `label`, or `placeholder` when there is no label.
+- The input is read-only, so a tap opens the sheet without the keyboard.
+  Typing and natural-language phrases work only in the popover.
+  `openOnFocus` does not open the sheet, because focus comes back to the input
+  when the sheet closes.
+- The month fills the sheet: 7 equal columns and 44px rows. The year and month
+  lists fill the same space.
+- A footer holds Clear and Today. Clear shows only when `clearable` is true and
+  is disabled when there is no value. Today is disabled when today is
+  unavailable. The Today button in the calendar header is hidden.
+- `#actions` renders as a row of buttons above the month that scrolls sideways.
+- A date click sets the value and closes the sheet unless `keepOpen` is set.
+  The sheet also closes on a swipe down, a tap outside it and `Escape`.
+
+A picker mounted with `open` on a phone mounts with its sheet open. A window
+that crosses 640px while the panel is open swaps the popover and the sheet, and
+the calendar starts again on the selected month.
+
+`PickerShell` owns the switch through its `sheet` prop. `DateTimePicker` and
+`DateRangePicker` do not set it yet.
 
 ## TimePicker
 
