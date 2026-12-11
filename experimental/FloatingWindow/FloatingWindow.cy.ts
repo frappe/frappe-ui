@@ -163,6 +163,45 @@ describe('FloatingWindow', () => {
       cy.get('.floating-window').invoke('outerWidth').should('eq', 500)
     })
 
+    it('pulls a remembered off-screen window back in when the host floats it', () => {
+      // Saved in a taller window: its bottom now falls past the 800px viewport.
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({
+          mode: 'docked',
+          rect: { x: 700, y: 500, width: 460, height: 520 },
+        }),
+      )
+      const Host = defineComponent({
+        setup: () => ({ mode: ref<WindowMode>('docked') }),
+        render() {
+          return [
+            h(
+              'button',
+              {
+                'data-cy': 'go-float',
+                onClick: () => (this.mode = 'floating'),
+              },
+              'float',
+            ),
+            h(FloatingWindow, {
+              title: 'Messages',
+              storageKey: KEY,
+              mode: this.mode,
+              'onUpdate:mode': (value: WindowMode) => (this.mode = value),
+            }),
+          ]
+        },
+      })
+      cy.mount(Host)
+
+      // The host's v-model, not the window's own Pop out button.
+      cy.get('[data-cy=go-float]').click()
+      cy.get('.floating-window').should(($el) => {
+        expect(800 - $el[0].getBoundingClientRect().bottom).to.be.closeTo(24, 1)
+      })
+    })
+
     it('writes mode changes back to storage', () => {
       cy.mount(controlledWindow({ storageKey: KEY }))
 
@@ -354,6 +393,29 @@ describe('FloatingWindow', () => {
         const r = $el[0].getBoundingClientRect()
         expect(r.left).to.be.closeTo(24, 1)
         expect(800 - r.bottom).to.be.closeTo(24, 1)
+      })
+    })
+  })
+
+  describe('beside a docked side panel', () => {
+    // A side panel such as Flow reserves its width as a margin on <html>.
+    afterEach(() => {
+      document.documentElement.style.marginRight = ''
+    })
+
+    it('opens inside the page and moves out when the panel docks', () => {
+      document.documentElement.style.marginRight = '400px'
+      cy.mount(controlledWindow())
+
+      cy.get('[aria-label="Pop out"]').click()
+      cy.get('.floating-window').should(($el) => {
+        expect(800 - $el[0].getBoundingClientRect().right).to.be.closeTo(24, 1)
+      })
+
+      // Moves out from under the panel and keeps the usual gap from it.
+      cy.then(() => (document.documentElement.style.marginRight = '600px'))
+      cy.get('.floating-window').should(($el) => {
+        expect(600 - $el[0].getBoundingClientRect().right).to.be.closeTo(24, 1)
       })
     })
   })

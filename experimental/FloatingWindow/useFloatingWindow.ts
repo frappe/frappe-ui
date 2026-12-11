@@ -6,7 +6,12 @@ import {
   type CSSProperties,
   type Ref,
 } from 'vue'
-import { useEventListener, useStorage, useWindowSize } from '@vueuse/core'
+import {
+  useEventListener,
+  useResizeObserver,
+  useStorage,
+  useWindowSize,
+} from '@vueuse/core'
 import { documentDir } from '#utils/document'
 import type {
   FloatingWindowOptions,
@@ -68,14 +73,34 @@ export function useFloatingWindow(
 ) {
   const { initialMode = 'docked', storageKey = null } = options
 
-  const { width: viewportWidth, height: viewportHeight } = useWindowSize()
+  const { height: viewportHeight } = useWindowSize()
+
+  // Where the window may sit: the page's own box, which a docked side panel (e.g. Flow)
+  // narrows with a margin. A side the panel takes keeps EDGE_MARGIN clear of it.
+  const pageLeft = ref(0)
+  const pageRight = ref(document.documentElement.clientWidth)
+  const pageEndGap = ref(0)
+  function measurePage() {
+    const root = document.documentElement
+    const rect = root.getBoundingClientRect()
+    const left = Math.max(0, rect.left)
+    const right = Math.min(root.clientWidth, rect.right)
+    pageLeft.value = left > 0 ? left + EDGE_MARGIN : 0
+    pageRight.value = right < root.clientWidth ? right - EDGE_MARGIN : root.clientWidth
+    pageEndGap.value = documentDir() === 'rtl' ? left : root.clientWidth - right
+  }
+  measurePage()
+  useResizeObserver(document.documentElement, measurePage)
 
   // Opens in the bottom corner at the end of the line: bottom-left on an RTL page.
   const fallback: Rect = {
     x:
       documentDir() === 'rtl'
-        ? EDGE_MARGIN
-        : Math.max(0, viewportWidth.value - DEFAULT_WIDTH - EDGE_MARGIN),
+        ? pageEndGap.value + EDGE_MARGIN
+        : Math.max(
+            0,
+            document.documentElement.clientWidth - pageEndGap.value - EDGE_MARGIN - DEFAULT_WIDTH,
+          ),
     y: Math.max(0, viewportHeight.value - DEFAULT_HEIGHT - EDGE_MARGIN),
     width: DEFAULT_WIDTH,
     height: DEFAULT_HEIGHT,
@@ -100,7 +125,7 @@ export function useFloatingWindow(
       return {
         position: 'fixed',
         zIndex: Z_INDEX,
-        insetInlineEnd: `${EDGE_MARGIN}px`,
+        insetInlineEnd: `${pageEndGap.value + EDGE_MARGIN}px`,
         bottom: `${EDGE_MARGIN}px`,
         width: `${TRAY_WIDTH}px`,
       }
@@ -122,28 +147,34 @@ export function useFloatingWindow(
     }
   }
 
+  // Every way into floating, the host's v-model included, lands inside the page.
   function setMode(next: WindowMode) {
+    if (next === 'floating') clampIntoViewport()
     mode.value = next
     persist()
   }
 
   /**
-   * Pull the panel back inside the viewport. The window may have been resized
-   * while this one was docked or trayed, so a remembered position can now be
-   * off-screen. Only what falls outside moves.
+   * Pull the panel back inside the page, EDGE_MARGIN clear of every edge. The
+   * window or the page may have been resized since, so a remembered position can
+   * now be off-screen or under a side panel. Only what falls outside moves.
    */
   function clampIntoViewport() {
-    x.value = clamp(x.value, 0, Math.max(0, viewportWidth.value - width.value))
-    y.value = clamp(y.value, 0, Math.max(0, viewportHeight.value - height.value))
+    const left = pageLeft.value || EDGE_MARGIN
+    const right =
+      pageRight.value < document.documentElement.clientWidth
+        ? pageRight.value
+        : pageRight.value - EDGE_MARGIN
+    width.value = Math.min(width.value, right - left)
+    height.value = Math.min(height.value, viewportHeight.value - 2 * EDGE_MARGIN)
+    x.value = clamp(x.value, left, Math.max(left, right - width.value))
+    y.value = clamp(y.value, EDGE_MARGIN, Math.max(EDGE_MARGIN, viewportHeight.value - height.value - EDGE_MARGIN))
   }
 
   const dock = () => setMode('docked')
   const minimize = () => setMode('minimized')
 
-  function float() {
-    clampIntoViewport()
-    setMode('floating')
-  }
+  const float = () => setMode('floating')
   const expandFromTray = float
 
   /**
@@ -162,7 +193,7 @@ export function useFloatingWindow(
     isDragging.value = true
     const origin = { pointerX: event.clientX, pointerY: event.clientY, x: x.value, y: y.value }
     const stopMove = useEventListener('pointermove', (e: PointerEvent) => {
-      x.value = clamp(origin.x + e.clientX - origin.pointerX, 0, viewportWidth.value - width.value)
+      x.value = clamp(origin.x + e.clientX - origin.pointerX, pageLeft.value, pageRight.value - width.value)
       y.value = clamp(origin.y + e.clientY - origin.pointerY, 0, viewportHeight.value - height.value)
     })
     const stopDrag = () => {
@@ -198,9 +229,9 @@ export function useFloatingWindow(
       const dx = e.clientX - origin.pointerX
       const dy = e.clientY - origin.pointerY
       if (dir.x === 1) {
-        width.value = clamp(origin.width + dx, MIN_WIDTH, viewportWidth.value)
+        width.value = clamp(origin.width + dx, MIN_WIDTH, pageRight.value - pageLeft.value)
       } else if (dir.x === -1) {
-        width.value = clamp(origin.width - dx, MIN_WIDTH, viewportWidth.value)
+        width.value = clamp(origin.width - dx, MIN_WIDTH, pageRight.value - pageLeft.value)
         x.value = origin.x + origin.width - width.value
       }
       if (dir.y === 1) {
@@ -223,10 +254,14 @@ export function useFloatingWindow(
 
   /** Resize by a fixed delta — the keyboard path on the bottom-right corner. */
   function resizeBy(dx: number, dy: number) {
-    width.value = clamp(width.value + dx, MIN_WIDTH, viewportWidth.value)
+    width.value = clamp(width.value + dx, MIN_WIDTH, pageRight.value - pageLeft.value)
     height.value = clamp(height.value + dy, MIN_HEIGHT, viewportHeight.value)
     persist()
   }
+
+  watch([pageLeft, pageRight, viewportHeight], () => {
+    if (isFloating.value) clampIntoViewport()
+  })
 
   watch(
     () => mode.value !== 'docked',
