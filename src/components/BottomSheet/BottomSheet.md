@@ -35,9 +35,19 @@ the screen height. Past that, the default slot scrolls.
 
 ### Closing
 
-The sheet closes on a click outside it, on `Escape`, and on a swipe down.
-`dismissible` is `true` by default. Set it to `false` to turn off all three at
-once, for a sheet that needs an answer.
+The sheet closes on a click outside it, on `Escape`, on a swipe down, and on
+the phone's Back. `dismissible` is `true` by default. Set it to `false` to turn
+off all four at once, for a sheet that needs an answer.
+
+### Back
+
+Back closes the top sheet instead of leaving the page. With stacked sheets,
+each Back closes one, top first. The URL does not change. Use
+[`useDismissOnBack`](../other/composables#usedismissonback) to give the same
+behavior to an overlay that is neither a sheet nor a dialog, such as a
+full-screen editor:
+
+<ComponentPreview name="BottomSheet-BackCloses" />
 
 ### Dragging
 
