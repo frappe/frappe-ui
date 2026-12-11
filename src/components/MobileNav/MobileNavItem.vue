@@ -81,9 +81,7 @@ const isCurrent = computed(() => {
   const target = resolvedRoute.value
   const current = globals?.$route
   if (!target || !current) return false
-  return target.name
-    ? current.name === target.name
-    : current.path === target.path
+  return current.path === target.path
 })
 
 // Explicit `active` wins (broad section highlight); otherwise fall back to the
