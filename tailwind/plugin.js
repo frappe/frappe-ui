@@ -161,6 +161,15 @@ let globalStyles = (theme) => ({
   'p:not(:where(.prose, .ProseMirror) *)': {
     lineHeight: '1.5',
   },
+  // Arabic letters join only when no letter-spacing sits between them, so
+  // Arabic text gets none. `:lang()` and `:dir()` match the element's own
+  // inherited language and direction, so a Latin block marked `lang="en"` or
+  // `dir="ltr"` inside an Arabic page keeps its tracking. The `:is([class])`
+  // selector raises the specificity to (0,2,0), above the single-class `text-*`
+  // and `prose` tracking, which Tailwind emits later in the cascade.
+  ':is(:lang(ar), :dir(rtl)), :is(:lang(ar), :dir(rtl)):is([class])': {
+    letterSpacing: '0',
+  },
   // Global keyboard focus indicator (espresso v2 focus/default token).
   // Lives in the base layer so any utility on the element can override it:
   // suppress with `focus-visible:outline-none`, retheme with
