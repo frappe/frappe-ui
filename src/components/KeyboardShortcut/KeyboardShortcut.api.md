@@ -6,10 +6,23 @@
 
   const propsData = [
   {
-    name: 'bg',
-    description: 'Background chip style.',
+    name: 'variant',
+    description: 'Key style. `ghost` draws plain glyphs; `subtle` and `outline` draw each key as a chip. Defaults to `ghost`.',
     required: false,
-    type: 'boolean'
+    type: '"subtle" | "outline" | "ghost"'
+  },
+  {
+    name: 'size',
+    description: 'Key size. Chips are 16, 20 and 24px (`Badge`\'s scale) with 11, 12 and 13px text; `ghost` text is 12, 13 and 14px. Defaults to `md`.',
+    required: false,
+    type: '"sm" | "md" | "lg"'
+  },
+  {
+    name: 'bg',
+    description: '',
+    required: false,
+    type: 'boolean',
+    deprecated: 'Use `variant="subtle"`.'
   },
   {
     name: 'combo',
@@ -19,7 +32,7 @@
   },
   {
     name: 'showPlus',
-    description: 'Draw `+` between keys. `\'auto\'` draws it only between two text keys: "Ctrl+K", but "⌘K" and "⇧F2". Plain mode only.',
+    description: 'Draw `+` between keys. `\'auto\'` draws it only between two text keys: "Ctrl+K", but "⌘K" and "⇧F2". `ghost` only.',
     required: false,
     type: 'boolean | "auto"',
     default: '"auto"'

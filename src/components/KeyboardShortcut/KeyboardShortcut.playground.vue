@@ -20,14 +20,34 @@ const knobs: Knob[] = [
     ].map((combo) => ({ label: combo, value: combo })),
     default: 'Mod+K',
   },
-  { name: 'bg', type: 'switch', default: false },
+  {
+    name: 'variant',
+    type: 'tabs',
+    default: 'ghost',
+    options: [
+      { label: 'ghost', value: 'ghost' },
+      { label: 'subtle', value: 'subtle' },
+      { label: 'outline', value: 'outline' },
+    ],
+  },
+  {
+    name: 'size',
+    type: 'tabs',
+    default: 'md',
+    options: [
+      { label: 'sm', value: 'sm' },
+      { label: 'md', value: 'md' },
+      { label: 'lg', value: 'lg' },
+    ],
+  },
   { name: 'useIcons', type: 'switch', default: true },
 ]
 
 function buildCode(v: Record<string, any>) {
   const attrs = []
   attrs.push(`combo="${v.combo}"`)
-  if (v.bg) attrs.push('bg')
+  if (v.variant !== 'ghost') attrs.push(`variant="${v.variant}"`)
+  if (v.size !== 'md') attrs.push(`size="${v.size}"`)
   if (!v.useIcons) attrs.push(':use-icons="false"')
   return ['<KeyboardShortcut', ...attrs.map((a) => '  ' + a), '/>'].join('\n')
 }
@@ -38,7 +58,8 @@ function buildCode(v: Record<string, any>) {
     <template #preview="{ values }">
       <KeyboardShortcut
         :combo="values.combo"
-        :bg="values.bg"
+        :variant="values.variant"
+        :size="values.size"
         :use-icons="values.useIcons"
       />
     </template>
