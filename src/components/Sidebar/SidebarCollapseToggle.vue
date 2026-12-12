@@ -1,5 +1,8 @@
 <template>
-  <SidebarItem :label="isCollapsed ? 'Expand' : 'Collapse'" @click="toggle">
+  <SidebarItem
+    :label="isCollapsed ? props.expandLabel : props.collapseLabel"
+    @click="toggle"
+  >
     <template #prefix>
       <span
         class="lucide-panel-right-open size-4 text-ink-gray-6 transition-transform duration-300 ease-in-out rtl:-scale-x-100"
@@ -13,6 +16,12 @@
 import { computed, inject } from 'vue'
 import SidebarItem from './SidebarItem.vue'
 import { sidebarCollapsedKey, sidebarToggleKey } from './types'
+import type { SidebarCollapseToggleProps } from './types'
+
+const props = withDefaults(defineProps<SidebarCollapseToggleProps>(), {
+  expandLabel: 'Expand',
+  collapseLabel: 'Collapse',
+})
 
 const isCollapsed = inject(
   sidebarCollapsedKey,

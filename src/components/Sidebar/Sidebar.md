@@ -36,7 +36,8 @@ list and the footer yourself with flex classes.
 
 A collapsed sidebar shows only icons. `SidebarCollapseToggle` switches between
 the two widths, and `SidebarLabel divider` turns a section label into a line
-while collapsed.
+while collapsed. Pass `expand-label` and `collapse-label` to translate the
+toggle's label.
 
 <ComponentPreview name="Sidebar-Collapsed" />
 
