@@ -5,7 +5,6 @@ import {
 } from '../shared/selection/utils'
 import type {
   ComboboxCustomOption,
-  ComboboxCustomOptionContext,
   ComboboxGroupedOption,
   ComboboxItemSlotProps,
   ComboboxItemSlots,
@@ -15,10 +14,13 @@ import type {
 } from './types'
 
 export {
+  buildCustomOptionContext,
   checkedItemClasses,
+  customOptionIsVisible,
   inputFontSizeClasses,
   itemClasses,
   itemRootSizeClasses,
+  matchesCustomOption,
   toItemListSize,
   triggerSizeClasses,
   triggerVariantClasses,
@@ -159,46 +161,6 @@ export function matchesSelectableOption(
   currentQuery: string,
 ) {
   return matchesByLabelOrValue(item, currentQuery)
-}
-
-/**
- * Consumer-declared visibility for a `type: 'custom'` row.
- *
- * `condition` is authoritative and runs even before the user has typed, so a
- * custom row can gate itself on selection state. It is NOT client filtering,
- * which is why `filterable: false` does not switch it off.
- */
-export function customOptionIsVisible(
-  item: NormalizedCustomOption,
-  currentQuery: string,
-) {
-  if (!item.condition) return true
-  return item.condition(buildCustomOptionContext(currentQuery))
-}
-
-/**
- * Client-side query filter for custom rows that declare no `condition`.
- *
- * This is ordinary substring filtering, so it runs on the same path as
- * selectable rows and is disabled by `filterable: false` — otherwise a
- * server-search combobox would silently lose its condition-less action rows.
- * Rows that declare a `condition` opt out entirely: `condition` already
- * decided, and filtering again would override it.
- */
-export function matchesCustomOption(
-  item: NormalizedCustomOption,
-  currentQuery: string,
-) {
-  if (item.condition) return true
-  if (!currentQuery) return true
-
-  return item.label.toLowerCase().includes(currentQuery.toLowerCase())
-}
-
-export function buildCustomOptionContext(
-  query: string,
-): ComboboxCustomOptionContext {
-  return { query }
 }
 
 export const inputClasses =

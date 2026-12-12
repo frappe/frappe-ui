@@ -38,15 +38,25 @@ import type {
 } from './types'
 import {
   EMPTY_VALUE_PREFIX,
+  buildCustomOptionContext,
+  customOptionIsVisible,
   inputFontSizeClasses,
+  isCustomValue,
   isGroupedOption,
+  isSelectableOption,
+  matchesCustomOption,
   matchesOption,
   normalizeMultiSelectOptions,
   triggerBaseClasses,
   triggerSizeClasses,
   triggerVariantClasses,
 } from './utils'
-import type { NormalizedOption } from './utils'
+import type {
+  NormalizedCustomOption,
+  NormalizedGroup,
+  NormalizedItem,
+  NormalizedOption,
+} from './utils'
 import { withInvalidBorder } from '../../utils/invalidBorder'
 
 defineOptions({
@@ -144,17 +154,21 @@ const normalizedGroups = computed(() =>
 )
 
 const allOptions = computed<NormalizedOption[]>(() =>
-  normalizedGroups.value.flatMap((group) => group.options),
+  normalizedGroups.value.flatMap((group) =>
+    group.options.filter(isSelectableOption),
+  ),
 )
 
 // The consumer's own option objects, untouched by normalization. Handed back
 // through `update:selectedOptions` so custom fields survive identity-intact —
 // the family rule is that anything returning an option returns the original.
 const rawOptions = computed<MultiSelectOption[]>(() =>
-  (props.options ?? []).flatMap((entry) => {
-    if (!entry) return []
-    return isGroupedOption(entry) ? entry.options : [entry]
-  }),
+  (props.options ?? [])
+    .flatMap((entry) => {
+      if (!entry) return []
+      return isGroupedOption(entry) ? entry.options : [entry]
+    })
+    .filter((entry): entry is MultiSelectOption => entry?.type !== 'custom'),
 )
 
 const { toInternal: getInternalValue, toExternal: toExternalValue } =
@@ -208,13 +222,18 @@ const triggerSizingText = computed(() => {
 
 const typedQuery = computed(() => (hasTypedSinceOpen.value ? query.value : ''))
 
-const filteredGroups = useFilteredGroups({
+const filteredGroups = useFilteredGroups<NormalizedItem, NormalizedGroup>({
   groups: normalizedGroups,
   open,
   hasTypedSinceOpen,
   query,
-  matches: matchesOption,
-  rank: (item, q) => rankMatch(item.label, q),
+  matches: (item, q) =>
+    item.type === 'custom'
+      ? matchesCustomOption(item, q)
+      : matchesOption(item, q),
+  rank: (item, q) => (item.type === 'custom' ? null : rankMatch(item.label, q)),
+  alwaysMatch: (item) =>
+    item.type !== 'custom' || customOptionIsVisible(item, typedQuery.value),
   filterable: () => props.filterable ?? true,
 })
 
@@ -327,11 +346,24 @@ const searchSlotProps = computed<MultiSelectSearchSlotProps>(() => ({
   focus: focusSearch,
 }))
 
+// reka toggles a custom row's value into the model unless its select is
+// prevented, so it is dropped here as well as in `handleCustomItemSelect`.
 function handleRootModelValueChange(value: unknown) {
   const values = Array.isArray(value) ? value : value == null ? [] : [value]
   setModel(
-    values.map((item) => toExternalValue(item)) as Array<string | number>,
+    values
+      .filter((item) => !isCustomValue(item))
+      .map((item) => toExternalValue(item)) as Array<string | number>,
   )
+}
+
+function handleCustomItemSelect(item: NormalizedCustomOption, event: Event) {
+  event.preventDefault()
+  if (item.disabled || props.disabled) return
+
+  item.onClick(buildCustomOptionContext(typedQuery.value))
+
+  if (!item.keepOpen) open.value = false
 }
 
 function handleRootOpenChange(value: boolean) {
@@ -608,6 +640,7 @@ defineSlots<MultiSelectSlots>()
                 :show-empty="showEmpty"
                 :slot-fns="slotFns"
                 :all-options="allOptions"
+                @select-custom="handleCustomItemSelect"
               />
 
               <template v-if="$slots.footer">
