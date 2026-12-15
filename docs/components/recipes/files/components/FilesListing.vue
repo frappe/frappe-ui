@@ -335,9 +335,10 @@ const ghostRows = widths.map((w, i) => ({ id: `ghost-${i}`, w }))
       <div class="contents">
         <List
           v-model:selection="selected"
+          :data-selecting="(phone && selecting) || undefined"
           :selectable="!phone || selecting"
           :columns="gridColumns"
-          class="-mx-3 flex flex-col gap-1 list-gap-3 list-row-px-3"
+          class="phone-select -mx-3 max-sm:-mx-1 flex flex-col gap-1 list-gap-3 list-row-px-3"
           :inert="loading"
           :aria-busy="loading"
           @contextmenu.capture="onListContext"
@@ -422,7 +423,7 @@ const ghostRows = widths.map((w, i) => ({ id: `ghost-${i}`, w }))
             >
               <button
                 type="button"
-                class="absolute inset-0 sm:rounded-[10px]"
+                class="absolute inset-0 rounded-[10px]"
                 :aria-label="`Open ${n.title}`"
                 @click.stop="onRow(n, $event)"
               />

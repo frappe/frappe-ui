@@ -1,0 +1,56 @@
+/* The checkbox column of a phone list slides in when selecting starts, and back out when it ends.
+   frappe-ui's List reveals the column as an animated start padding on every row, with a quick
+   scale on the checkbox. Here the same reveal is quieter: the column grows over 160ms, the checkbox
+   eases in from 8px to the left with a fade, no scale. Leaving takes 120ms. A list opts in with
+   the `phone-select` class and sets `data-selecting` while rows are being selected: a transition
+   runs on the style of the state it is going to, so that attribute picks the duration. */
+.phone-select [data-slot='list-row'],
+.phone-select [data-slot='list-group-header'],
+.phone-select [data-slot='list-header'] {
+  transition:
+    padding 120ms ease-out,
+    background-color 150ms;
+}
+.phone-select[data-selecting] [data-slot='list-row'],
+.phone-select[data-selecting] [data-slot='list-group-header'],
+.phone-select[data-selecting] [data-slot='list-header'] {
+  transition:
+    padding 160ms ease-out,
+    background-color 150ms;
+}
+
+.phone-select [data-slot='list-row-checkbox'],
+.phone-select [data-slot='list-header-checkbox'] {
+  transition:
+    transform 120ms ease-out,
+    opacity 120ms ease-out;
+}
+.phone-select[data-selecting] [data-slot='list-row-checkbox'],
+.phone-select[data-selecting] [data-slot='list-header-checkbox'] {
+  transition:
+    transform 160ms ease-out,
+    opacity 160ms ease-out;
+}
+/* The start and end states of the Transition: slid left and faded, never scaled. */
+.phone-select [data-slot='list-row-checkbox'].scale-0,
+.phone-select [data-slot='list-header-checkbox'].scale-0 {
+  scale: none;
+  transform: translateX(-8px);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-select [data-slot='list-row'],
+  .phone-select [data-slot='list-group-header'],
+  .phone-select [data-slot='list-header'],
+  .phone-select [data-slot='list-row-checkbox'],
+  .phone-select [data-slot='list-header-checkbox'] {
+    transition: none !important;
+  }
+}
+
+/* A pressed or selected row keeps the same rounded fill as on a desktop. frappe-ui rounds an
+   interactive row only from the sm breakpoint up, so on a phone the fill ran square to the edge. */
+.phone-select [data-slot='list-row'][data-interactive] {
+  border-radius: 10px;
+}

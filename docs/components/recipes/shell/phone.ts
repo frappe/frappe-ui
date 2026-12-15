@@ -1,3 +1,4 @@
+import './phoneSelect.css'
 import {
   computed,
   inject,

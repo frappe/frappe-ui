@@ -22,7 +22,7 @@ const onClick = useRowPress(
   <button
     ref="button"
     type="button"
-    class="absolute inset-0 select-none sm:rounded-5"
+    class="absolute inset-0 select-none rounded-5"
     :aria-label="`Open ${deal.org}`"
     @click.stop="onClick"
   />

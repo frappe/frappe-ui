@@ -16,7 +16,7 @@ const columns = {
 }
 // A header has a line under it, like the rows.
 // A phone shows the checkboxes only while selecting.
-const { selectable } = useSelectable(toRef(list, 'selection'))
+const { selectable, selecting } = useSelectable(toRef(list, 'selection'))
 const groupClass = 'mt-6 first:mt-0 [&_[data-slot=list-group-header]]:h-10'
 </script>
 
@@ -24,8 +24,9 @@ const groupClass = 'mt-6 first:mt-0 [&_[data-slot=list-group-header]]:h-10'
   <List
     v-model:selection="list.selection"
     :selectable="selectable"
+    :data-selecting="selecting || undefined"
     :columns="columns"
-    class="-mx-3 list-gap-3 list-row-px-3"
+    class="phone-select -mx-3 max-sm:-mx-1 list-gap-3 list-row-px-3"
   >
     <ListGroup
       v-for="group in taskGroups"

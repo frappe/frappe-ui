@@ -31,7 +31,7 @@ import DealOpen from './DealOpen.vue'
 // the rest on a line of its own.
 defineProps({ rows: { type: Array, required: true } })
 // A phone shows the checkboxes only while selecting.
-const { selectable } = useSelectable(toRef(list, 'selection'))
+const { selectable, selecting } = useSelectable(toRef(list, 'selection'))
 
 // The logo is its own column, like frappe-ui's feed layout, so
 // `divider="inset"` starts the lines at the name, not under the logo. The track
@@ -49,9 +49,10 @@ const wide = useMediaQuery('(min-width: 768px)')
   <List
     v-model:selection="list.selection"
     :selectable="selectable"
+    :data-selecting="selecting || undefined"
     :columns="columns"
     divider="inset"
-    class="-mx-3 list-gap-3 list-row-px-3"
+    class="phone-select -mx-3 max-sm:-mx-1 list-gap-3 list-row-px-3"
   >
     <ListHeader v-if="wide" class="sticky top-0 z-10 bg-surface-base">
       <!-- Spans the logo and name tracks, so the label starts at the far left. -->

@@ -32,15 +32,16 @@ const columns = {
 // The header names the columns, so it goes with them below `md`.
 const wide = useMediaQuery('(min-width: 768px)')
 // A phone shows the checkboxes only while selecting.
-const { selectable } = useSelectable(toRef(list, 'selection'))
+const { selectable, selecting } = useSelectable(toRef(list, 'selection'))
 </script>
 
 <template>
   <List
     v-model:selection="list.selection"
     :selectable="selectable"
+    :data-selecting="selecting || undefined"
     :columns="columns"
-    class="-mx-3 list-gap-3 list-row-px-3"
+    class="phone-select -mx-3 max-sm:-mx-1 list-gap-3 list-row-px-3"
   >
     <ListHeader v-if="wide" class="sticky top-0 z-10 bg-surface-base">
       <ListHeaderCell>Subject</ListHeaderCell>

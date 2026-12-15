@@ -95,14 +95,14 @@ const overlayBg = computed(() =>
     :value="thread.id"
     data-interactive
     :data-state="marked ? 'active' : 'inactive'"
-    class="group/row relative mb-1 cursor-pointer select-none sm:rounded-[10px] [&>[data-slot=list-divider]]:-top-0.5 [&>[data-slot=list-divider]]:ml-[30px]"
+    class="group/row relative mb-1 cursor-pointer select-none rounded-[10px] [&>[data-slot=list-divider]]:-top-0.5 [&>[data-slot=list-divider]]:ml-[30px]"
     :class="rowBg"
   >
     <ListCell>
       <button
         ref="opener"
         type="button"
-        class="absolute inset-0 select-none sm:rounded-[10px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-outline-gray-4"
+        class="absolute inset-0 select-none rounded-[10px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-outline-gray-4"
         :aria-label="`Open ${thread.subject}`"
         @click="onTap"
       />
@@ -110,10 +110,24 @@ const overlayBg = computed(() =>
       <div
         class="pointer-events-none relative flex w-full min-w-0 items-start gap-4 py-2"
       >
-        <!-- Always visible, centred on the sender line (19px) so it sits at the same x as the toolbar's select-all. -->
+        <!-- Centred on the sender line (19px) so it sits at the same x as the toolbar's select-all.
+             On a phone it has no width until a press starts selecting; then the column grows over
+             160ms and the checkbox eases in from 8px left, and every row does the same together.
+             Leaving takes 120ms. Reduced motion skips it. -->
         <div
-          v-if="!phone || selecting"
-          class="pointer-events-auto relative flex h-[19px] w-3.5 shrink-0 items-center after:absolute after:-inset-2 after:content-['']"
+          :inert="phone && !selecting"
+          :aria-hidden="phone && !selecting ? true : undefined"
+          class="pointer-events-auto relative flex h-[19px] shrink-0 items-center after:absolute after:-inset-2 after:content-['']"
+          :class="
+            phone
+              ? [
+                  'transition-[width,margin,opacity,transform] ease-out motion-reduce:transition-none',
+                  selecting
+                    ? 'w-3.5 duration-[160ms]'
+                    : '-me-4 w-0 -translate-x-2 opacity-0 duration-[120ms]',
+                ]
+              : 'w-3.5'
+          "
         >
           <Checkbox
             :model-value="selected"
@@ -243,6 +257,7 @@ const overlayBg = computed(() =>
                 variant="subtle"
                 :label="folder"
                 class="shrink-0"
+                :class="marked && '[span&]:bg-surface-gray-3'"
               />
             </template>
           </div>

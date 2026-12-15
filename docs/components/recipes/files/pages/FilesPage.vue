@@ -1007,7 +1007,9 @@ function retry() {
               @purge="purgeItems(selectedNodes)"
             />
             <template v-else>
-              <div class="flex min-w-0 max-w-64 flex-1 items-center gap-1">
+              <div
+                class="flex min-w-0 max-w-64 flex-1 items-center gap-1 max-sm:max-w-none"
+              >
                 <Button
                   class="min-w-0 max-w-full flex-1 [button&]:justify-start"
                   variant="outline"
