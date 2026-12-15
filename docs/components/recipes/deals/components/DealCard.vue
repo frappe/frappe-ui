@@ -1,5 +1,6 @@
 <script setup>
 import { Avatar, Badge, Button, Dropdown, HoverCard } from 'frappe-ui'
+import { dueText, money } from '../lib/deals'
 
 // Shared deal-card body for DealsDesktop — rendered both as the live board card
 // and as the drag ghost. `ghost` swaps the two interactive bits (actions menu,
@@ -28,7 +29,7 @@ const cardActions = [
         size="sm"
         shape="square"
       />
-      <span class="flex-1 truncate text-base font-medium text-ink-gray-9">
+      <span class="flex-1 truncate text-base-medium text-ink-gray-9">
         {{ deal.org }}
       </span>
       <!-- Ghost keeps the row height with an invisible button; the live card
@@ -50,8 +51,8 @@ const cardActions = [
       </Dropdown>
     </div>
     <div class="mt-2 flex items-center justify-between">
-      <span class="text-base font-semibold text-ink-gray-8">
-        {{ deal.value }}
+      <span class="text-base-semibold text-ink-gray-8">
+        {{ money(deal.amount) }}
       </span>
       <Badge variant="outline" :label="deal.tag" />
     </div>
@@ -86,7 +87,7 @@ const cardActions = [
             size="xl"
           />
           <div class="min-w-0">
-            <div class="truncate text-base font-medium text-ink-gray-9">
+            <div class="truncate text-base-medium text-ink-gray-9">
               {{ owners[deal.owner].name }}
             </div>
             <div class="truncate text-sm text-ink-gray-6">
@@ -100,7 +101,7 @@ const cardActions = [
       </HoverCard>
       <span class="flex items-center gap-1 text-sm text-ink-gray-5">
         <span class="lucide-calendar size-3.5" aria-hidden="true" />
-        {{ deal.due }}
+        {{ dueText(deal) }}
       </span>
     </div>
   </div>
