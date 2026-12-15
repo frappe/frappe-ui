@@ -54,12 +54,12 @@ import RecipeExample from '@/components/recipes/RecipeExample.vue'
 <RecipeExample base="tickets">
 <template #desktop>
 
-<<< ../components/recipes/TicketsDesktop.vue
+<<< ../components/recipes/Tickets.vue
 
 </template>
 <template #mobile>
 
-<<< ../components/recipes/TicketsMobile.vue
+<<< ../components/recipes/Tickets.vue
 
 </template>
 </RecipeExample>

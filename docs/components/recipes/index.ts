@@ -125,11 +125,11 @@ export const recipeGroups: RecipeGroup[] = [
     ],
     desktop: desktop(
       'tickets-desktop',
-      defineAsyncComponent(() => import('./TicketsDesktop.vue')),
+      defineAsyncComponent(() => import('./Tickets.vue')),
     ),
     mobile: mobile(
       'tickets-mobile',
-      defineAsyncComponent(() => import('./TicketsMobile.vue')),
+      defineAsyncComponent(() => import('./Tickets.vue')),
     ),
   },
   {
