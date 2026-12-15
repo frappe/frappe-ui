@@ -128,3 +128,15 @@
     transform: none;
   }
 }
+
+/* Phone rows sit 4px apart, the way Mail's do, so each pressed or selected row keeps its own
+   rounded fill and two selected neighbours never touch. The divider moves into the middle of
+   that gap. */
+@media (max-width: 639px) {
+  .phone-select [data-slot='list-row'] {
+    margin-bottom: 4px;
+  }
+  .phone-select [data-slot='list-row'] > [data-slot='list-divider'] {
+    top: -2px;
+  }
+}
