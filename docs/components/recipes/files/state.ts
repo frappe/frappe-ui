@@ -25,7 +25,6 @@ export const threads = ref<Thread[]>(structuredClone(seedThreads))
 export const versions = ref<Version[]>(structuredClone(seedVersions))
 
 // Chrome that several screens open
-export const panelOpen = ref(false) // phone: the locations sheet
 export const shortcutsOpen = ref(false)
 export const driveEmpty = ref(false) // set by the browse page's First use state
 

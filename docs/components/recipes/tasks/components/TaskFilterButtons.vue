@@ -1,5 +1,6 @@
 <script setup>
-import { Button, Dropdown } from 'frappe-ui'
+import { Button } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import {
   activeFilters,
   clearFilters,
@@ -35,7 +36,7 @@ const optionsOf = (field) => [
 
 <template>
   <div class="flex items-center gap-1">
-    <Dropdown
+    <PhoneDropdown
       v-for="field in filterKeys"
       :key="field"
       :options="optionsOf(field)"
@@ -47,7 +48,7 @@ const optionsOf = (field) => [
         icon-right="lucide-chevron-down"
         class="shrink-0"
       />
-    </Dropdown>
+    </PhoneDropdown>
     <!-- While the list is empty, its empty state carries this button. -->
     <Button
       v-if="activeFilters.length && !emptyKind"

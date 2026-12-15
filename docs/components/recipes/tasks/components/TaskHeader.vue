@@ -9,10 +9,13 @@ import {
   Dropdown,
   KeyboardShortcut,
   PageHeader,
+  PageHeaderMobile,
   toast,
   Tooltip,
   useKeyboardShortcut,
 } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
+import { usePhone } from '../../shell/phone'
 import { list, navIds, removeTask, taskById, tasks } from '../lib/tasks'
 
 // The header every variant of the task page shares: where you are, the way to
@@ -35,6 +38,7 @@ const next = computed(() => taskById(ids.value[index.value + 1]))
 // filters and remembered row the list had, as Esc does. On a phone the middle
 // crumb goes first, so the task id is never clipped.
 const narrow = useMediaQuery('(max-width: 639px)')
+const phone = usePhone()
 const fromMyTasks = computed(
   () => list.origin === 'list' && list.view === 'My tasks',
 )
@@ -61,6 +65,10 @@ const crumbs = computed(() => {
 })
 
 const goToList = () => router.push('/')
+function backToList() {
+  list.keyboard = true
+  goToList()
+}
 const goTo = (task) => task && router.push(`/tasks/${task.id}`)
 
 useKeyboardShortcut({
@@ -130,10 +138,35 @@ const menu = [
     onClick: confirmDelete,
   },
 ]
+const phoneMenu = [
+  { label: 'Copy link', icon: 'lucide-link', onClick: copyLink },
+  ...menu,
+]
 </script>
 
 <template>
-  <PageHeader>
+  <!-- On a phone: back to the list, the id, and the actions in one menu. Previous and next are
+       desktop-only, like J and K; Copy link joins the menu. -->
+  <PageHeaderMobile v-if="phone" :title="`#${task.id}`">
+    <template #prefix>
+      <Button
+        variant="ghost"
+        icon="lucide-chevron-left"
+        label="Back to tasks"
+        @click="backToList"
+      />
+    </template>
+    <template #suffix>
+      <PhoneDropdown :options="phoneMenu" title="Task">
+        <Button
+          variant="ghost"
+          icon="lucide-ellipsis"
+          aria-label="More actions"
+        />
+      </PhoneDropdown>
+    </template>
+  </PageHeaderMobile>
+  <PageHeader v-else>
     <div class="min-w-0 flex-1">
       <Breadcrumbs :items="crumbs" />
     </div>

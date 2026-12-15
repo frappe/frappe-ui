@@ -1,12 +1,18 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, h, ref, watch } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import {
+  Avatar,
   Breadcrumbs,
   Button,
   DesktopShell,
   KeyboardShortcut,
+  MobileNav,
+  MobileNavItem,
+  MobileShell,
   PageHeader,
+  PageHeaderMobile,
   ScrollArea,
   Sidebar,
   SidebarHeader,
@@ -15,6 +21,8 @@ import {
   useKeyboardShortcut,
 } from 'frappe-ui'
 import { useRecipeState } from '../../shell/recipeState'
+import PhoneOptionSheet from '../../shell/PhoneOptionSheet.vue'
+import { providePhone } from '../../shell/phone'
 import TicketListFrame from '../components/TicketListFrame.vue'
 import TicketSearch from '../components/TicketSearch.vue'
 import TicketHelpdesk from '../components/TicketHelpdesk.vue'
@@ -37,6 +45,9 @@ import {
 // the sidebar stays put.
 const props = defineProps({ id: { type: String, default: '' } })
 const router = useRouter()
+// Under `sm` the page is the phone's: a tab bar, a header per screen and sheets.
+const phone = useMediaQuery('(max-width: 639px)')
+providePhone(phone)
 const ticket = computed(() => (props.id ? ticketById(Number(props.id)) : null))
 
 // What the data looks like. Loading holds the skeleton still until it is
@@ -158,6 +169,28 @@ const helpdeskSettings = {
   ],
 }
 
+// The phone's sheets: the views and teams the sidebar lists, the bell and the account.
+const viewsOpen = ref(false)
+const youOpen = ref(false)
+const notificationsOpen = ref(false)
+const count = (label) => () =>
+  h('span', { class: 'text-sm text-ink-gray-5' }, String(viewCount(label)))
+const viewOptions = computed(() => [
+  ...[
+    { group: 'Views', items: views },
+    { group: 'Teams', items: teamViews },
+  ].map(({ group, items }) => ({
+    group,
+    options: items.map((v) => ({
+      label: v.label,
+      icon: v.icon,
+      selected: list.view === v.label,
+      slots: { suffix: count(v.label) },
+      onClick: () => openView(v.label),
+    })),
+  })),
+])
+
 // Search opens from the sidebar item or with Cmd/Ctrl+K, even while typing.
 const searchOpen = ref(false)
 useKeyboardShortcut({
@@ -171,9 +204,85 @@ useKeyboardShortcut({
 
 <template>
   <div class="h-screen w-full bg-surface-base text-ink-gray-9">
+    <MobileShell v-if="phone">
+      <TicketListFrame
+        v-if="!id"
+        :loading="loading"
+        @views="viewsOpen = true"
+      />
+
+      <div v-else-if="ticket" class="flex h-full flex-col">
+        <TicketHelpdesk :key="ticket.id" :ticket="ticket" />
+      </div>
+
+      <template v-else>
+        <PageHeaderMobile :title="`#${id}`">
+          <template #prefix>
+            <Button
+              variant="ghost"
+              icon="lucide-chevron-left"
+              label="Back to tickets"
+              @click="router.push('/')"
+            />
+          </template>
+        </PageHeaderMobile>
+        <div class="flex flex-col items-center gap-3 px-6 py-16 text-center">
+          <div class="rounded-full bg-surface-gray-2 p-3 text-ink-gray-5">
+            <span class="lucide-ticket-x size-6" aria-hidden="true" />
+          </div>
+          <p class="text-base-medium text-ink-gray-8">
+            This ticket isn't here anymore
+          </p>
+          <p class="text-p-sm text-ink-gray-5">
+            It was merged, deleted or never existed.
+          </p>
+        </div>
+      </template>
+
+      <PhoneOptionSheet
+        v-model:open="viewsOpen"
+        title="Views"
+        :options="viewOptions"
+      />
+      <SidebarFooter
+        v-model:you-open="youOpen"
+        v-model:notifications-open="notificationsOpen"
+        phone
+        :user="me"
+        :notifications="notifications"
+        :app="helpdeskSettings"
+      />
+
+      <template v-if="!id" #nav>
+        <MobileNav>
+          <MobileNavItem label="Tickets" icon="lucide-ticket" active />
+          <MobileNavItem
+            label="Search"
+            icon="lucide-search"
+            @click="searchOpen = true"
+          />
+          <MobileNavItem
+            label="Notifications"
+            icon="lucide-bell"
+            :active="notificationsOpen"
+            @click="notificationsOpen = true"
+          />
+          <MobileNavItem label="You" :active="youOpen" @click="youOpen = true">
+            <template #default="{ active }">
+              <Avatar
+                :label="me.name"
+                size="md"
+                :class="active ? 'ring-2 ring-outline-gray-4' : ''"
+              />
+            </template>
+          </MobileNavItem>
+        </MobileNav>
+      </template>
+    </MobileShell>
+
     <!-- The list scrolls inside the shell; the ticket owns its own scroll
          regions, so it gets the fixed-height pane. -->
-    <DesktopShell :scroll="!id">
+    <DesktopShell v-else :scroll="!id">
       <template #sidebar>
         <Sidebar width="14rem" class="relative border-r">
           <SidebarHeader

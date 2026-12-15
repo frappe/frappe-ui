@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
 import {
-  BottomSheet,
   DesktopShell,
   MobileNav,
   MobileNavItem,
@@ -13,7 +12,6 @@ import {
   SidebarItem,
   ScrollArea,
   Avatar,
-  Dropdown,
   KeyboardShortcut,
   KeyboardShortcutsDialog,
 } from 'frappe-ui'
@@ -25,11 +23,11 @@ import SidebarEdgeToggle from './shell/SidebarEdgeToggle.vue'
 import SidebarFooter from './shell/SidebarFooter.vue'
 import UploadTracker from './files/components/UploadTracker.vue'
 import UploadCollisionDialog from './files/components/UploadCollisionDialog.vue'
-import { useThemeMenu } from './files/lib/theme'
 import { ME } from './files/data'
-import { panelOpen, shortcutsOpen } from './files/state'
+import { byId, shortcutsOpen } from './files/state'
 import routes from './files/router'
 import { useRecipeRoutes } from './shell/recipeRoutes'
+import { providePhone } from './shell/phone'
 
 useRecipeRoutes(routes)
 const route = useRoute()
@@ -37,15 +35,6 @@ const wide = useMediaQuery('(min-width: 768px)')
 // The sidebar's edge line collapses it; the storage meter has no icon form, so
 // it goes while collapsed.
 const collapsed = ref(null)
-const themeMenu = useThemeMenu()
-const accountOptions = computed(() => [
-  {
-    group: 'Account',
-    hideLabel: true,
-    options: [{ label: ME.full_name, icon: 'lucide-user', disabled: true }],
-  },
-  { group: 'Appearance', hideLabel: true, options: [themeMenu.value] },
-])
 // The sidebar's foot: notifications, settings and the account.
 const user = {
   name: ME.full_name,
@@ -123,12 +112,22 @@ const filesSettings = {
   ],
 }
 const showShortcuts = () => (shortcutsOpen.value = true)
-watch(
-  () => route.fullPath,
-  () => (panelOpen.value = false),
-)
-watch(wide, (isWide) => isWide && (panelOpen.value = false))
 // A document or file preview owns the whole screen, as in Suite.
+providePhone(() => !wide.value)
+const youOpen = ref(false)
+const notificationsOpen = ref(false)
+// Which location the page belongs to, for the tab bar. A folder takes its place from where it
+// lives, as the sidebar does.
+const area = computed(() => {
+  const name = String(route.name)
+  if (['personal', 'shared', 'recent', 'starred', 'trash'].includes(name))
+    return name
+  if (name !== 'folder') return null
+  const folder = byId(String(route.params.id))
+  if (!folder) return 'personal'
+  if (folder.state === 'Trashed') return 'trash'
+  return folder.space === 'shared' ? 'shared' : 'personal'
+})
 const filesArea = computed(() =>
   ['personal', 'shared', 'recent', 'starred', 'trash', 'folder'].includes(
     String(route.name),
@@ -180,35 +179,66 @@ const filesArea = computed(() =>
       <RouterView />
     </DesktopShell>
 
+    <!-- Phone: the places you browse are the tab bar. Trash, the storage meter,
+         notifications and settings sit behind You. -->
     <MobileShell v-else>
       <RouterView />
-      <template #nav>
+      <SidebarFooter
+        v-model:you-open="youOpen"
+        v-model:notifications-open="notificationsOpen"
+        phone
+        :user="user"
+        :notifications="notifications"
+        :app="filesSettings"
+        :shortcuts="false"
+        :more="[{ label: 'Trash', icon: 'lucide-trash-2', route: '/trash' }]"
+      >
+        <template #you>
+          <div class="px-3 pb-3"><StorageMeter /></div>
+        </template>
+      </SidebarFooter>
+      <template v-if="filesArea" #nav>
         <MobileNav>
           <MobileNavItem
-            label="Files"
-            :active="true"
-            @click="filesArea ? (panelOpen = true) : $router.push('/')"
+            label="My files"
+            icon="lucide-folder"
+            route="/"
+            :active="area === 'personal'"
+          />
+          <MobileNavItem
+            label="Shared"
+            icon="lucide-users"
+            route="/shared-with-me"
+            :active="area === 'shared'"
+          />
+          <MobileNavItem
+            label="Recent"
+            icon="lucide-clock-3"
+            route="/recent"
+            :active="area === 'recent'"
+          />
+          <MobileNavItem
+            label="Starred"
+            icon="lucide-star"
+            route="/starred"
+            :active="area === 'starred'"
+          />
+          <MobileNavItem
+            label="You"
+            :active="youOpen || area === 'trash'"
+            @click="youOpen = true"
           >
-            <span
-              class="lucide-folder size-6 text-ink-gray-8"
-              aria-hidden="true"
-            />
+            <template #default="{ active }">
+              <Avatar
+                :label="ME.full_name"
+                size="md"
+                :class="active ? 'ring-2 ring-outline-gray-4' : ''"
+              />
+            </template>
           </MobileNavItem>
-          <Dropdown :options="accountOptions" side="top" align="end">
-            <MobileNavItem label="Account">
-              <Avatar :label="ME.full_name" size="md" />
-            </MobileNavItem>
-          </Dropdown>
         </MobileNav>
       </template>
     </MobileShell>
-
-    <BottomSheet v-if="!wide" v-model:open="panelOpen" title="Files">
-      <div class="px-3 pb-8">
-        <AreaNav />
-        <div class="mt-4"><StorageMeter /></div>
-      </div>
-    </BottomSheet>
 
     <SearchPalette />
     <UploadTracker />

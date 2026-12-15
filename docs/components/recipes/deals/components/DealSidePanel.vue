@@ -1,15 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import {
-  Avatar,
-  Badge,
-  Button,
-  Dropdown,
-  ScrollArea,
-  toast,
-  Tooltip,
-} from 'frappe-ui'
+import { Avatar, Badge, Button, ScrollArea, toast, Tooltip } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import { List, ListCell, ListRow } from 'frappe-ui/list'
 import {
   addContact,
@@ -164,7 +157,11 @@ const orgFields = [
 
     <DealPanelSection title="Contacts" :count="deal.contacts.length">
       <template #actions>
-        <Dropdown v-if="addOptions.length" :options="addOptions" align="end">
+        <PhoneDropdown
+          v-if="addOptions.length"
+          :options="addOptions"
+          align="end"
+        >
           <Tooltip text="Add contact">
             <Button
               variant="ghost"
@@ -173,7 +170,7 @@ const orgFields = [
               aria-label="Add contact"
             />
           </Tooltip>
-        </Dropdown>
+        </PhoneDropdown>
       </template>
       <p v-if="!deal.contacts.length" class="text-p-sm text-ink-gray-5">
         No contacts on this deal.
@@ -211,14 +208,14 @@ const orgFields = [
             </div>
           </ListCell>
           <ListCell class="justify-end">
-            <Dropdown :options="menuOf(c)" align="end">
+            <PhoneDropdown :options="menuOf(c)" align="end">
               <Button
                 variant="ghost"
                 :size="narrow ? 'lg' : 'sm'"
                 icon="lucide-ellipsis"
                 :aria-label="`More actions for ${c.name}`"
               />
-            </Dropdown>
+            </PhoneDropdown>
           </ListCell>
         </ListRow>
       </List>

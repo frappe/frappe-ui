@@ -10,10 +10,13 @@ import {
   Dropdown,
   ErrorMessage,
   ScrollArea,
+  PageHeaderMobile,
   Skeleton,
   Tooltip,
   toast,
 } from 'frappe-ui'
+import PhoneOptionSheet from '../../shell/PhoneOptionSheet.vue'
+import { usePhone } from '../../shell/phone'
 import SuiteComposeForm from './SuiteComposeForm.vue'
 import SuiteTip from './SuiteTip.vue'
 import StarFilled from './StarFilled.vue'
@@ -239,6 +242,42 @@ const snoozeOptions = computed(() => {
   ]
 })
 
+// On a phone the header carries Back, Archive, Trash and a menu; the menu's
+// sheet holds the rest, and Move to and Snooze open sheets of their own.
+const phone = usePhone()
+const moreOpen = ref(false)
+const moveOpen = ref(false)
+const snoozeOpen = ref(false)
+const moreOptions = computed(() => [
+  {
+    label: unread.value ? 'Mark as read' : 'Mark as unread',
+    icon: unread.value ? 'lucide-mail-open' : 'lucide-mail',
+    onClick: finish(() => setSeen([thread.value!.id], unread.value)),
+  },
+  {
+    label: 'Move to…',
+    icon: 'lucide-folder-input',
+    onClick: () => (moveOpen.value = true),
+  },
+  {
+    label: 'Snooze…',
+    icon: 'lucide-alarm-clock',
+    onClick: () => (snoozeOpen.value = true),
+  },
+  {
+    label: 'Previous conversation',
+    icon: 'lucide-chevron-up',
+    disabled: !props.hasPrev,
+    onClick: () => emit('prev'),
+  },
+  {
+    label: 'Next conversation',
+    icon: 'lucide-chevron-down',
+    disabled: !props.hasNext,
+    onClick: () => emit('next'),
+  },
+])
+
 // Custom snooze time.
 const pickOpen = ref(false)
 const pickAt = ref(
@@ -334,8 +373,43 @@ defineExpose({ openReply, forward })
 
 <template>
   <section class="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-surface-base">
+    <!-- On a phone: Back, then Archive, Trash and a menu. -->
+    <PageHeaderMobile v-if="phone">
+      <template #prefix>
+        <Button
+          variant="ghost"
+          icon="lucide-chevron-left"
+          label="Back"
+          @click="emit('back')"
+        />
+      </template>
+      <template v-if="thread && state === 'ready'" #suffix>
+        <div class="flex items-center">
+          <Button
+            variant="ghost"
+            icon="lucide-archive"
+            label="Archive"
+            @click="finish(() => archive([thread!.id]))()"
+          />
+          <Button
+            variant="ghost"
+            icon="lucide-trash-2"
+            label="Move to Trash"
+            @click="finish(() => trash([thread!.id]))()"
+          />
+          <Button
+            variant="ghost"
+            icon="lucide-ellipsis"
+            label="More actions"
+            @click="moreOpen = true"
+          />
+        </div>
+      </template>
+    </PageHeaderMobile>
+
     <!-- Header: sticky, actions on the left, conversation stepper on the right. -->
     <header
+      v-else
       class="flex h-12 shrink-0 items-center gap-1 border-b border-outline-gray-1 px-3.5"
     >
       <Button
@@ -412,6 +486,22 @@ defineExpose({ openReply, forward })
         </SuiteTip>
       </div>
     </header>
+
+    <PhoneOptionSheet
+      v-model:open="moreOpen"
+      title="Conversation"
+      :options="moreOptions"
+    />
+    <PhoneOptionSheet
+      v-model:open="moveOpen"
+      title="Move to"
+      :options="moveOptions"
+    />
+    <PhoneOptionSheet
+      v-model:open="snoozeOpen"
+      title="Snooze"
+      :options="snoozeOptions"
+    />
 
     <!-- Loading -->
     <!-- Loading: a ghost of the real conversation. Same frame, subject, message cards and foot,

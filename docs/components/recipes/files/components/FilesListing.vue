@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePhone } from '../../shell/phone'
 import { computed, ref } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import {
@@ -50,7 +51,10 @@ const props = defineProps<{
 }>()
 const shown = computed(() => props.cols)
 const selected = defineModel<string[]>('selected', { required: true })
-const emit = defineEmits<{ open: [node: DriveNode, event: MouseEvent] }>()
+const emit = defineEmits<{
+  open: [node: DriveNode, event: MouseEvent]
+  actions: [node: DriveNode]
+}>()
 
 const selecting = computed(() => selected.value.length > 0)
 const isOn = (n: DriveNode) => selected.value.includes(n.id)
@@ -153,6 +157,9 @@ const GHOST_NODE = {
   mime: null,
   favourite: false,
 }
+
+// On a phone a row's actions open a sheet, which the page draws from the same menu.
+const phone = usePhone()
 
 // One right-click menu for the whole list. ContextMenu stamps its own data-slot on whatever it
 // wraps, so it can't wrap each row without breaking the list's row styling and dividers.
@@ -293,7 +300,19 @@ const ghostRows = widths.map((w, i) => ({ id: `ghost-${i}`, w }))
                 class="pointer-events-none [&_input]:mt-0"
               />
             </span>
-            <Dropdown v-if="!selecting" :options="menuFor(n)" align="end">
+            <Button
+              v-if="!selecting && phone"
+              class="absolute end-2 top-2"
+              :class="
+                onImage &&
+                'backdrop-blur-sm [button&]:bg-black/30 [button&]:text-white [button&]:hover:bg-black/50'
+              "
+              icon="lucide-ellipsis"
+              variant="ghost"
+              :aria-label="`Actions for ${n.title}`"
+              @click.stop="emit('actions', n)"
+            />
+            <Dropdown v-else-if="!selecting" :options="menuFor(n)" align="end">
               <Button
                 class="absolute end-2 top-2 [button&]:transition-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/card:opacity-100 [@media(hover:hover)]:group-focus-within/card:opacity-100 [@media(hover:hover)]:data-[state=open]:opacity-100"
                 :class="[
@@ -463,7 +482,15 @@ const ghostRows = widths.map((w, i) => ({ id: `ghost-${i}`, w }))
               {{ formatModified(openedLabel ? n.opened : n.modified) }}
             </ListCell>
             <ListCell class="relative justify-end">
+              <Button
+                v-if="phone"
+                variant="ghost"
+                icon="lucide-ellipsis"
+                :aria-label="`Actions for ${n.title}`"
+                @click.stop="emit('actions', n)"
+              />
               <Dropdown
+                v-else
                 :options="menuFor(n)"
                 align="end"
                 :button="{

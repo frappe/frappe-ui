@@ -4,9 +4,11 @@ import {
   Breadcrumbs,
   Button,
   PageHeader,
+  PageHeaderMobile,
   Skeleton,
   useKeyboardShortcut,
 } from 'frappe-ui'
+import { usePhone } from '../../shell/phone'
 import { useOpenTicket } from '../lib/openTicket'
 import { emptyKind, list, navIds, shown, ticketById } from '../lib/tickets'
 import TicketListEmpty from './TicketListEmpty.vue'
@@ -18,6 +20,9 @@ import TicketToolbar from './TicketToolbar.vue'
 // Everything around the table: the header, the toolbar, the empty states, the
 // count, the selection bar, the New ticket dialog and the keyboard.
 const props = defineProps({ loading: Boolean })
+// On a phone the header is the view's name with the views button and New ticket as an icon.
+const phone = usePhone()
+defineEmits(['views'])
 const newOpen = ref(false)
 const open = useOpenTicket()
 
@@ -130,7 +135,25 @@ watch(
 </script>
 
 <template>
-  <PageHeader>
+  <PageHeaderMobile v-if="phone" :title="list.view">
+    <template #prefix>
+      <Button
+        variant="ghost"
+        icon="lucide-panel-left"
+        label="Views"
+        @click="$emit('views')"
+      />
+    </template>
+    <template #suffix>
+      <Button
+        variant="ghost"
+        icon="lucide-square-pen"
+        label="New ticket"
+        @click="newOpen = true"
+      />
+    </template>
+  </PageHeaderMobile>
+  <PageHeader v-else>
     <Breadcrumbs :items="[{ label: list.view }]" />
     <div class="flex items-center gap-2">
       <Button

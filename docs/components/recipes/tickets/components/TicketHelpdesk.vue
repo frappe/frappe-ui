@@ -6,6 +6,7 @@ import TicketHeader from './TicketHeader.vue'
 import TicketHelpdeskComposer from './TicketHelpdeskComposer.vue'
 import TicketHelpdeskTimeline from './TicketHelpdeskTimeline.vue'
 import TicketSidePanel from './TicketSidePanel.vue'
+import TicketStatusMenu from './TicketStatusMenu.vue'
 
 // The ticket page: tabs over the main area, the conversation in a 720px column,
 // a flat side panel on the right and Helpdesk's composer under the conversation.
@@ -83,6 +84,7 @@ const showDetails = computed(() => narrow.value && filter.value === 'details')
                   {{ ticket.contact.name }} · {{ ticket.contact.company }} · via
                   {{ ticket.via }}
                 </p>
+                <div class="mt-3"><TicketStatusMenu :ticket="ticket" /></div>
               </div>
               <TicketHelpdeskTimeline :ticket="ticket" :filter="filter" />
             </div>

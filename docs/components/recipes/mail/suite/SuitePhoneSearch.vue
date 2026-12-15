@@ -3,7 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import dayjs from 'dayjs'
-import { Badge, Button, Dropdown, FormControl, PageHeader } from 'frappe-ui'
+import {
+  Badge,
+  Button,
+  Dropdown,
+  FormControl,
+  PageHeaderMobile,
+} from 'frappe-ui'
 import SuiteSearchPersonSheet from './SuiteSearchPersonSheet.vue'
 import SuiteSearchDateSheet from './SuiteSearchDateSheet.vue'
 import {
@@ -120,41 +126,41 @@ const extras = computed(() =>
 
 <template>
   <header class="shrink-0 border-b border-outline-gray-1">
-    <PageHeader class="[header&]:border-b-0">
-      <div class="flex w-full items-center gap-1">
+    <PageHeaderMobile>
+      <template #prefix>
         <Button
           variant="ghost"
-          icon="lucide-arrow-left"
+          icon="lucide-chevron-left"
           label="Back to mail"
           @click="router.push('/')"
         />
-        <FormControl
-          v-model="text"
-          type="text"
-          placeholder="Search"
-          autocomplete="off"
-          autofocus
-          class="min-w-0 flex-1"
-        >
-          <template #prefix>
-            <span
-              class="lucide-search size-4 text-ink-gray-5"
-              aria-hidden="true"
-            />
-          </template>
-          <template #suffix>
-            <Button
-              v-if="text"
-              variant="ghost"
-              size="xs"
-              icon="lucide-x"
-              label="Clear search"
-              @click="text = ''"
-            />
-          </template>
-        </FormControl>
-      </div>
-    </PageHeader>
+      </template>
+      <FormControl
+        v-model="text"
+        type="text"
+        placeholder="Search"
+        autocomplete="off"
+        autofocus
+        class="min-w-0 flex-1"
+      >
+        <template #prefix>
+          <span
+            class="lucide-search size-4 text-ink-gray-5"
+            aria-hidden="true"
+          />
+        </template>
+        <template #suffix>
+          <Button
+            v-if="text"
+            variant="ghost"
+            size="xs"
+            icon="lucide-x"
+            label="Clear search"
+            @click="text = ''"
+          />
+        </template>
+      </FormControl>
+    </PageHeaderMobile>
 
     <div class="flex items-center gap-2 overflow-x-auto px-3 pb-2 pt-1">
       <Dropdown :options="folderOptions">

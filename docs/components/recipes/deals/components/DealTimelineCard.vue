@@ -1,5 +1,6 @@
 <script setup>
-import { Avatar, Button, Divider, Dropdown, Tooltip } from 'frappe-ui'
+import { Avatar, Button, Divider, Tooltip } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import { CommentKit, Editor, EditorContent } from 'frappe-ui/editor'
 import { imageOf, richText, ui } from '../lib/deals'
 import { toast } from 'frappe-ui'
@@ -76,7 +77,7 @@ const menuOf = (item) => [
           <span class="shrink-0 tabular-nums">{{ item.time }}</span>
         </div>
       </div>
-      <Dropdown :options="menuOf(item)" align="end">
+      <PhoneDropdown :options="menuOf(item)" align="end">
         <Button
           size="lg"
           variant="ghost"
@@ -84,7 +85,7 @@ const menuOf = (item) => [
           icon="lucide-ellipsis"
           aria-label="More actions"
         />
-      </Dropdown>
+      </PhoneDropdown>
     </div>
     <div v-else class="flex h-10 items-center gap-2 pl-3 pr-3">
       <template v-if="item.type === 'email'">
@@ -121,7 +122,7 @@ const menuOf = (item) => [
           @click="reply"
         />
       </template>
-      <Dropdown :options="moreMenu" align="end" class="shrink-0">
+      <PhoneDropdown :options="moreMenu" align="end" class="shrink-0">
         <Button
           variant="ghost"
           size="sm"
@@ -129,7 +130,7 @@ const menuOf = (item) => [
           icon="lucide-ellipsis"
           aria-label="More actions"
         />
-      </Dropdown>
+      </PhoneDropdown>
       <span class="shrink-0 pl-1 text-sm tabular-nums text-ink-gray-5">{{
         item.time
       }}</span>

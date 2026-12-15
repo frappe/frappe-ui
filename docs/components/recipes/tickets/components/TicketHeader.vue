@@ -9,6 +9,7 @@ import {
   Dropdown,
   KeyboardShortcut,
   PageHeader,
+  PageHeaderMobile,
   toast,
   Tooltip,
   useKeyboardShortcut,
@@ -24,6 +25,8 @@ import {
   ticketById,
   tickets,
 } from '../lib/tickets'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
+import { usePhone } from '../../shell/phone'
 import TicketMergeDialog from './TicketMergeDialog.vue'
 
 // The header every layout of the ticket page shares: where you are, the way to
@@ -49,6 +52,7 @@ const next = computed(() => ticketById(ids.value[index.value + 1]))
 // list with the filters and remembered row it had, as Esc does. On a phone the
 // first crumb goes, so the id is never clipped.
 const narrow = useMediaQuery('(max-width: 639px)')
+const phone = usePhone()
 function showList(view) {
   if (view) list.view = view
   list.keyboard = true
@@ -149,50 +153,29 @@ const menu = [
 
 <template>
   <!-- On a phone: back to the list it came from, the id, the status and the
-       menu. Previous and next are desktop-only, like J and K. -->
-  <PageHeader v-if="narrow">
-    <div class="flex min-w-0 flex-1 items-center gap-1">
+       menu. Previous and next are desktop-only, like J and K. Status and the
+       menu open as sheets. -->
+  <PageHeaderMobile v-if="phone" :title="`#${ticket.id}`">
+    <template #prefix>
       <Button
         variant="ghost"
         size="lg"
-        class="-ml-2 shrink-0"
-        icon="lucide-arrow-left"
+        icon="lucide-chevron-left"
         aria-label="Back to tickets"
         @click="backToList"
       />
-      <span class="truncate text-base-medium tabular-nums text-ink-gray-8"
-        >#{{ ticket.id }}</span
-      >
-    </div>
-    <div class="flex shrink-0 items-center gap-1">
-      <Dropdown :options="statusOptions" align="end">
+    </template>
+    <template #suffix>
+      <PhoneDropdown :options="menu" title="Ticket">
         <Button
           size="lg"
-          variant="subtle"
-          :label="ticket.status"
-          icon-right="lucide-chevron-down"
-          :aria-label="`Status: ${ticket.status}`"
-        >
-          <template #prefix>
-            <span
-              class="size-2 rounded-full"
-              :class="statusDot[ticket.status]"
-              aria-hidden="true"
-            />
-          </template>
-        </Button>
-      </Dropdown>
-      <Dropdown :options="menu" align="end">
-        <Button
-          size="lg"
-          class="-mr-2"
           variant="ghost"
           icon="lucide-ellipsis"
           aria-label="More actions"
         />
-      </Dropdown>
-    </div>
-  </PageHeader>
+      </PhoneDropdown>
+    </template>
+  </PageHeaderMobile>
   <PageHeader v-else>
     <div class="min-w-0 flex-1">
       <Breadcrumbs :items="crumbs" />

@@ -2,12 +2,12 @@
 import { computed } from 'vue'
 import {
   Button,
-  Dropdown,
   KeyboardShortcut,
   toast,
   Tooltip,
   useKeyboardShortcut,
 } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import {
   list,
   ownerKeys,
@@ -78,16 +78,16 @@ useKeyboardShortcut({
         >
           {{ count }} selected
         </span>
-        <Dropdown :options="ownerOptions" side="top">
+        <PhoneDropdown :options="ownerOptions" side="top">
           <Button variant="ghost" icon-left="lucide-user-plus" label="Assign" />
-        </Dropdown>
-        <Dropdown :options="statusOptions" side="top">
+        </PhoneDropdown>
+        <PhoneDropdown :options="statusOptions" side="top">
           <Button
             variant="ghost"
             icon-left="lucide-circle-dot"
             label="Set status"
           />
-        </Dropdown>
+        </PhoneDropdown>
         <Tooltip>
           <Button
             variant="ghost"

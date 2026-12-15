@@ -1,14 +1,7 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue'
-import {
-  Avatar,
-  Badge,
-  Button,
-  Divider,
-  Dropdown,
-  Tooltip,
-  toast,
-} from 'frappe-ui'
+import { Avatar, Badge, Button, Divider, Tooltip, toast } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import { CommentKit, Editor, EditorContent } from 'frappe-ui/editor'
 import { useMediaQuery } from '@vueuse/core'
 import {
@@ -219,7 +212,7 @@ watch(() => [props.ticket.id, props.ticket.conversation.length], scrollToEnd, {
                     }}</span>
                   </div>
                 </div>
-                <Dropdown :options="menuOf(row.item)" align="end">
+                <PhoneDropdown :options="menuOf(row.item)" align="end">
                   <Button
                     size="lg"
                     variant="ghost"
@@ -227,7 +220,7 @@ watch(() => [props.ticket.id, props.ticket.conversation.length], scrollToEnd, {
                     icon="lucide-ellipsis"
                     aria-label="More actions"
                   />
-                </Dropdown>
+                </PhoneDropdown>
               </div>
               <div v-else class="flex h-10 items-center gap-2 pl-3 pr-3">
                 <template v-if="row.item.type === 'email'">
@@ -278,7 +271,7 @@ watch(() => [props.ticket.id, props.ticket.conversation.length], scrollToEnd, {
                     @click="reply"
                   />
                 </template>
-                <Dropdown :options="moreMenu" align="end" class="shrink-0">
+                <PhoneDropdown :options="moreMenu" align="end" class="shrink-0">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -286,7 +279,7 @@ watch(() => [props.ticket.id, props.ticket.conversation.length], scrollToEnd, {
                     icon="lucide-ellipsis"
                     aria-label="More actions"
                   />
-                </Dropdown>
+                </PhoneDropdown>
                 <span
                   class="shrink-0 pl-1 text-sm tabular-nums text-ink-gray-5"
                   >{{ row.item.time }}</span

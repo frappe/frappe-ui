@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Button, Dropdown } from 'frappe-ui'
+import PhoneOptionSheet from '../../shell/PhoneOptionSheet.vue'
 import { can, type Handlers } from '../lib/menu'
 import type { DriveNode } from '../lib/files'
 
@@ -35,6 +36,8 @@ const label = computed(() =>
     : `${props.items.length} selected`,
 )
 const icons = computed(() => !props.isDesktop)
+// On a phone the menu is a sheet.
+const menuOpen = ref(false)
 </script>
 
 <template>
@@ -114,8 +117,20 @@ const icons = computed(() => !props.isDesktop)
         @click="emit('removeRecent')"
       />
     </template>
+    <template v-if="menu && !isDesktop">
+      <Button
+        icon="lucide-ellipsis"
+        aria-label="More actions"
+        @click="menuOpen = true"
+      />
+      <PhoneOptionSheet
+        v-model:open="menuOpen"
+        :title="items[0]?.title"
+        :options="menu"
+      />
+    </template>
     <Dropdown
-      v-if="menu"
+      v-else-if="menu"
       :options="menu"
       align="start"
       :button="{

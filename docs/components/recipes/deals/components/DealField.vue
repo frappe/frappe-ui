@@ -1,7 +1,8 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import { Avatar, Button, Dropdown, TextInput } from 'frappe-ui'
+import { Avatar, Button, TextInput } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import {
   employeeBands,
   fmtDate,
@@ -115,7 +116,7 @@ const ownerOptions = computed(() =>
 </script>
 
 <template>
-  <Dropdown v-if="cfg.kind === 'owner'" :options="ownerOptions">
+  <PhoneDropdown v-if="cfg.kind === 'owner'" :options="ownerOptions">
     <Button
       variant="ghost"
       :size="size"
@@ -131,9 +132,9 @@ const ownerOptions = computed(() =>
       </template>
       <span class="truncate">{{ owners[deal.owner].name }}</span>
     </Button>
-  </Dropdown>
+  </PhoneDropdown>
 
-  <Dropdown v-else-if="cfg.kind === 'menu'" :options="menuOptions">
+  <PhoneDropdown v-else-if="cfg.kind === 'menu'" :options="menuOptions">
     <Button
       variant="ghost"
       :size="size"
@@ -145,7 +146,7 @@ const ownerOptions = computed(() =>
         >Add {{ cfg.label.toLowerCase() }}</span
       >
     </Button>
-  </Dropdown>
+  </PhoneDropdown>
 
   <!-- Text, number and date: the value, or its editor. -->
   <div

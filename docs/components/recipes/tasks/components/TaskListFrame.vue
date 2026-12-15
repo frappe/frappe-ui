@@ -1,6 +1,13 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Breadcrumbs, Button, PageHeader, useKeyboardShortcut } from 'frappe-ui'
+import {
+  Breadcrumbs,
+  Button,
+  PageHeader,
+  PageHeaderMobile,
+  useKeyboardShortcut,
+} from 'frappe-ui'
+import { usePhone } from '../../shell/phone'
 import { useOpenTask } from '../lib/openTask'
 import { emptyKind, list, navIds, taskById, taskRows } from '../lib/tasks'
 import TaskListEmpty from './TaskListEmpty.vue'
@@ -12,6 +19,8 @@ import TaskSelectionBar from './TaskSelectionBar.vue'
 // selection bar, the New task dialog and the keyboard. The list itself is the
 // slot.
 const newOpen = ref(false)
+// On a phone the header is the view's name with New task as an icon.
+const phone = usePhone()
 const open = useOpenTask()
 
 // J and K move the active row, Enter opens it, X selects it. They stand down
@@ -123,7 +132,17 @@ watch(
 </script>
 
 <template>
-  <PageHeader>
+  <PageHeaderMobile v-if="phone" :title="list.view">
+    <template #suffix>
+      <Button
+        variant="ghost"
+        icon="lucide-square-pen"
+        label="New task"
+        @click="newOpen = true"
+      />
+    </template>
+  </PageHeaderMobile>
+  <PageHeader v-else>
     <Breadcrumbs :items="[{ label: list.view }]" />
     <div class="flex items-center gap-2">
       <Button

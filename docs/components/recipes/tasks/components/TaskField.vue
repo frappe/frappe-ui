@@ -1,13 +1,7 @@
 <script setup>
 import { computed } from 'vue'
-import {
-  Avatar,
-  Button,
-  DatePicker,
-  Dropdown,
-  MultiSelect,
-  Tag,
-} from 'frappe-ui'
+import { Avatar, Button, DatePicker, MultiSelect, Tag } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import {
   dueInfo,
   imageOf,
@@ -80,7 +74,7 @@ const due = computed(() => dueInfo(props.task.due, props.task.status))
 </script>
 
 <template>
-  <Dropdown v-if="field === 'status'" :options="statusOptions">
+  <PhoneDropdown v-if="field === 'status'" :options="statusOptions">
     <Button
       variant="ghost"
       size="sm"
@@ -96,9 +90,9 @@ const due = computed(() => dueInfo(props.task.due, props.task.status))
       </template>
       {{ statusLabel(task.status) }}
     </Button>
-  </Dropdown>
+  </PhoneDropdown>
 
-  <Dropdown v-else-if="field === 'priority'" :options="priorityOptions">
+  <PhoneDropdown v-else-if="field === 'priority'" :options="priorityOptions">
     <Button
       variant="ghost"
       size="sm"
@@ -114,7 +108,7 @@ const due = computed(() => dueInfo(props.task.due, props.task.status))
       </template>
       {{ task.priority }}
     </Button>
-  </Dropdown>
+  </PhoneDropdown>
 
   <MultiSelect
     v-else-if="field === 'assignees'"

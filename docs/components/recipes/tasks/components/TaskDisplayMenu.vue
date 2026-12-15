@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
-import { Button, Dropdown } from 'frappe-ui'
+import { Button } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import { inProject, list } from '../lib/tasks'
 
 // How the list is laid out: grouping, order, and whether finished tasks show.
@@ -49,7 +50,7 @@ const options = computed(() => [
 </script>
 
 <template>
-  <Dropdown :options="options" align="end">
+  <PhoneDropdown :options="options" align="end">
     <Button icon-left="lucide-sliders-horizontal" label="Display" />
-  </Dropdown>
+  </PhoneDropdown>
 </template>

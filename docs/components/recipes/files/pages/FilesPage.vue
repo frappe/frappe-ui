@@ -16,6 +16,7 @@ import {
 } from 'frappe-ui'
 import { openSearch } from '../lib/search'
 import { useRecipeState } from '../../shell/recipeState'
+import PhoneOptionSheet from '../../shell/PhoneOptionSheet.vue'
 import FilesListing from '../components/FilesListing.vue'
 import SelectionBar from '../components/SelectionBar.vue'
 import ViewSettings from '../components/ViewSettings.vue'
@@ -36,7 +37,6 @@ import {
   markOpened,
   move,
   nodes,
-  panelOpen,
   parentIsActive,
   pathOf,
   purge,
@@ -641,6 +641,14 @@ const singleMenu = computed(() =>
   selectedNodes.value.length === 1 ? menuFor(selectedNodes.value[0]) : null,
 )
 
+const newSheetOpen = ref(false)
+const moreSheetOpen = ref(false)
+const actionsNode = ref<DriveNode | null>(null)
+const actionsOpen = computed({
+  get: () => !!actionsNode.value,
+  set: (open) => !open && (actionsNode.value = null),
+})
+
 const newMenu = computed(() => [
   {
     group: 'Create',
@@ -836,7 +844,7 @@ function retry() {
         />
       </div>
     </PageHeader>
-    <PageHeaderMobile v-else>
+    <PageHeaderMobile v-else :title="openedHeading">
       <template v-if="backTo" #prefix>
         <Button
           variant="ghost"
@@ -845,27 +853,12 @@ function retry() {
           :route="backTo"
         />
       </template>
-      <button
-        type="button"
-        class="inline-flex max-w-full items-center gap-1 rounded-4 px-1.5 py-0.5 text-xl-semibold text-ink-gray-9 transition-colors active:bg-surface-gray-2"
-        aria-label="Open locations"
-        @click="panelOpen = true"
-      >
-        <span class="truncate">{{ openedHeading }}</span>
-        <span
-          class="lucide-chevron-down size-4 shrink-0 text-ink-gray-5"
-          aria-hidden="true"
-        />
-      </button>
       <template v-if="canCreate" #suffix>
-        <Dropdown
-          :options="newMenu"
-          align="end"
-          :button="{
-            icon: 'lucide-plus',
-            variant: 'ghost',
-            'aria-label': 'New',
-          }"
+        <Button
+          variant="ghost"
+          icon="lucide-plus"
+          aria-label="New"
+          @click="newSheetOpen = true"
         />
       </template>
     </PageHeaderMobile>
@@ -982,8 +975,15 @@ function retry() {
                 :date-column="dateColumn"
                 @update:view="setView"
               />
+              <Button
+                v-if="moreMenu.length && !isDesktop"
+                variant="ghost"
+                icon="lucide-ellipsis"
+                aria-label="More file actions"
+                @click="moreSheetOpen = true"
+              />
               <Dropdown
-                v-if="moreMenu.length"
+                v-else-if="moreMenu.length"
                 :options="moreMenu"
                 align="end"
                 :button="{
@@ -1010,6 +1010,7 @@ function retry() {
               dest === 'recent' || dest === 'starred' || searching
             "
             @open="openNode"
+            @actions="actionsNode = $event"
           />
           <div
             v-else-if="empty.action === 'upload'"
@@ -1100,6 +1101,25 @@ function retry() {
         Drop to upload to {{ dropLabel }}
       </div>
     </div>
+
+    <!-- A phone's menus are sheets, drawn from the same options the dropdowns take. -->
+    <template v-if="!isDesktop">
+      <PhoneOptionSheet
+        v-model:open="newSheetOpen"
+        title="New"
+        :options="newMenu"
+      />
+      <PhoneOptionSheet
+        v-model:open="moreSheetOpen"
+        title="More file actions"
+        :options="moreMenu"
+      />
+      <PhoneOptionSheet
+        v-model:open="actionsOpen"
+        :title="actionsNode?.title"
+        :options="actionsNode ? menuFor(actionsNode) : []"
+      />
+    </template>
 
     <CreateNodeDialog v-model:open="createOpen" :request="createReq" />
     <RenameDialog v-model:open="renameOpen" :node="renameTarget" />

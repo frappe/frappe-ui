@@ -1,5 +1,6 @@
 <script setup>
-import { Avatar, Badge, Button, Dropdown, HoverCard } from 'frappe-ui'
+import { Avatar, Badge, Button, HoverCard } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import { dueText, money } from '../lib/deals'
 
 // Shared deal-card body for DealsDesktop — rendered both as the live board card
@@ -41,14 +42,14 @@ const cardActions = [
         label="Deal options"
         class="opacity-0"
       />
-      <Dropdown v-else :options="cardActions" align="end">
+      <PhoneDropdown v-else :options="cardActions" align="end">
         <Button
           variant="ghost"
           icon="lucide-ellipsis"
           label="Deal options"
           class="opacity-0 transition group-hover:opacity-100 [@media(hover:none)]:opacity-100"
         />
-      </Dropdown>
+      </PhoneDropdown>
     </div>
     <div class="mt-2 flex items-center justify-between">
       <span class="text-base-semibold text-ink-gray-8">

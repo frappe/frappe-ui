@@ -3,7 +3,8 @@ import { computed, h } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import PriorityIcon from './PriorityIcon.vue'
 import { assigneeOptions } from '../lib/assigneeOptions'
-import { Avatar, Badge, Button, Dropdown, MultiSelect } from 'frappe-ui'
+import { Avatar, Badge, Button, MultiSelect } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import {
   assignTo,
   imageOf,
@@ -79,7 +80,7 @@ const tagChoices = tagOptions.map((tag) => ({ label: tag, value: tag }))
 </script>
 
 <template>
-  <Dropdown v-if="field === 'status'" :options="statusOptions">
+  <PhoneDropdown v-if="field === 'status'" :options="statusOptions">
     <Button
       variant="ghost"
       :size="size"
@@ -95,9 +96,9 @@ const tagChoices = tagOptions.map((tag) => ({ label: tag, value: tag }))
       </template>
       {{ ticket.status }}
     </Button>
-  </Dropdown>
+  </PhoneDropdown>
 
-  <Dropdown v-else-if="field === 'priority'" :options="priorityOptions">
+  <PhoneDropdown v-else-if="field === 'priority'" :options="priorityOptions">
     <Button
       variant="ghost"
       :size="size"
@@ -109,9 +110,9 @@ const tagChoices = tagOptions.map((tag) => ({ label: tag, value: tag }))
       </template>
       {{ ticket.priority }}
     </Button>
-  </Dropdown>
+  </PhoneDropdown>
 
-  <Dropdown v-else-if="field === 'team'" :options="teamOptions">
+  <PhoneDropdown v-else-if="field === 'team'" :options="teamOptions">
     <Button
       variant="ghost"
       :size="size"
@@ -127,9 +128,9 @@ const tagChoices = tagOptions.map((tag) => ({ label: tag, value: tag }))
       </template>
       {{ ticket.team }}
     </Button>
-  </Dropdown>
+  </PhoneDropdown>
 
-  <Dropdown v-else-if="field === 'type'" :options="typeOptions">
+  <PhoneDropdown v-else-if="field === 'type'" :options="typeOptions">
     <Button
       variant="ghost"
       :size="size"
@@ -141,9 +142,9 @@ const tagChoices = tagOptions.map((tag) => ({ label: tag, value: tag }))
       </template>
       {{ ticket.type }}
     </Button>
-  </Dropdown>
+  </PhoneDropdown>
 
-  <Dropdown v-else-if="field === 'assignee'" :options="assigneeChoices">
+  <PhoneDropdown v-else-if="field === 'assignee'" :options="assigneeChoices">
     <Button
       variant="ghost"
       :size="size"
@@ -166,7 +167,7 @@ const tagChoices = tagOptions.map((tag) => ({ label: tag, value: tag }))
       <span v-if="ticket.assignee" class="truncate">{{ ticket.assignee }}</span>
       <span v-else :class="muted">Assign</span>
     </Button>
-  </Dropdown>
+  </PhoneDropdown>
 
   <div
     v-else-if="field === 'tags'"

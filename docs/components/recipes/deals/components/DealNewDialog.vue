@@ -1,10 +1,13 @@
 <script setup>
 import { ref } from 'vue'
-import { Button, Dialog, FormControl, toast } from 'frappe-ui'
+import { BottomSheet, Button, Dialog, FormControl, toast } from 'frappe-ui'
+import { usePhone } from '../../shell/phone'
 import { createDeal, statuses } from '../lib/deals'
 
 // A deal needs an organization; the amount and the stage can follow.
 const open = defineModel('open', { type: Boolean, default: false })
+// A phone gets a sheet where a desktop gets a dialog; the form is the same.
+const phone = usePhone()
 const form = ref({ org: '', amount: '', status: 'Qualification' })
 
 function create() {
@@ -17,8 +20,12 @@ function create() {
 </script>
 
 <template>
-  <Dialog v-model:open="open" title="New deal">
-    <div class="space-y-4">
+  <component
+    :is="phone ? BottomSheet : Dialog"
+    v-model:open="open"
+    title="New deal"
+  >
+    <div class="space-y-4" :class="phone && 'px-4 pb-6'">
       <FormControl v-model="form.org" label="Organization" required />
       <FormControl v-model="form.amount" label="Amount" type="number" />
       <FormControl
@@ -38,5 +45,5 @@ function create() {
         />
       </div>
     </div>
-  </Dialog>
+  </component>
 </template>

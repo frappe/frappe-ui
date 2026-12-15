@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { Button, Dialog, KeyboardShortcut, Tooltip } from 'frappe-ui'
+import {
+  BottomSheet,
+  Button,
+  Dialog,
+  KeyboardShortcut,
+  Tooltip,
+} from 'frappe-ui'
+import { usePhone } from '../../shell/phone'
 import SuiteComposeForm from './SuiteComposeForm.vue'
 import {
   linesToHtml,
@@ -15,6 +22,7 @@ import {
 // a draft, so nothing typed is lost.
 const form = ref<InstanceType<typeof SuiteComposeForm> | null>(null)
 let sent = false
+const phone = usePhone()
 
 function fromDraft() {
   const id = ui.compose?.draftId
@@ -80,7 +88,47 @@ function onOpen(value: boolean) {
 </script>
 
 <template>
+  <!-- On a phone the message is a sheet: swipe it down and it saves as a draft,
+       like closing the dialog. The form keeps its own drags (the editor). -->
+  <BottomSheet
+    v-if="phone"
+    :open="!!ui.compose"
+    title="New message"
+    @update:open="onOpen"
+    @after-leave="afterLeave"
+  >
+    <div data-no-sheet-drag class="flex min-h-0 flex-1 flex-col">
+      <div class="min-h-0 flex-1 overflow-y-auto">
+        <SuiteComposeForm
+          v-if="shown"
+          :key="session"
+          ref="form"
+          v-bind="snap"
+          @send="onSend"
+        />
+      </div>
+      <div
+        class="flex shrink-0 items-center gap-2 border-t border-outline-gray-1 px-4 py-3"
+      >
+        <Button
+          variant="ghost"
+          icon="lucide-trash-2"
+          label="Discard"
+          @click="discard"
+        />
+        <div class="ml-auto" />
+        <Button
+          variant="solid"
+          theme="gray"
+          label="Send"
+          icon-left="lucide-send"
+          @click="form?.send()"
+        />
+      </div>
+    </div>
+  </BottomSheet>
   <Dialog
+    v-else
     :open="!!ui.compose"
     title="New message"
     size="3xl"

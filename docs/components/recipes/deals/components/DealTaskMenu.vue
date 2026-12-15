@@ -1,7 +1,8 @@
 <script setup>
 import { computed } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import { Button, Dropdown, Tooltip } from 'frappe-ui'
+import { Button, Tooltip } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import {
   priorities,
   priorityColor,
@@ -48,7 +49,7 @@ const options = computed(() =>
 <template>
   <span class="relative flex" @click.stop>
     <Tooltip :text="`Change ${field}`">
-      <Dropdown :options="options">
+      <PhoneDropdown :options="options">
         <Button
           variant="ghost"
           :size="narrow ? 'lg' : undefined"
@@ -62,7 +63,7 @@ const options = computed(() =>
             />
           </template>
         </Button>
-      </Dropdown>
+      </PhoneDropdown>
     </Tooltip>
   </span>
 </template>

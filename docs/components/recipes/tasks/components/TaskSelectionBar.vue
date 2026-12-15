@@ -1,13 +1,7 @@
 <script setup>
 import { computed } from 'vue'
-import {
-  Button,
-  dialog,
-  Dropdown,
-  KeyboardShortcut,
-  toast,
-  Tooltip,
-} from 'frappe-ui'
+import { Button, dialog, KeyboardShortcut, toast, Tooltip } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import {
   assignTo,
   deleteTasks,
@@ -66,7 +60,7 @@ function confirmDelete() {
   >
     <div
       v-if="count"
-      class="pointer-events-none fixed inset-x-0 bottom-6 flex justify-center px-3 sm:pl-56"
+      class="pointer-events-none fixed inset-x-0 bottom-6 max-sm:bottom-20 flex justify-center px-3 sm:pl-56"
     >
       <div
         role="toolbar"
@@ -78,16 +72,16 @@ function confirmDelete() {
         >
           {{ count }} selected
         </span>
-        <Dropdown :options="statusOptions" side="top">
+        <PhoneDropdown :options="statusOptions" side="top">
           <Button
             variant="ghost"
             icon-left="lucide-circle-dot"
             label="Change status"
           />
-        </Dropdown>
-        <Dropdown :options="assignOptions" side="top">
+        </PhoneDropdown>
+        <PhoneDropdown :options="assignOptions" side="top">
           <Button variant="ghost" icon-left="lucide-user-plus" label="Assign" />
-        </Dropdown>
+        </PhoneDropdown>
         <Button
           variant="ghost"
           theme="red"

@@ -1,6 +1,7 @@
 <script setup>
 import { useMediaQuery } from '@vueuse/core'
-import { Avatar, Button, Dropdown, Tooltip } from 'frappe-ui'
+import { Avatar, Button, Tooltip } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import { imageOf } from '../lib/deals'
 import { plainText } from '../lib/dealItems'
 import DealItemsEmpty from './DealItemsEmpty.vue'
@@ -62,14 +63,14 @@ const menu = (note) => [
             <span class="shrink-0 text-sm text-ink-gray-5">{{ n.time }}</span>
           </div>
           <div class="absolute end-2 top-2 flex max-sm:end-1 max-sm:top-1">
-            <Dropdown :options="menu(n)" align="end">
+            <PhoneDropdown :options="menu(n)" align="end">
               <Button
                 variant="ghost"
                 icon="lucide-ellipsis"
                 :size="narrow ? 'lg' : undefined"
                 :aria-label="`More actions for ${n.title}`"
               />
-            </Dropdown>
+            </PhoneDropdown>
           </div>
         </article>
       </div>

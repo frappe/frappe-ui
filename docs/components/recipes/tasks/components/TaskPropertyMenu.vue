@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
-import { Button, Dropdown, Tooltip } from 'frappe-ui'
+import { Button, Tooltip } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import {
   logEvent,
   priorities,
@@ -56,7 +57,7 @@ const options = computed(() =>
 <template>
   <span class="relative flex" @click.stop>
     <Tooltip :text="`Change ${field}`">
-      <Dropdown :options="options">
+      <PhoneDropdown :options="options">
         <Button
           variant="ghost"
           :aria-label="`${kind.noun}: ${kind.text(value)}`"
@@ -69,7 +70,7 @@ const options = computed(() =>
             />
           </template>
         </Button>
-      </Dropdown>
+      </PhoneDropdown>
     </Tooltip>
   </span>
 </template>

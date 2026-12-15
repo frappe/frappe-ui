@@ -14,6 +14,7 @@ import DealComposer from './DealComposer.vue'
 import DealHeader from './DealHeader.vue'
 import DealNotes from './DealNotes.vue'
 import DealSidePanel from './DealSidePanel.vue'
+import DealStatusMenu from './DealStatusMenu.vue'
 import DealTasks from './DealTasks.vue'
 import DealTimeline from './DealTimeline.vue'
 
@@ -162,6 +163,7 @@ const talks = computed(() => ['all', 'email', 'comment'].includes(filter.value))
                   {{ money(deal.amount) }} · {{ deal.status }} ·
                   {{ owners[deal.owner].name }}
                 </p>
+                <div class="mt-3"><DealStatusMenu :deal="deal" /></div>
               </div>
               <DealTasks
                 v-if="filter === 'task'"

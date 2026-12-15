@@ -1,5 +1,6 @@
 <script setup>
-import { Button, Dropdown, TextInput } from 'frappe-ui'
+import { Button, TextInput } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import {
   activeFilters,
   clearFilters,
@@ -66,7 +67,7 @@ const sortLabel = () => sorts.find((s) => s.value === list.sort)?.label
       class="-m-1 min-w-0 flex-1 overflow-x-auto p-1 max-sm:order-last max-sm:basis-full"
     >
       <div class="flex items-center gap-1">
-        <Dropdown
+        <PhoneDropdown
           v-for="field in filterKeys"
           :key="field"
           :options="optionsOf(field)"
@@ -78,7 +79,7 @@ const sortLabel = () => sorts.find((s) => s.value === list.sort)?.label
             icon-right="lucide-chevron-down"
             class="shrink-0"
           />
-        </Dropdown>
+        </PhoneDropdown>
         <!-- While the list is empty, its empty state carries this button. -->
         <Button
           v-if="activeFilters.length && emptyKind !== 'No results'"
@@ -89,19 +90,19 @@ const sortLabel = () => sorts.find((s) => s.value === list.sort)?.label
         />
       </div>
     </div>
-    <Dropdown :options="sortOptions()" align="end">
+    <PhoneDropdown :options="sortOptions()" align="end">
       <Button
         icon-left="lucide-arrow-up-down"
         :label="sortLabel()"
         class="shrink-0 max-sm:hidden"
       />
-    </Dropdown>
-    <Dropdown :options="sortOptions()" align="end">
+    </PhoneDropdown>
+    <PhoneDropdown :options="sortOptions()" align="end">
       <Button
         icon="lucide-arrow-up-down"
         :aria-label="`Sort: ${sortLabel()}`"
         class="shrink-0 sm:hidden"
       />
-    </Dropdown>
+    </PhoneDropdown>
   </div>
 </template>

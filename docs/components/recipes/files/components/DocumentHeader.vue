@@ -1,6 +1,15 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
-import { Badge, Button, Dropdown, PageHeaderBase, TextInput } from 'frappe-ui'
+import { computed, nextTick, ref, watch } from 'vue'
+import {
+  Badge,
+  Button,
+  Dropdown,
+  PageHeaderBase,
+  PageHeaderMobile,
+  TextInput,
+} from 'frappe-ui'
+import PhoneOptionSheet from '../../shell/PhoneOptionSheet.vue'
+import { usePhone } from '../../shell/phone'
 import { rename } from '../state'
 import { nodeIcon, nodeTint, type DriveNode } from '../lib/files'
 
@@ -51,10 +60,94 @@ async function focusTitle() {
   input?.select()
 }
 defineExpose({ focusTitle })
+
+// On a phone the header is Back, the name, Share and one menu. The menu's sheet also holds what
+// the wide header spreads across buttons: download and the previous and next file.
+const phone = usePhone()
+const sheetOpen = ref(false)
+const phoneMenu = computed(() => [
+  {
+    group: 'File',
+    hideLabel: true,
+    options: [
+      ...(props.showDownload
+        ? [
+            {
+              label: 'Download',
+              icon: 'lucide-download',
+              onClick: () => emit('download'),
+            },
+          ]
+        : []),
+      ...(props.pager
+        ? [
+            {
+              label: 'Previous file',
+              icon: 'lucide-chevron-left',
+              disabled: props.pager.index <= 1,
+              onClick: () => emit('prev'),
+            },
+            {
+              label: 'Next file',
+              icon: 'lucide-chevron-right',
+              disabled: props.pager.index >= props.pager.total,
+              onClick: () => emit('next'),
+            },
+          ]
+        : []),
+    ],
+  },
+  ...props.menu,
+])
 </script>
 
 <template>
+  <PageHeaderMobile v-if="phone">
+    <template #prefix>
+      <Button
+        variant="ghost"
+        icon="lucide-chevron-left"
+        :route="backTo"
+        :aria-label="`Back to ${backLabel}`"
+      />
+    </template>
+    <div data-slot="document-title" class="min-w-0">
+      <TextInput
+        v-model="title"
+        variant="ghost"
+        aria-label="File name"
+        :disabled="!canRename"
+        class="text-lg-medium"
+        @blur="commit"
+        @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
+        @keydown.escape.stop.prevent="revert"
+      />
+    </div>
+    <template #suffix>
+      <div class="flex items-center">
+        <Button
+          v-if="canShare"
+          variant="ghost"
+          icon="lucide-share-2"
+          aria-label="Share"
+          @click="emit('share')"
+        />
+        <Button
+          variant="ghost"
+          icon="lucide-ellipsis"
+          aria-label="More actions"
+          @click="sheetOpen = true"
+        />
+      </div>
+      <PhoneOptionSheet
+        v-model:open="sheetOpen"
+        :title="node.title"
+        :options="phoneMenu"
+      />
+    </template>
+  </PageHeaderMobile>
   <PageHeaderBase
+    v-else
     class="flex h-12 shrink-0 items-center gap-1.5 border-b border-outline-gray-1 bg-surface-base px-2 sm:px-3"
   >
     <Button

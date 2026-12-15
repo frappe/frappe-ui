@@ -2,6 +2,8 @@
 import { computed, h, inject, reactive, ref } from 'vue'
 import {
   Avatar,
+  Badge,
+  BottomSheet,
   Button,
   Dropdown,
   KeyboardShortcut,
@@ -26,7 +28,8 @@ import {
   useColorScheme,
   useKeyboardShortcut,
 } from 'frappe-ui'
-import { List, ListCell, ListRow, ListRows } from 'frappe-ui/list'
+import { List, ListCell, ListRow } from 'frappe-ui/list'
+import NotificationList from './NotificationList.vue'
 import { useRecipeState } from './recipeState'
 import { settingsOpen } from './settings'
 
@@ -44,7 +47,18 @@ const props = defineProps({
   // False when the page already owns a keyboard shortcuts dialog and listens
   // for `shortcuts` instead.
   shortcuts: { type: Boolean, default: true },
+  // A phone has no sidebar: with `phone` the stack is left out and the bell and
+  // the account open as sheets, driven by `v-model:notifications-open` and
+  // `v-model:you-open`. `more` adds the app's other destinations to the
+  // account sheet: [{ label, icon, route?, count?, onClick? }].
+  phone: { type: Boolean, default: false },
+  more: { type: Array, default: () => [] },
 })
+const notificationsOpen = defineModel('notificationsOpen', {
+  type: Boolean,
+  default: false,
+})
+const youOpen = defineModel('youOpen', { type: Boolean, default: false })
 const emit = defineEmits(['shortcuts'])
 
 const collapsed = inject(
@@ -63,6 +77,7 @@ const shown = computed(() => (nstate.value === 'First use' ? [] : feed))
 const unread = computed(() => shown.value.filter((n) => !n.read).length)
 const bellOpen = ref(false)
 const markAllRead = () => feed.forEach((n) => (n.read = true))
+defineExpose({ unread })
 function openNotification(n) {
   n.read = true
   bellOpen.value = false
@@ -150,7 +165,10 @@ const appRows = reactive(props.app.rows.map((r) => ({ ...r })))
 
 <template>
   <!-- Phone navigation stays as it is: the stack shows from `sm` up. -->
-  <div class="hidden shrink-0 space-y-0.5 px-2 pb-2 pt-1 sm:block">
+  <div
+    v-if="!phone"
+    class="hidden shrink-0 space-y-0.5 px-2 pb-2 pt-1 sm:block"
+  >
     <Popover
       v-if="notifications"
       v-model:open="bellOpen"
@@ -206,47 +224,7 @@ const appRows = reactive(props.app.rows.map((r) => ({ ...r })))
           No notifications
         </p>
         <ScrollArea v-else class="min-h-0 flex-1" viewport-class="pb-2">
-          <List :row-height="76" class="list-row-px-3">
-            <ListRows :items="shown" v-slot="{ item }">
-              <ListRow @click="openNotification(item)">
-                <ListCell>
-                  <span class="relative">
-                    <Avatar size="lg" :label="item.actor" :image="item.image" />
-                    <span
-                      class="absolute -bottom-1 -right-1 flex size-[18px] items-center justify-center rounded-full bg-surface-base"
-                      aria-hidden="true"
-                    >
-                      <span :class="item.icon" class="size-3 text-ink-gray-6" />
-                    </span>
-                  </span>
-                </ListCell>
-                <ListCell class="min-w-0">
-                  <div class="min-w-0 flex-1 space-y-1 text-left">
-                    <p
-                      class="line-clamp-2 break-words text-p-base text-ink-gray-7"
-                    >
-                      <span class="text-base-medium text-ink-gray-8">{{
-                        item.actor
-                      }}</span>
-                      {{ item.verb }}
-                      <span class="text-base-medium text-ink-gray-8">{{
-                        item.target
-                      }}</span>
-                    </p>
-                    <p class="text-xs text-ink-gray-5">{{ item.time }}</p>
-                  </div>
-                </ListCell>
-                <ListCell class="w-2 justify-end">
-                  <span
-                    v-if="!item.read"
-                    class="size-2 rounded-full bg-surface-amber-7"
-                    role="img"
-                    aria-label="Unread"
-                  />
-                </ListCell>
-              </ListRow>
-            </ListRows>
-          </List>
+          <NotificationList :items="shown" @open="openNotification" />
         </ScrollArea>
       </div>
     </Popover>
@@ -280,6 +258,124 @@ const appRows = reactive(props.app.rows.map((r) => ({ ...r })))
       </SidebarItem>
     </Dropdown>
   </div>
+
+  <template v-if="phone">
+    <BottomSheet v-model:open="notificationsOpen" title="Notifications">
+      <div class="pb-6">
+        <div class="flex justify-end px-3 pb-1">
+          <Button
+            variant="ghost"
+            label="Mark all read"
+            :disabled="unread === 0"
+            @click="markAllRead"
+          />
+        </div>
+        <p
+          v-if="!shown.length"
+          class="px-4 py-8 text-center text-p-sm text-ink-gray-5"
+        >
+          No notifications
+        </p>
+        <NotificationList
+          v-else
+          :items="shown"
+          @open="(n) => (n.read = true)"
+        />
+      </div>
+    </BottomSheet>
+
+    <BottomSheet v-model:open="youOpen" title="You">
+      <div class="px-2 pb-6">
+        <div class="flex items-center gap-3 px-3 pb-2 pt-1">
+          <Avatar size="2xl" :label="user.name" :image="user.image" />
+          <div class="min-w-0">
+            <p class="truncate text-lg-semibold text-ink-gray-8">
+              {{ user.name }}
+            </p>
+            <p class="truncate text-p-sm text-ink-gray-5">{{ user.email }}</p>
+          </div>
+        </div>
+        <slot name="you" />
+        <List>
+          <ListRow
+            v-if="notifications"
+            class="h-11 rounded-5"
+            @click="((youOpen = false), (notificationsOpen = true))"
+          >
+            <ListCell>
+              <span
+                class="lucide-bell size-5 text-ink-gray-5"
+                aria-hidden="true"
+              />
+            </ListCell>
+            <ListCell>
+              <span class="truncate text-lg text-ink-gray-8"
+                >Notifications</span
+              >
+            </ListCell>
+            <ListCell class="justify-end">
+              <Badge v-if="unread">{{ unread }}</Badge>
+            </ListCell>
+          </ListRow>
+          <ListRow
+            v-for="item in more"
+            :key="item.label"
+            :route="item.route"
+            class="h-11 rounded-5"
+            @click="((youOpen = false), item.onClick?.())"
+          >
+            <ListCell>
+              <span
+                :class="item.icon"
+                class="size-5 text-ink-gray-5"
+                aria-hidden="true"
+              />
+            </ListCell>
+            <ListCell>
+              <span class="truncate text-lg text-ink-gray-8">{{
+                item.label
+              }}</span>
+            </ListCell>
+            <ListCell class="justify-end">
+              <Badge v-if="item.count">{{ item.count }}</Badge>
+            </ListCell>
+          </ListRow>
+          <ListRow
+            class="h-11 rounded-5"
+            @click="((youOpen = false), (settingsOpen = true))"
+          >
+            <ListCell>
+              <span
+                class="lucide-settings size-5 text-ink-gray-5"
+                aria-hidden="true"
+              />
+            </ListCell>
+            <ListCell>
+              <span class="truncate text-lg text-ink-gray-8">Settings</span>
+            </ListCell>
+            <ListCell />
+          </ListRow>
+          <ListRow
+            class="h-11 rounded-5"
+            @click="
+              ((youOpen = false), toast.info('Logging out is off in this demo'))
+            "
+          >
+            <ListCell>
+              <span
+                class="lucide-log-out size-5 text-ink-gray-5"
+                aria-hidden="true"
+              />
+            </ListCell>
+            <ListCell>
+              <span class="truncate text-lg text-ink-gray-8">Log out</span>
+            </ListCell>
+            <ListCell />
+          </ListRow>
+        </List>
+      </div>
+    </BottomSheet>
+  </template>
 
   <SettingsDialog v-model:open="settingsOpen" v-model:tab="tab">
     <SettingsSidebar>

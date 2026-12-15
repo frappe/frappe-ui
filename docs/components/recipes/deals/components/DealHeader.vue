@@ -9,10 +9,13 @@ import {
   Dropdown,
   KeyboardShortcut,
   PageHeader,
+  PageHeaderMobile,
   toast,
   Tooltip,
   useKeyboardShortcut,
 } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
+import { usePhone } from '../../shell/phone'
 import {
   dealById,
   deals,
@@ -44,6 +47,7 @@ const next = computed(() => dealById(ids.value[index.value + 1]))
 // List, then the organization; from a link there is no view crumb. On a phone
 // the first crumb goes, so the name is never clipped.
 const narrow = useMediaQuery('(max-width: 639px)')
+const phone = usePhone()
 const showList = (view) => {
   if (view) list.view = view
 }
@@ -145,49 +149,27 @@ const menu = [
 <template>
   <!-- On a phone: back to where it came from, the deal's number, the status and
        the menu. Previous and next are desktop-only, like J and K. -->
-  <PageHeader v-if="narrow">
-    <div class="flex min-w-0 flex-1 items-center gap-1">
+  <PageHeaderMobile v-if="phone" :title="`Deal ${deal.id}`">
+    <template #prefix>
       <Button
         variant="ghost"
         size="lg"
-        class="-ml-2 shrink-0"
-        icon="lucide-arrow-left"
+        icon="lucide-chevron-left"
         aria-label="Back to deals"
         @click="backToList"
       />
-      <span class="truncate text-base-medium tabular-nums text-ink-gray-8"
-        >Deal {{ deal.id }}</span
-      >
-    </div>
-    <div class="flex shrink-0 items-center gap-1">
-      <Dropdown :options="statusOptions" align="end">
+    </template>
+    <template #suffix>
+      <PhoneDropdown :options="menu" title="Deal">
         <Button
           size="lg"
-          variant="subtle"
-          :label="deal.status"
-          icon-right="lucide-chevron-down"
-          :aria-label="`Status: ${deal.status}`"
-        >
-          <template #prefix>
-            <span
-              class="size-2 rounded-full"
-              :class="statusDot[deal.status]"
-              aria-hidden="true"
-            />
-          </template>
-        </Button>
-      </Dropdown>
-      <Dropdown :options="menu" align="end">
-        <Button
-          size="lg"
-          class="-mr-2"
           variant="ghost"
           icon="lucide-ellipsis"
           aria-label="More actions"
         />
-      </Dropdown>
-    </div>
-  </PageHeader>
+      </PhoneDropdown>
+    </template>
+  </PageHeaderMobile>
   <PageHeader v-else>
     <div class="min-w-0 flex-1">
       <Breadcrumbs :items="crumbs" />

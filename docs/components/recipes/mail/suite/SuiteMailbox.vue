@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
 import { useRecipeState } from '../../shell/recipeState'
 import {
+  Avatar,
   Badge,
   BottomSheet,
   Breadcrumbs,
@@ -11,8 +12,11 @@ import {
   DesktopShell,
   KeyboardShortcut,
   KeyboardShortcutsDialog,
+  MobileNav,
+  MobileNavItem,
+  MobileShell,
   PageHeader,
-  PageHeaderTitle,
+  PageHeaderMobile,
   Sidebar,
   TabList,
   TabTrigger,
@@ -21,6 +25,9 @@ import {
   useKeyboardShortcut,
 } from 'frappe-ui'
 import SuiteSidebar from './SuiteSidebar.vue'
+import SidebarFooter from '../../shell/SidebarFooter.vue'
+import { providePhone } from '../../shell/phone'
+import { mailSettings, notifications } from './account'
 import SidebarEdgeToggle from '../../shell/SidebarEdgeToggle.vue'
 import SuiteList from './SuiteList.vue'
 import SuiteThread from './SuiteThread.vue'
@@ -46,7 +53,7 @@ import {
   useDataset,
   viewTitle,
 } from './store'
-import { isUnread } from './format'
+import { ME, isUnread } from './format'
 import type { Category, ViewKey } from './types'
 
 // Suite's mail page: sidebar, list and thread. On a phone the list is the page
@@ -56,6 +63,8 @@ const props = defineProps<{ view: ViewKey; threadId?: string }>()
 const router = useRouter()
 const route = useRoute()
 const isPhone = useMediaQuery('(max-width: 639px)')
+// The thread, the compose sheet and the list read this to draw their phone form.
+providePhone(isPhone)
 const { query } = useSearchNav()
 
 // ---- States, named as the brief names them ----------------------------------------
@@ -217,6 +226,10 @@ const unreadLabel = (value: Category | 'all') => {
 }
 
 const menuOpen = ref(false)
+// The phone's bell and account sheets, opened from the bar's last tab.
+const youOpen = ref(false)
+const notificationsOpen = ref(false)
+const user = computed(() => ({ name: ME.name || ME.email, email: ME.email }))
 const helpOpen = ref(false)
 const threadRef = ref<InstanceType<typeof SuiteThread> | null>(null)
 
@@ -310,85 +323,10 @@ useKeyboardShortcut({
 </script>
 
 <template>
-  <!-- Phone: the list is the page; the thread covers it. -->
-  <div
-    v-if="isPhone"
-    class="flex h-dvh w-full flex-col bg-surface-base text-ink-gray-9"
-  >
-    <SuitePhoneSearch v-if="view === 'search'" />
-    <template v-else>
-      <PageHeader :class="isInbox ? '[header&]:border-b-0' : ''">
-        <div class="flex w-full items-center gap-1">
-          <Button
-            variant="ghost"
-            icon="lucide-menu"
-            label="Open menu"
-            @click="menuOpen = true"
-          />
-          <h1 class="min-w-0 flex-1 truncate px-1">
-            <PageHeaderTitle>{{ viewTitle(view) }}</PageHeaderTitle>
-          </h1>
-          <Button
-            variant="ghost"
-            icon="lucide-search"
-            label="Search"
-            @click="openSearch"
-          />
-        </div>
-      </PageHeader>
-      <!-- The wrapper draws the rail; the list overlaps it by 1px so the active underline sits on it. -->
-      <Tabs
-        v-if="isInbox"
-        v-model="tab"
-        class="shrink-0 border-b border-outline-gray-1"
-      >
-        <TabList
-          variant="underline"
-          class="-mb-px h-[45px] overflow-x-auto px-5 pb-px [scrollbar-width:none] [div&]:border-b-0 [&_[data-slot=tab-indicator]]:translate-y-0"
-        >
-          <TabTrigger
-            v-for="c in CATEGORIES"
-            :key="c.value"
-            :value="c.value"
-            :label="c.label"
-            :icon-left="c.icon"
-          >
-            <template #suffix>
-              <Badge
-                v-if="categoryUnread(c.value)"
-                variant="subtle"
-                theme="gray"
-                size="sm"
-                :label="unreadLabel(c.value)"
-              />
-            </template>
-          </TabTrigger>
-        </TabList>
-      </Tabs>
-    </template>
-
-    <SuitePhoneRecents v-if="view === 'search' && !hasQuery" />
-    <SuiteList
-      v-else
-      :view="view"
-      :rows="rows"
-      :state="listState"
-      @open="open"
-      @retry="retry"
-    />
-
-    <Button
-      class="fixed bottom-5 right-5 z-20 rounded-full"
-      variant="solid"
-      theme="gray"
-      size="lg"
-      icon-left="lucide-pencil"
-      label="Compose"
-      @click="ui.compose = {}"
-    />
-
-    <!-- No slide: a thread opened a hundred times a day just covers the list. -->
-    <div v-if="threadId" class="fixed inset-0 z-30 bg-surface-base">
+  <!-- Phone: a tab bar over the mailboxes. The list is the page; a thread
+       replaces it, with Back in the header and no tab bar. -->
+  <MobileShell v-if="isPhone">
+    <template v-if="threadId">
       <SuiteThread
         ref="threadRef"
         :thread-id="threadId"
@@ -399,6 +337,79 @@ useKeyboardShortcut({
         @prev="go(index - 1)"
         @next="go(index + 1)"
       />
+    </template>
+    <template v-else>
+      <SuitePhoneSearch v-if="view === 'search'" />
+      <template v-else>
+        <PageHeaderMobile :title="viewTitle(view)">
+          <template #prefix>
+            <Button
+              variant="ghost"
+              icon="lucide-menu"
+              label="Open menu"
+              @click="menuOpen = true"
+            />
+          </template>
+          <template #suffix>
+            <div class="flex items-center">
+              <Button
+                variant="ghost"
+                icon="lucide-search"
+                label="Search"
+                @click="openSearch"
+              />
+              <Button
+                variant="ghost"
+                icon="lucide-square-pen"
+                label="Compose"
+                @click="ui.compose = {}"
+              />
+            </div>
+          </template>
+        </PageHeaderMobile>
+        <!-- The wrapper draws the rail; the list overlaps it by 1px so the active underline sits on it. -->
+        <Tabs
+          v-if="isInbox"
+          v-model="tab"
+          class="shrink-0 border-b border-outline-gray-1"
+        >
+          <TabList
+            variant="underline"
+            class="-mb-px h-[45px] overflow-x-auto px-5 pb-px [scrollbar-width:none] [div&]:border-b-0 [&_[data-slot=tab-indicator]]:translate-y-0"
+          >
+            <TabTrigger
+              v-for="c in CATEGORIES"
+              :key="c.value"
+              :value="c.value"
+              :label="c.label"
+              :icon-left="c.icon"
+            >
+              <template #suffix>
+                <Badge
+                  v-if="categoryUnread(c.value)"
+                  variant="subtle"
+                  theme="gray"
+                  size="sm"
+                  :label="unreadLabel(c.value)"
+                />
+              </template>
+            </TabTrigger>
+          </TabList>
+        </Tabs>
+      </template>
+    </template>
+
+    <!-- The list stays mounted under a thread, so Back lands where you left. -->
+    <div v-show="!threadId" class="flex h-full min-h-0 flex-col">
+      <SuitePhoneRecents v-if="view === 'search' && !hasQuery" />
+      <SuiteList
+        v-else
+        :view="view"
+        :rows="rows"
+        :state="listState"
+        @open="open"
+        @retry="retry"
+      />
     </div>
 
     <BottomSheet v-model:open="menuOpen" title="Mail">
@@ -406,7 +417,38 @@ useKeyboardShortcut({
         <SuiteSidebar :shell="false" @navigate="menuOpen = false" />
       </div>
     </BottomSheet>
-  </div>
+    <SidebarFooter
+      v-model:you-open="youOpen"
+      v-model:notifications-open="notificationsOpen"
+      phone
+      :user="user"
+      :notifications="notifications"
+      :app="mailSettings"
+      :shortcuts="false"
+    />
+
+    <template v-if="!threadId && view !== 'search'" #nav>
+      <MobileNav>
+        <MobileNavItem label="Inbox" icon="lucide-inbox" route="/" />
+        <MobileNavItem label="Starred" icon="lucide-star" route="/starred" />
+        <MobileNavItem
+          label="Drafts"
+          icon="lucide-file-pen-line"
+          route="/drafts"
+        />
+        <MobileNavItem label="Sent" icon="lucide-send" route="/sent" />
+        <MobileNavItem label="You" :active="youOpen" @click="youOpen = true">
+          <template #default="{ active }">
+            <Avatar
+              :label="user.name"
+              size="md"
+              :class="active ? 'ring-2 ring-outline-gray-4' : ''"
+            />
+          </template>
+        </MobileNavItem>
+      </MobileNav>
+    </template>
+  </MobileShell>
 
   <!-- Desktop: sidebar, list and thread side by side. -->
   <div v-else class="h-screen w-full bg-surface-base text-ink-gray-9">

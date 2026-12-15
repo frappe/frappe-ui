@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
-import { Button, Dropdown, KeyboardShortcut, toast, Tooltip } from 'frappe-ui'
+import { Button, KeyboardShortcut, toast, Tooltip } from 'frappe-ui'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import { assigneeOptions } from '../lib/assigneeOptions'
 import {
   assignAll,
@@ -52,7 +53,7 @@ function closeSelected() {
   >
     <div
       v-if="count"
-      class="pointer-events-none fixed inset-x-0 bottom-6 flex justify-center px-3 sm:pl-56"
+      class="pointer-events-none fixed inset-x-0 bottom-6 max-sm:bottom-20 flex justify-center px-3 sm:pl-56"
     >
       <div
         role="toolbar"
@@ -64,16 +65,16 @@ function closeSelected() {
         >
           {{ count }} selected
         </span>
-        <Dropdown :options="assignOptions" side="top">
+        <PhoneDropdown :options="assignOptions" side="top">
           <Button variant="ghost" icon-left="lucide-user-plus" label="Assign" />
-        </Dropdown>
-        <Dropdown :options="statusOptions" side="top">
+        </PhoneDropdown>
+        <PhoneDropdown :options="statusOptions" side="top">
           <Button
             variant="ghost"
             icon-left="lucide-circle-dot"
             label="Set status"
           />
-        </Dropdown>
+        </PhoneDropdown>
         <Button
           variant="ghost"
           icon-left="lucide-circle-x"

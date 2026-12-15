@@ -2,6 +2,7 @@
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import {
   Avatar,
+  BottomSheet,
   Button,
   DatePicker,
   Dialog,
@@ -11,6 +12,7 @@ import {
   Textarea,
   toast,
 } from 'frappe-ui'
+import { usePhone } from '../../shell/phone'
 import { assigneeOptions } from '../lib/assignees'
 import { labelOptions } from '../lib/labels'
 import {
@@ -30,6 +32,8 @@ import {
 // New task: a title and the five things the list shows. It opens with sensible
 // answers, so a title is all it takes.
 const open = defineModel('open', { type: Boolean, default: false })
+// A phone gets a sheet where a desktop gets a dialog; the form is the same.
+const phone = usePhone()
 
 const blank = () => ({
   title: '',
@@ -101,8 +105,17 @@ const actions = computed(() => [
 </script>
 
 <template>
-  <Dialog v-model:open="open" title="New task" size="md" :actions="actions">
-    <div class="space-y-4" @keydown.enter.prevent="create">
+  <component
+    :is="phone ? BottomSheet : Dialog"
+    v-model:open="open"
+    title="New task"
+    v-bind="phone ? {} : { size: 'md', actions }"
+  >
+    <div
+      class="space-y-4"
+      :class="phone && 'px-4 pb-6'"
+      @keydown.enter.prevent="create"
+    >
       <FormControl
         v-model="form.title"
         label="Title"
@@ -235,6 +248,14 @@ const actions = computed(() => [
         placeholder="Add more detail"
         :rows="3"
       />
+      <Button
+        v-if="phone"
+        class="w-full"
+        variant="solid"
+        theme="gray"
+        label="Create task"
+        @click="create"
+      />
     </div>
-  </Dialog>
+  </component>
 </template>
