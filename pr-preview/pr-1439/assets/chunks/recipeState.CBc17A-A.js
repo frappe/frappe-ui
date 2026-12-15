@@ -1,1 +1,0 @@
-import{b1 as r,al as c}from"./framework.BOBN5dkR.js";function u(o){const e=r();for(const t of o)e.addRoute(t);e.replace(o[0].path)}function i(o,e){const t=o.toLowerCase().replace(/\s+/g,"-"),a=typeof window>"u"?null:new URLSearchParams(window.location.search).get(t);return c(e.find(n=>n===a)??e[0])}export{i as a,u};
