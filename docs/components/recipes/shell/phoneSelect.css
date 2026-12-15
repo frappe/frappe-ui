@@ -49,10 +49,31 @@
   }
 }
 
-/* A pressed or selected row keeps the same rounded fill as on a desktop. frappe-ui rounds an
-   interactive row only from the sm breakpoint up, so on a phone the fill ran square to the edge. */
-.phone-select [data-slot='list-row'][data-interactive] {
-  border-radius: 10px;
+/* Every row on a phone is rounded and filled the way a desktop's hover surface is, not only the
+   interactive ones: a row is a plain div until selecting starts, so a press (or a selection) on it
+   was painting a square fill. A selected row takes gray-2 like Mail's, and its dividers step
+   aside so the fill reads as one rounded surface. */
+@media (max-width: 639px) {
+  .phone-select [data-slot='list-row'] {
+    border-radius: 10px;
+  }
+  .phone-select [data-slot='list-row'][data-selected] {
+    background-color: var(--surface-gray-2);
+  }
+  .phone-select
+    [data-slot='list-row'][data-selected]
+    [data-slot='list-divider'],
+  .phone-select
+    [data-slot='list-row'][data-selected]
+    + [data-slot='list-row']
+    [data-slot='list-divider'],
+  .phone-select [data-slot='list-row'][data-pressed] [data-slot='list-divider'],
+  .phone-select
+    [data-slot='list-row'][data-pressed]
+    + [data-slot='list-row']
+    [data-slot='list-divider'] {
+    opacity: 0;
+  }
 }
 
 /* Pressing a row. While a touch is down on it the row takes the desktop's hover fill and sinks to

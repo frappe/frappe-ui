@@ -92,7 +92,7 @@ const talks = computed(() => ['all', 'email', 'comment'].includes(filter.value))
              phone the six tabs scroll sideways. -->
         <Tabs
           v-model="filter"
-          class="relative shrink-0 bg-surface-base max-sm:border-b max-sm:border-outline-gray-1"
+          class="relative z-10 shrink-0 bg-surface-base max-sm:border-b max-sm:border-outline-gray-1"
         >
           <TabList
             size="md"
