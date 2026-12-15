@@ -129,14 +129,13 @@
   }
 }
 
-/* Phone rows sit 4px apart, the way Mail's do, so each pressed or selected row keeps its own
-   rounded fill and two selected neighbours never touch. The divider moves into the middle of
-   that gap. */
-@media (max-width: 639px) {
-  .phone-select [data-slot='list-row'] {
-    margin-bottom: 4px;
-  }
-  .phone-select [data-slot='list-row'] > [data-slot='list-divider'] {
-    top: -2px;
-  }
+/* List rows sit 4px apart on every screen, the way Mail's do, so each hovered, pressed or selected
+   row keeps its own rounded fill and two selected neighbours never touch. The divider moves into
+   the middle of that gap. Files' list is a flex column that already spaces its rows with gap-1,
+   so it is left out here. */
+.phone-select:not(.flex) [data-slot='list-row'] {
+  margin-bottom: 4px;
+}
+.phone-select:not(.flex) [data-slot='list-row'] > [data-slot='list-divider'] {
+  top: -2px;
 }
