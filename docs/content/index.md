@@ -80,12 +80,12 @@ import RecipeExample from '@/components/recipes/RecipeExample.vue'
 <RecipeExample base="files">
 <template #desktop>
 
-<<< ../components/recipes/FilesDesktop.vue
+<<< ../components/recipes/Files.vue
 
 </template>
 <template #mobile>
 
-<<< ../components/recipes/FilesMobile.vue
+<<< ../components/recipes/Files.vue
 
 </template>
 </RecipeExample>

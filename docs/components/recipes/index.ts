@@ -169,11 +169,11 @@ export const recipeGroups: RecipeGroup[] = [
     ],
     desktop: desktop(
       'files-desktop',
-      defineAsyncComponent(() => import('./FilesDesktop.vue')),
+      defineAsyncComponent(() => import('./Files.vue')),
     ),
     mobile: mobile(
       'files-mobile',
-      defineAsyncComponent(() => import('./FilesMobile.vue')),
+      defineAsyncComponent(() => import('./Files.vue')),
     ),
   },
   {
