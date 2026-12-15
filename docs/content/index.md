@@ -67,12 +67,12 @@ import RecipeExample from '@/components/recipes/RecipeExample.vue'
 <RecipeExample base="mail">
 <template #desktop>
 
-<<< ../components/recipes/MailDesktop.vue
+<<< ../components/recipes/Mail.vue
 
 </template>
 <template #mobile>
 
-<<< ../components/recipes/MailMobile.vue
+<<< ../components/recipes/Mail.vue
 
 </template>
 </RecipeExample>

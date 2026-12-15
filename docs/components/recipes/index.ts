@@ -147,11 +147,11 @@ export const recipeGroups: RecipeGroup[] = [
     ],
     desktop: desktop(
       'mail-desktop',
-      defineAsyncComponent(() => import('./MailDesktop.vue')),
+      defineAsyncComponent(() => import('./Mail.vue')),
     ),
     mobile: mobile(
       'mail-mobile',
-      defineAsyncComponent(() => import('./MailMobile.vue')),
+      defineAsyncComponent(() => import('./Mail.vue')),
     ),
   },
   {
