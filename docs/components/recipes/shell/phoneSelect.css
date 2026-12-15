@@ -130,16 +130,17 @@
   top: -2px;
 }
 
-/* A selected row takes gray-2 on every screen, as Mail's does, and its dividers step aside so the
-   fill reads as one rounded surface. */
-.phone-select [data-slot='list-row'][data-selected] {
-  background-color: var(--surface-gray-2);
-  border-radius: 10px;
-}
-.phone-select [data-slot='list-row'][data-selected] [data-slot='list-divider'],
-.phone-select
-  [data-slot='list-row'][data-selected]
-  + [data-slot='list-row']
-  [data-slot='list-divider'] {
-  opacity: 0;
+/* A selected row takes gray-2 on a phone, and its dividers step aside so the fill reads as one
+   rounded surface. On desktop a selected row shows only its checkbox. */
+@media (max-width: 639px) {
+  .phone-select [data-slot='list-row'][data-selected] {
+    background-color: var(--surface-gray-2);
+  }
+  .phone-select [data-slot='list-row'][data-selected] [data-slot='list-divider'],
+  .phone-select
+    [data-slot='list-row'][data-selected]
+    + [data-slot='list-row']
+    [data-slot='list-divider'] {
+    opacity: 0;
+  }
 }

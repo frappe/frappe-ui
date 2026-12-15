@@ -80,8 +80,9 @@ const ICONS: Record<Attachment['type'], string> = {
 // surface of its own, so it takes frappe-ui's interactive-row look: `data-interactive` brings the inset
 // and hides the dividers around it, `data-state="active"` does the same for the
 // open or selected row. Two fills: hover gray-1, and gray-2 for a selected row,
-// whether it is the open thread or a checked one.
-const marked = computed(() => props.selected || props.active)
+// whether it is the open thread or, on a phone, a checked one. On desktop a checked row shows only
+// its checkbox.
+const marked = computed(() => props.active || (phone.value && props.selected))
 // A touch on the row shows the hover fill and sinks the row to 98%, from the touch going down until
 // the hold turns into selecting, the finger lifts or a scroll starts. A marked row keeps gray-2.
 const pressed = computed(() => phone.value && isPressing.value)
