@@ -1,3 +1,4 @@
+import './phone.css'
 import './phoneSelect.css'
 import {
   computed,

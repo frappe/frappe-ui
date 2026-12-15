@@ -479,14 +479,31 @@ useKeyboardShortcut({
 
     <template v-if="!threadId && view !== 'search'" #nav>
       <MobileNav>
-        <MobileNavItem label="Inbox" icon="lucide-inbox" route="/" />
-        <MobileNavItem label="Starred" icon="lucide-star" route="/starred" />
+        <!-- The demo's routes sit under its own base path, so the current mailbox is passed in. -->
+        <MobileNavItem
+          label="Inbox"
+          icon="lucide-inbox"
+          route="/"
+          :active="view === 'inbox'"
+        />
+        <MobileNavItem
+          label="Starred"
+          icon="lucide-star"
+          route="/starred"
+          :active="view === 'starred'"
+        />
         <MobileNavItem
           label="Drafts"
           icon="lucide-file-pen-line"
           route="/drafts"
+          :active="view === 'drafts'"
         />
-        <MobileNavItem label="Sent" icon="lucide-send" route="/sent" />
+        <MobileNavItem
+          label="Sent"
+          icon="lucide-send"
+          route="/sent"
+          :active="view === 'sent'"
+        />
         <MobileNavItem label="You" :active="youOpen" @click="youOpen = true">
           <template #default="{ active }">
             <Avatar

@@ -54,3 +54,56 @@
 .phone-select [data-slot='list-row'][data-interactive] {
   border-radius: 10px;
 }
+
+/* Pressing a row. While a touch is down on it the row takes the desktop's hover fill and sinks to
+   98%: 100ms in, 150ms back out. A selected row keeps its own fill and still sinks. The press
+   starts at once and lasts until the hold turns into selecting, the finger lifts, or a scroll
+   starts. Reduced motion keeps the fill and drops the scale. */
+.phone-select [data-slot='list-row'] {
+  transition:
+    padding 120ms ease-out,
+    background-color 150ms,
+    transform 150ms ease-out;
+}
+.phone-select[data-selecting] [data-slot='list-row'] {
+  transition:
+    padding 160ms ease-out,
+    background-color 150ms,
+    transform 150ms ease-out;
+}
+.phone-select [data-slot='list-row'][data-pressed] {
+  transform: scale(0.98);
+  transition:
+    padding 160ms ease-out,
+    background-color 100ms,
+    transform 100ms ease-out;
+}
+.phone-select [data-slot='list-row'][data-pressed]:not([data-selected]) {
+  background-color: var(--surface-gray-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-select [data-slot='list-row'][data-pressed] {
+    transform: none;
+  }
+}
+
+/* The same press on a Files grid card: it sinks to 98% and takes the hover border. */
+.phone-select-grid button[data-node] {
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    transform 150ms ease-out;
+}
+.phone-select-grid button[data-node][data-pressed] {
+  transform: scale(0.98);
+  border-color: var(--outline-gray-3);
+  transition:
+    background-color 100ms,
+    border-color 100ms,
+    transform 100ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-select-grid button[data-node][data-pressed] {
+    transform: none;
+  }
+}

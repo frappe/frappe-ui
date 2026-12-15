@@ -1,0 +1,8 @@
+/* No tooltips on a phone. A tap focuses its target and the tooltip opens and stays, saying what
+   the label already says (a truncated file name, an icon button's name). One rule covers every
+   Tooltip and every Button `tooltip` prop in the phone views: while a MobileShell is on the page,
+   a tooltip's bubble does not render. Desktop pages have no MobileShell, so they keep theirs. */
+:root:has([data-slot='mobile-shell'])
+  [data-slot='content']:has([data-slot='bubble']) {
+  display: none !important;
+}

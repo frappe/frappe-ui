@@ -1,4 +1,5 @@
-import { computed, type MaybeRefOrGetter, type Ref, toValue } from 'vue'
+import { computed, type MaybeRefOrGetter, type Ref, toValue, watch } from 'vue'
+import { unrefElement } from '@vueuse/core'
 import { useLongPress } from 'frappe-ui'
 import { usePhone } from './phone'
 
@@ -28,10 +29,17 @@ export function useRowPress(
   open: () => void,
 ) {
   const phone = usePhone()
-  useLongPress(target, () => {
+  const { isPressing } = useLongPress(target, () => {
     const id = toValue(value)
     if (phone.value && !selection.value.includes(id))
       selection.value = [...selection.value, id]
+  })
+  // The press shows on the row from the touch going down until it fires, is released or turns
+  // into a scroll. `:active` is unreliable on iOS, so the row carries `data-pressed` instead.
+  watch(isPressing, (on) => {
+    unrefElement(target)
+      ?.closest('[data-slot="list-row"]')
+      ?.toggleAttribute('data-pressed', on)
   })
   return () => {
     const id = toValue(value)

@@ -42,10 +42,13 @@ const showDetails = computed(() => narrow.value && filter.value === 'details')
              Tabs' own height and look: the rail is the list's bottom border and
              the active indicator sits on it. The list is padded to match the
              content's px-3 sm:px-5; the rail still runs edge to edge. -->
-        <Tabs v-model="filter" class="shrink-0 bg-surface-base">
+        <Tabs
+          v-model="filter"
+          class="shrink-0 bg-surface-base max-sm:border-b max-sm:border-outline-gray-1"
+        >
           <TabList
             size="md"
-            class="h-12 items-center px-3 max-sm:overflow-x-auto max-sm:[scrollbar-width:none] sm:px-5"
+            class="h-12 items-center px-3 max-sm:overflow-x-auto max-sm:[scrollbar-width:none] sm:px-5 max-sm:-mb-px max-sm:pb-px max-sm:[div&]:border-b-0 max-sm:[&_[data-slot=tab-indicator]]:translate-y-0"
           >
             <TabTrigger
               v-for="tab in filters"

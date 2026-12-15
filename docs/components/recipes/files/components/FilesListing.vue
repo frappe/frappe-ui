@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { usePhone } from '../../shell/phone'
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { useEventListener } from '@vueuse/core'
 import { useMediaQuery } from '@vueuse/core'
 import {
   Avatar,
@@ -96,7 +97,7 @@ function select(n: DriveNode, range = false) {
 // Press and hold a card or row to start selecting with it. One listener for the whole list: the
 // pressed row is found from the event. The ⋯ button and the checkbox keep their own taps.
 const root = useTemplateRef<HTMLElement>('root')
-useLongPress(root, (event) => {
+const { isPressing } = useLongPress(root, (event) => {
   const target = event.target
   if (!(target instanceof Element)) return
   if (target.closest('[aria-label^="Actions for"], [data-card-checkbox]'))
@@ -104,6 +105,30 @@ useLongPress(root, (event) => {
   const id = target.closest('[data-node]')?.getAttribute('data-node')
   const n = id && props.rows.find((r) => r.id === id)
   if (n && !isOn(n)) select(n)
+})
+// The press shows on the card or row from the touch going down until it selects, lifts or turns into
+// a scroll (see phoneSelect.css). `:active` is unreliable on iOS, so it is an attribute.
+let pressedEl: Element | null = null
+useEventListener(
+  root,
+  'pointerdown',
+  (event: PointerEvent) => {
+    const target = event.target
+    pressedEl =
+      event.pointerType !== 'mouse' &&
+      target instanceof Element &&
+      !target.closest('[aria-label^="Actions for"], [data-card-checkbox]')
+        ? target.closest('[data-node]')
+        : null
+  },
+  { passive: true },
+)
+watch(isPressing, (on) => {
+  if (on) pressedEl?.setAttribute('data-pressed', '')
+  else {
+    pressedEl?.removeAttribute('data-pressed')
+    pressedEl = null
+  }
 })
 function onCardClick(event: MouseEvent, n: DriveNode) {
   if (selecting.value || event.metaKey || event.ctrlKey || event.shiftKey)
@@ -242,7 +267,7 @@ const ghostRows = widths.map((w, i) => ({ id: `ghost-${i}`, w }))
     <!-- Grid: Suite's cards. Right-click opens the same menu as the actions button. -->
     <div
       v-else-if="view === 'grid'"
-      class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] sm:gap-3"
+      class="phone-select-grid grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] sm:gap-3"
       role="list"
     >
       <component

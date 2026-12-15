@@ -90,10 +90,13 @@ const talks = computed(() => ['all', 'email', 'comment'].includes(filter.value))
              the active indicator sits on it. The list is padded to match the
              content's px-3 sm:px-5; the rail still runs edge to edge. On a
              phone the six tabs scroll sideways. -->
-        <Tabs v-model="filter" class="relative shrink-0 bg-surface-base">
+        <Tabs
+          v-model="filter"
+          class="relative shrink-0 bg-surface-base max-sm:border-b max-sm:border-outline-gray-1"
+        >
           <TabList
             size="md"
-            class="h-12 items-center px-3 max-sm:overflow-x-auto max-sm:pe-16 max-sm:[scrollbar-width:none] sm:px-5"
+            class="h-12 items-center px-3 max-sm:overflow-x-auto max-sm:pe-16 max-sm:[scrollbar-width:none] sm:px-5 max-sm:-mb-px max-sm:pb-px max-sm:[div&]:border-b-0 max-sm:[&_[data-slot=tab-indicator]]:translate-y-0"
           >
             <TabTrigger v-for="tab in tabs" :key="tab.value" :value="tab.value">
               {{ tab.label }}

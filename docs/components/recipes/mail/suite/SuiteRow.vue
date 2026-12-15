@@ -42,7 +42,7 @@ const emit = defineEmits<{
 // On a phone a row carries no checkbox until you press and hold it.
 const phone = usePhone()
 const opener = useTemplateRef<HTMLElement>('opener')
-useLongPress(opener, () => {
+const { isPressing } = useLongPress(opener, () => {
   if (phone.value && !props.selected) emit('select', true)
 })
 function onTap() {
@@ -82,8 +82,15 @@ const ICONS: Record<Attachment['type'], string> = {
 // open or selected row. Two fills: hover gray-1, and gray-2 for a selected row,
 // whether it is the open thread or a checked one.
 const marked = computed(() => props.selected || props.active)
+// A touch on the row shows the hover fill and sinks the row to 98%, from the touch going down until
+// the hold turns into selecting, the finger lifts or a scroll starts. A marked row keeps gray-2.
+const pressed = computed(() => phone.value && isPressing.value)
 const rowBg = computed(() =>
-  marked.value ? 'bg-surface-gray-2' : 'sm:hover:bg-surface-gray-1',
+  marked.value
+    ? 'bg-surface-gray-2'
+    : pressed.value
+      ? 'bg-surface-gray-1'
+      : 'sm:hover:bg-surface-gray-1',
 )
 const overlayBg = computed(() =>
   marked.value ? 'bg-surface-gray-2' : 'bg-surface-gray-1',
@@ -96,7 +103,11 @@ const overlayBg = computed(() =>
     data-interactive
     :data-state="marked ? 'active' : 'inactive'"
     class="group/row relative mb-1 cursor-pointer select-none rounded-[10px] [&>[data-slot=list-divider]]:-top-0.5 [&>[data-slot=list-divider]]:ml-[30px]"
-    :class="rowBg"
+    :class="[
+      rowBg,
+      'transition-[background-color,transform] ease-out motion-reduce:transform-none',
+      pressed ? 'scale-[0.98] duration-100' : 'duration-150',
+    ]"
   >
     <ListCell>
       <button
