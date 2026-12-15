@@ -1,5 +1,7 @@
 <script setup>
+import { toRef } from 'vue'
 import { List, ListGroup, ListRow, ListRows } from 'frappe-ui/list'
+import { useSelectable } from '../../shell/phoneSelect'
 import { fold, isOpen, list, taskGroups } from '../lib/tasks'
 import TaskGroupHeader from './TaskGroupHeader.vue'
 import TaskRowCells from './TaskRowCells.vue'
@@ -13,13 +15,15 @@ const columns = {
   md: ['1rem', '3rem', 'minmax(0,1fr)', '1rem', '7.5rem', '4.5rem'],
 }
 // A header has a line under it, like the rows.
+// A phone shows the checkboxes only while selecting.
+const { selectable } = useSelectable(toRef(list, 'selection'))
 const groupClass = 'mt-6 first:mt-0 [&_[data-slot=list-group-header]]:h-10'
 </script>
 
 <template>
   <List
     v-model:selection="list.selection"
-    selectable
+    :selectable="selectable"
     :columns="columns"
     class="-mx-3 list-gap-3 list-row-px-3"
   >

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Badge, Button, Checkbox, Popover } from 'frappe-ui'
+import { computed, useTemplateRef } from 'vue'
+import { Badge, Button, Checkbox, Popover, useLongPress } from 'frappe-ui'
+import { usePhone } from '../../shell/phone'
 import { ListCell, ListRow } from 'frappe-ui/list'
 import StarFilled from './StarFilled.vue'
 import {
@@ -25,6 +26,8 @@ const props = defineProps<{
   selected: boolean
   active?: boolean
   folderChips: boolean
+  // A phone is selecting: checkboxes show and a tap toggles instead of opening.
+  selecting?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -35,6 +38,17 @@ const emit = defineEmits<{
   (event: 'toggle-read'): void
   (event: 'star'): void
 }>()
+
+// On a phone a row carries no checkbox until you press and hold it.
+const phone = usePhone()
+const opener = useTemplateRef<HTMLElement>('opener')
+useLongPress(opener, () => {
+  if (phone.value && !props.selected) emit('select', true)
+})
+function onTap() {
+  if (phone.value && props.selecting) emit('select', !props.selected)
+  else emit('open')
+}
 
 const unread = computed(() => isUnread(props.thread))
 const isDraft = computed(() => isDraftThread(props.thread))
@@ -86,10 +100,11 @@ const overlayBg = computed(() =>
   >
     <ListCell>
       <button
+        ref="opener"
         type="button"
-        class="absolute inset-0 sm:rounded-[10px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-outline-gray-4"
+        class="absolute inset-0 select-none sm:rounded-[10px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-outline-gray-4"
         :aria-label="`Open ${thread.subject}`"
-        @click="emit('open')"
+        @click="onTap"
       />
 
       <div
@@ -97,6 +112,7 @@ const overlayBg = computed(() =>
       >
         <!-- Always visible, centred on the sender line (19px) so it sits at the same x as the toolbar's select-all. -->
         <div
+          v-if="!phone || selecting"
           class="pointer-events-auto relative flex h-[19px] w-3.5 shrink-0 items-center after:absolute after:-inset-2 after:content-['']"
         >
           <Checkbox

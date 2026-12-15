@@ -135,7 +135,7 @@ watch(
 </script>
 
 <template>
-  <PageHeaderMobile v-if="phone" :title="list.view">
+  <PageHeaderMobile v-if="phone && !list.selection.length" :title="list.view">
     <template #prefix>
       <Button
         variant="ghost"
@@ -153,7 +153,7 @@ watch(
       />
     </template>
   </PageHeaderMobile>
-  <PageHeader v-else>
+  <PageHeader v-else-if="!phone">
     <Breadcrumbs :items="[{ label: list.view }]" />
     <div class="flex items-center gap-2">
       <Button

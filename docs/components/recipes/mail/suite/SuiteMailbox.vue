@@ -26,6 +26,7 @@ import {
 } from 'frappe-ui'
 import SuiteSidebar from './SuiteSidebar.vue'
 import SidebarFooter from '../../shell/SidebarFooter.vue'
+import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import { providePhone } from '../../shell/phone'
 import { mailSettings, notifications } from './account'
 import SidebarEdgeToggle from '../../shell/SidebarEdgeToggle.vue'
@@ -66,6 +67,18 @@ const isPhone = useMediaQuery('(max-width: 639px)')
 // The thread, the compose sheet and the list read this to draw their phone form.
 providePhone(isPhone)
 const { query } = useSearchNav()
+
+// Bulk actions that do not fit the phone header's two slots.
+const selectedUnread = computed(() =>
+  rows.value.some((t) => ui.selected.includes(t.id) && isUnread(t)),
+)
+const selectionOptions = computed(() => [
+  {
+    label: selectedUnread.value ? 'Mark as read' : 'Mark as unread',
+    icon: selectedUnread.value ? 'lucide-mail-open' : 'lucide-mail',
+    onClick: () => setSeen(ui.selected.slice(), selectedUnread.value),
+  },
+])
 
 // ---- States, named as the brief names them ----------------------------------------
 
@@ -341,7 +354,44 @@ useKeyboardShortcut({
     <template v-else>
       <SuitePhoneSearch v-if="view === 'search'" />
       <template v-else>
-        <PageHeaderMobile :title="viewTitle(view)">
+        <!-- Selecting: the header counts the rows and carries the bulk actions. -->
+        <PageHeaderMobile
+          v-if="ui.selected.length"
+          :title="`${ui.selected.length} selected`"
+        >
+          <template #prefix>
+            <Button
+              variant="ghost"
+              icon="lucide-x"
+              label="Cancel selection"
+              @click="ui.selected = []"
+            />
+          </template>
+          <template #suffix>
+            <div class="flex items-center">
+              <Button
+                variant="ghost"
+                icon="lucide-archive"
+                label="Archive"
+                @click="archive(ui.selected.slice())"
+              />
+              <Button
+                variant="ghost"
+                icon="lucide-trash-2"
+                label="Move to Trash"
+                @click="trash(ui.selected.slice())"
+              />
+              <PhoneDropdown :options="selectionOptions" title="Selected mail">
+                <Button
+                  variant="ghost"
+                  icon="lucide-ellipsis"
+                  label="More actions"
+                />
+              </PhoneDropdown>
+            </div>
+          </template>
+        </PageHeaderMobile>
+        <PageHeaderMobile v-else :title="viewTitle(view)">
           <template #prefix>
             <Button
               variant="ghost"

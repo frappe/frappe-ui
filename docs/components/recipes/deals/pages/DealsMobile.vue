@@ -11,18 +11,18 @@ import {
   PageHeaderMobile,
   TabButtons,
 } from 'frappe-ui'
-import { List, ListCell, ListRow, ListRows } from 'frappe-ui/list'
 import PhoneOptionSheet from '../../shell/PhoneOptionSheet.vue'
 import SidebarFooter from '../../shell/SidebarFooter.vue'
 import { providePhone } from '../../shell/phone'
 import DealNewDialog from '../components/DealNewDialog.vue'
+import DealsRows from '../components/DealsRows.vue'
+import DealsSelectionBar from '../components/DealsSelectionBar.vue'
 import DealPage from '../components/DealPage.vue'
 import {
   activeFilters,
   board,
   clearFilters,
   dealById,
-  deals,
   dueText,
   filterFields,
   filterIcon,
@@ -34,6 +34,7 @@ import {
   me,
   money,
   owners,
+  shown,
   sorts,
   statusDot,
 } from '../lib/deals'
@@ -150,7 +151,7 @@ const more = [
     </template>
 
     <template v-else>
-      <PageHeaderMobile title="Deals">
+      <PageHeaderMobile v-if="!list.selection.length" title="Deals">
         <template #suffix>
           <Button
             variant="ghost"
@@ -275,48 +276,15 @@ const more = [
           </div>
         </div>
 
-        <!-- The list: one row a deal, the status and the amount under the name. -->
+        <!-- The list: one row a deal, the status and the amount under the name. Press and hold a row
+           to select. -->
         <div v-else class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-          <List>
-            <ListRows :items="deals" row-key="id" v-slot="{ item: deal }">
-              <ListRow
-                :route="`/deals/${deal.id}`"
-                class="h-15"
-                @click="open('List')"
-              >
-                <ListCell>
-                  <Avatar
-                    :label="deal.org"
-                    :image="logo(deal.org)"
-                    size="md"
-                    shape="square"
-                    class="shrink-0"
-                  />
-                  <div class="min-w-0 flex-1">
-                    <div class="truncate text-base text-ink-gray-8">
-                      {{ deal.org }}
-                    </div>
-                    <div
-                      class="mt-1 flex items-center gap-2 text-sm text-ink-gray-5"
-                    >
-                      <span
-                        class="size-2 shrink-0 rounded-full"
-                        :class="statusDot[deal.status]"
-                        aria-hidden="true"
-                      />
-                      <span class="truncate"
-                        >{{ deal.status }} · {{ money(deal.amount) }}</span
-                      >
-                    </div>
-                  </div>
-                </ListCell>
-              </ListRow>
-            </ListRows>
-          </List>
+          <DealsRows :rows="shown" />
         </div>
       </div>
     </template>
 
+    <DealsSelectionBar />
     <DealNewDialog v-model:open="newOpen" />
     <PhoneOptionSheet
       v-model:open="filterOpen"

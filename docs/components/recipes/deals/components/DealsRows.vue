@@ -1,4 +1,5 @@
 <script setup>
+import { toRef } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import {
   List,
@@ -18,7 +19,8 @@ import {
   primaryOf,
   statusDot,
 } from '../lib/deals'
-import { useOpenDeal } from '../lib/openDeal'
+import { useSelectable } from '../../shell/phoneSelect'
+import DealOpen from './DealOpen.vue'
 
 // The deal table: one List, a 48px row of organization, amount, status, contact,
 // owner and last modified in fixed columns so they line up down the page. The
@@ -28,7 +30,8 @@ import { useOpenDeal } from '../lib/openDeal'
 // select. Below `md` the grid has one track and the organization cell carries
 // the rest on a line of its own.
 defineProps({ rows: { type: Array, required: true } })
-const open = useOpenDeal('List')
+// A phone shows the checkboxes only while selecting.
+const { selectable } = useSelectable(toRef(list, 'selection'))
 
 // The logo is its own column, like frappe-ui's feed layout, so
 // `divider="inset"` starts the lines at the name, not under the logo. The track
@@ -45,7 +48,7 @@ const wide = useMediaQuery('(min-width: 768px)')
 <template>
   <List
     v-model:selection="list.selection"
-    selectable
+    :selectable="selectable"
     :columns="columns"
     divider="inset"
     class="-mx-3 list-gap-3 list-row-px-3"
@@ -62,12 +65,7 @@ const wide = useMediaQuery('(min-width: 768px)')
     <ListRows :items="rows" row-key="id" v-slot="{ item: deal, value }">
       <!-- Hover comes from `selectable`: frappe-ui only fills rows it knows are clickable. A copy without selection must use <ListRow @click> instead of the stretched button, or it loses its hover. -->
       <ListRow :value="value" class="max-md:py-3 md:h-12">
-        <button
-          type="button"
-          class="absolute inset-0 sm:rounded-5"
-          :aria-label="`Open ${deal.org}`"
-          @click.stop="open(deal)"
-        />
+        <DealOpen :deal="deal" />
         <ListCell>
           <Avatar
             :label="deal.org"

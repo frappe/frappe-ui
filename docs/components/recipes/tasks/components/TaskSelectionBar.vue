@@ -1,6 +1,15 @@
 <script setup>
-import { computed } from 'vue'
-import { Button, dialog, KeyboardShortcut, toast, Tooltip } from 'frappe-ui'
+import { computed, ref } from 'vue'
+import {
+  Button,
+  dialog,
+  KeyboardShortcut,
+  PageHeaderMobile,
+  toast,
+  Tooltip,
+} from 'frappe-ui'
+import PhoneOptionSheet from '../../shell/PhoneOptionSheet.vue'
+import { usePhone } from '../../shell/phone'
 import PhoneDropdown from '../../shell/PhoneDropdown.vue'
 import {
   assignTo,
@@ -36,6 +45,27 @@ const assignOptions = people.map((p) => ({
   },
 }))
 
+// On a phone the header becomes the selection: a Cancel, the count, and one menu holding the
+// bulk actions.
+const phone = usePhone()
+const menuOpen = ref(false)
+const phoneOptions = computed(() => [
+  { group: 'Change status', options: statusOptions },
+  { group: 'Assign to', options: assignOptions },
+  {
+    group: 'Delete',
+    hideLabel: true,
+    options: [
+      {
+        label: 'Delete tasks',
+        icon: 'lucide-trash-2',
+        theme: 'red',
+        onClick: confirmDelete,
+      },
+    ],
+  },
+])
+
 function confirmDelete() {
   const ids = [...list.selection]
   const n = ids.length
@@ -52,7 +82,33 @@ function confirmDelete() {
 </script>
 
 <template>
+  <template v-if="phone">
+    <PageHeaderMobile v-if="count" :title="`${count} selected`">
+      <template #prefix>
+        <Button
+          variant="ghost"
+          icon="lucide-x"
+          label="Cancel selection"
+          @click="list.selection = []"
+        />
+      </template>
+      <template #suffix>
+        <Button
+          variant="ghost"
+          icon="lucide-ellipsis"
+          label="Selection actions"
+          @click="menuOpen = true"
+        />
+      </template>
+    </PageHeaderMobile>
+    <PhoneOptionSheet
+      v-model:open="menuOpen"
+      :title="`${count} selected`"
+      :options="phoneOptions"
+    />
+  </template>
   <Transition
+    v-else
     enter-active-class="transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none"
     leave-active-class="transition-[opacity,transform] duration-100 ease-out motion-reduce:transition-none"
     enter-from-class="translate-y-2 opacity-0"

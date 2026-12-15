@@ -4,6 +4,7 @@ import { useIntersectionObserver } from '@vueuse/core'
 import { Button, Checkbox, ScrollArea, Skeleton, Spinner } from 'frappe-ui'
 import { List, ListCell, ListGroup, ListRow, ListRows } from 'frappe-ui/list'
 import SuiteRow from './SuiteRow.vue'
+import { usePhone } from '../../shell/phone'
 import SuiteSearchEmpty from './SuiteSearchEmpty.vue'
 import { useSearchNav } from './search'
 import { dateGroup, dateGroupLabel, isUnread, threadTime } from './format'
@@ -57,6 +58,10 @@ const CHIPS: { key: FilterKey | 'all'; label: string }[] = [
 ]
 const chipActive = (key: FilterKey | 'all') =>
   key === 'all' ? ui.filters.length === 0 : ui.filters.includes(key)
+
+// On a phone the checkboxes and bulk actions live in the page header, and only while selecting.
+const phone = usePhone()
+const selecting = computed(() => phone.value && ui.selected.length > 0)
 
 const allSelected = computed(
   () =>
@@ -141,6 +146,7 @@ const filtered = computed(() => ui.filters.length > 0)
       class="flex h-12 shrink-0 items-center gap-2 border-b border-outline-gray-1 px-5"
     >
       <Checkbox
+        v-if="!phone"
         class="mr-2 shrink-0"
         :model-value="allSelected"
         :indeterminate="someSelected"
@@ -149,7 +155,7 @@ const filtered = computed(() => ui.filters.length > 0)
         @update:model-value="toggleAll"
       />
 
-      <template v-if="ui.selected.length">
+      <template v-if="ui.selected.length && !phone">
         <span class="shrink-0 text-sm text-ink-gray-7"
           >{{ ui.selected.length }} selected</span
         >
@@ -366,6 +372,7 @@ const filtered = computed(() => ui.filters.length > 0)
               :selected="ui.selected.includes(item.id)"
               :active="item.id === activeId"
               :folder-chips="!view.startsWith('folder:')"
+              :selecting="selecting"
               @open="emit('open', item.id)"
               @select="
                 (on) =>

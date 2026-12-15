@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { usePhone } from '../../shell/phone'
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import {
   Avatar,
@@ -9,6 +9,7 @@ import {
   ContextMenu,
   Dropdown,
   Skeleton,
+  useLongPress,
 } from 'frappe-ui'
 import {
   List,
@@ -92,36 +93,19 @@ function select(n: DriveNode, range = false) {
     anchor = n.id
   }
 }
-let pressTimer: ReturnType<typeof setTimeout> | null = null
-let pressFired = false
-function cancelLongPress() {
-  if (pressTimer) clearTimeout(pressTimer)
-  pressTimer = null
-}
-// A held touch selects the card, and the click that follows the release is swallowed.
-function startLongPress(event: PointerEvent, n: DriveNode) {
+// Press and hold a card or row to start selecting with it. One listener for the whole list: the
+// pressed row is found from the event. The ⋯ button and the checkbox keep their own taps.
+const root = useTemplateRef<HTMLElement>('root')
+useLongPress(root, (event) => {
   const target = event.target
   if (!(target instanceof Element)) return
-  cancelLongPress()
-  pressFired = false
-  const control = target.closest('button, [role="checkbox"]')
-  if (
-    event.pointerType === 'mouse' ||
-    (control && control !== event.currentTarget)
-  )
+  if (target.closest('[aria-label^="Actions for"], [data-card-checkbox]'))
     return
-  pressTimer = setTimeout(() => {
-    pressFired = true
-    if (!isOn(n)) select(n)
-  }, 500)
-}
+  const id = target.closest('[data-node]')?.getAttribute('data-node')
+  const n = id && props.rows.find((r) => r.id === id)
+  if (n && !isOn(n)) select(n)
+})
 function onCardClick(event: MouseEvent, n: DriveNode) {
-  if (pressFired) {
-    pressFired = false
-    event.preventDefault()
-    event.stopPropagation()
-    return
-  }
   if (selecting.value || event.metaKey || event.ctrlKey || event.shiftKey)
     select(n, event.shiftKey)
   else emit('open', n, event)
@@ -158,8 +142,10 @@ const GHOST_NODE = {
   favourite: false,
 }
 
-// On a phone a row's actions open a sheet, which the page draws from the same menu.
+// On a phone a held touch selects, so the long-press context menu stays off, and a row's actions open a sheet, which the page draws from the same menu.
 const phone = usePhone()
+// Stands in for ContextMenu on a phone: renders its children and nothing else.
+const Plain = (_props: object, { slots }: { slots: any }) => slots.default?.()
 
 // One right-click menu for the whole list. ContextMenu stamps its own data-slot on whatever it
 // wraps, so it can't wrap each row without breaking the list's row styling and dividers.
@@ -235,275 +221,288 @@ const ghostRows = widths.map((w, i) => ({ id: `ghost-${i}`, w }))
 </script>
 
 <template>
-  <!-- Loading: the same cards and rows, with bars where the content goes. The list loads through
+  <div ref="root" class="contents">
+    <!-- Loading: the same cards and rows, with bars where the content goes. The list loads through
        the real list below, so its container, header and columns are the real ones. -->
-  <div
-    v-if="loading && view === 'grid'"
-    class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] sm:gap-3"
-    role="status"
-    aria-label="Loading files"
-  >
-    <FileCard
-      v-for="(w, i) in SKELETON_CARD_NAMES"
-      :key="i"
-      ghost
-      :ghost-width="w"
-      :node="GHOST_NODE"
-    />
-  </div>
+    <div
+      v-if="loading && view === 'grid'"
+      class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] sm:gap-3"
+      role="status"
+      aria-label="Loading files"
+    >
+      <FileCard
+        v-for="(w, i) in SKELETON_CARD_NAMES"
+        :key="i"
+        ghost
+        :ghost-width="w"
+        :node="GHOST_NODE"
+      />
+    </div>
 
-  <!-- Grid: Suite's cards. Right-click opens the same menu as the actions button. -->
-  <div
-    v-else-if="view === 'grid'"
-    class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] sm:gap-3"
-    role="list"
-  >
-    <ContextMenu v-for="n in rows" :key="n.id" :options="menuFor(n)">
-      <div class="flex min-w-0" role="listitem">
-        <FileCard
-          :node="n"
-          :meta="cardMeta(n)"
-          :selected="isOn(n)"
-          :icon-class="cardIconClass"
-          :title-link="nameLink(n)"
-          :data-node="n.id"
-          @click="onCardClick($event, n)"
-          @dblclick="emit('open', n, $event)"
-          @pointerdown="startLongPress($event, n)"
-          @pointerup="cancelLongPress"
-          @pointercancel="cancelLongPress"
-        >
-          <template v-if="showLocation" #meta>
-            <span class="lucide-folder size-3 shrink-0" aria-hidden="true" />
-            <span class="truncate">{{ locationOf(n) }}</span>
-          </template>
-          <span v-if="isOn(n)" class="sr-only">Selected</span>
-          <template #actions="{ onImage }">
-            <span
-              v-if="selecting || checkboxOnHover"
-              role="checkbox"
-              :aria-checked="isOn(n)"
-              :aria-label="`Select ${n.title}`"
-              tabindex="-1"
-              data-card-checkbox
-              class="absolute start-3 top-3 flex size-5 cursor-pointer items-center justify-center before:absolute before:-inset-2"
-              :class="[
-                !selecting && CARD_CHECKBOX_SHOWS,
-                onImage && 'drop-shadow-[0_1px_2px_rgb(0_0_0/0.4)]',
-              ]"
-              @click.stop="select(n, $event.shiftKey)"
-            >
-              <Checkbox
-                :model-value="isOn(n)"
-                tabindex="-1"
-                aria-hidden="true"
-                class="pointer-events-none [&_input]:mt-0"
-              />
-            </span>
-            <Button
-              v-if="!selecting && phone"
-              class="absolute end-2 top-2"
-              :class="
-                onImage &&
-                'backdrop-blur-sm [button&]:bg-black/30 [button&]:text-white [button&]:hover:bg-black/50'
-              "
-              icon="lucide-ellipsis"
-              variant="ghost"
-              :aria-label="`Actions for ${n.title}`"
-              @click.stop="emit('actions', n)"
-            />
-            <Dropdown v-else-if="!selecting" :options="menuFor(n)" align="end">
-              <Button
-                class="absolute end-2 top-2 [button&]:transition-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/card:opacity-100 [@media(hover:hover)]:group-focus-within/card:opacity-100 [@media(hover:hover)]:data-[state=open]:opacity-100"
-                :class="[
-                  onImage &&
-                    'backdrop-blur-sm [button&]:bg-black/30 [button&]:text-white [button&]:hover:bg-black/50',
-                  isOn(n) && '[@media(hover:hover)]:opacity-100',
-                ]"
-                icon="lucide-ellipsis"
-                variant="ghost"
-                :aria-label="`Actions for ${n.title}`"
-                @click.stop
-              />
-            </Dropdown>
-          </template>
-        </FileCard>
-      </div>
-    </ContextMenu>
-  </div>
-
-  <!-- List: frappe-ui's selectable rows. Each row stays static and one button stretches over
-       it to open the file; the checkbox and the actions menu are drawn after it, so they sit on top. -->
-  <ContextMenu v-else :options="ctxOptions">
-    <div class="contents">
-      <List
-        v-model:selection="selected"
-        selectable
-        :columns="gridColumns"
-        class="-mx-3 flex flex-col gap-1 list-gap-3 list-row-px-3"
-        :inert="loading"
-        :aria-busy="loading"
-        @contextmenu.capture="onListContext"
+    <!-- Grid: Suite's cards. Right-click opens the same menu as the actions button. -->
+    <div
+      v-else-if="view === 'grid'"
+      class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] sm:gap-3"
+      role="list"
+    >
+      <component
+        :is="phone ? Plain : ContextMenu"
+        v-for="n in rows"
+        :key="n.id"
+        v-bind="phone ? {} : { options: menuFor(n) }"
       >
-        <ListHeader>
-          <ListHeaderCellSort
-            :direction="dir('title')"
-            @click="sortFor('title')"
-            >Name</ListHeaderCellSort
+        <div class="flex min-w-0" role="listitem">
+          <FileCard
+            :node="n"
+            :meta="cardMeta(n)"
+            :selected="isOn(n)"
+            :icon-class="cardIconClass"
+            :title-link="nameLink(n)"
+            :data-node="n.id"
+            @click="onCardClick($event, n)"
+            @dblclick="emit('open', n, $event)"
           >
-          <ListHeaderCell v-if="shown.access" class="max-md:hidden"
-            >Access</ListHeaderCell
-          >
-          <ListHeaderCellSort
-            v-if="shown.type"
-            class="max-md:hidden"
-            :direction="dir('type')"
-            @click="sortFor('type')"
-            >Type</ListHeaderCellSort
-          >
-          <ListHeaderCellSort
-            v-if="shown.owner"
-            class="max-md:hidden"
-            :direction="dir('owner')"
-            @click="sortFor('owner')"
-            >Owner</ListHeaderCellSort
-          >
-          <ListHeaderCellSort
-            v-if="shown.size"
-            class="max-md:hidden"
-            align="end"
-            :direction="dir('size')"
-            @click="sortFor('size')"
-            >Size</ListHeaderCellSort
-          >
-          <ListHeaderCellSort
-            v-if="shown.modified"
-            class="max-md:hidden"
-            align="end"
-            :direction="dir('modified')"
-            @click="sortFor('modified')"
-            >{{ openedLabel ? 'Opened' : 'Modified' }}</ListHeaderCellSort
-          >
-          <span class="sr-only">Actions</span>
-        </ListHeader>
-        <ListRows
-          :items="loading ? ghostRows : rows"
-          row-key="id"
-          v-slot="{ item: n, value }"
-        >
-          <ListRow v-if="loading" :value="value" class="h-10">
-            <ListCell class="gap-2.5">
-              <Skeleton class="size-4 shrink-0 rounded-1" />
-              <Skeleton class="h-3.5 rounded-1" :class="n.w" />
-            </ListCell>
-            <ListCell v-if="shown.access" class="gap-1.5 max-md:hidden">
-              <Skeleton class="size-4 shrink-0 rounded-1" />
-              <Skeleton class="h-3.5 w-20 rounded-1" />
-            </ListCell>
-            <ListCell v-if="shown.type" class="max-md:hidden"
-              ><Skeleton class="h-3.5 w-12 rounded-1"
-            /></ListCell>
-            <ListCell v-if="shown.owner" class="gap-2 max-md:hidden">
-              <Skeleton class="size-5 shrink-0 rounded-full" />
-              <Skeleton class="h-3.5 w-16 rounded-1" />
-            </ListCell>
-            <ListCell v-if="shown.size" class="justify-end max-md:hidden"
-              ><Skeleton class="h-3.5 w-10 rounded-1"
-            /></ListCell>
-            <ListCell v-if="shown.modified" class="justify-end max-md:hidden"
-              ><Skeleton class="h-3.5 w-14 rounded-1"
-            /></ListCell>
-            <ListCell />
-          </ListRow>
-          <ListRow
-            v-else
-            :value="value"
-            class="h-10"
-            :class="SELECTED_ROW"
-            @contextmenu.capture="ctxNode = n"
-          >
-            <button
-              type="button"
-              class="absolute inset-0 sm:rounded-[10px]"
-              :aria-label="`Open ${n.title}`"
-              @click.stop="onRow(n, $event)"
-            />
-            <ListCell class="gap-2.5">
+            <template v-if="showLocation" #meta>
+              <span class="lucide-folder size-3 shrink-0" aria-hidden="true" />
+              <span class="truncate">{{ locationOf(n) }}</span>
+            </template>
+            <span v-if="isOn(n)" class="sr-only">Selected</span>
+            <template #actions="{ onImage }">
               <span
-                class="size-4 shrink-0"
-                :class="[nodeIcon(n), nodeTint(n)]"
-                aria-hidden="true"
-              />
-              <span class="min-w-0 truncate text-base text-ink-gray-8">{{
-                n.title
-              }}</span>
-              <StarredIcon v-if="n.favourite" class="size-3.5 shrink-0" />
-              <span
-                v-if="showLocation"
-                class="hidden min-w-0 shrink-[3] truncate text-sm text-ink-gray-5 lg:inline"
-                >in {{ locationOf(n) }}</span
+                v-if="selecting || (checkboxOnHover && !phone)"
+                role="checkbox"
+                :aria-checked="isOn(n)"
+                :aria-label="`Select ${n.title}`"
+                tabindex="-1"
+                data-card-checkbox
+                class="absolute start-3 top-3 flex size-5 cursor-pointer items-center justify-center before:absolute before:-inset-2"
+                :class="[
+                  !selecting && CARD_CHECKBOX_SHOWS,
+                  onImage && 'drop-shadow-[0_1px_2px_rgb(0_0_0/0.4)]',
+                ]"
+                @click.stop="select(n, $event.shiftKey)"
               >
-            </ListCell>
-            <ListCell
-              v-if="shown.access"
-              class="gap-1.5 text-base text-ink-gray-6 max-md:hidden"
-            >
-              <span
-                class="size-4 shrink-0 text-ink-gray-5"
-                :class="accessOf(n).icon"
-                aria-hidden="true"
-              />
-              <span class="truncate">{{ accessOf(n).label }}</span>
-            </ListCell>
-            <ListCell
-              v-if="shown.type"
-              class="text-base text-ink-gray-6 max-md:hidden"
-              >{{ typeLabel(n) }}</ListCell
-            >
-            <ListCell
-              v-if="shown.owner"
-              class="gap-2 text-base text-ink-gray-6 max-md:hidden"
-            >
-              <Avatar :label="personOf(n.owner).full_name" size="xs" />
-              <span class="truncate">{{
-                n.owner === ME.id ? 'Me' : personOf(n.owner).full_name
-              }}</span>
-            </ListCell>
-            <ListCell
-              v-if="shown.size"
-              class="justify-end text-base tabular-nums text-ink-gray-6 max-md:hidden"
-            >
-              {{ n.kind === 'link' ? '' : formatBytes(sizeOf(n)) }}
-            </ListCell>
-            <ListCell
-              v-if="shown.modified"
-              class="justify-end text-base text-ink-gray-6 max-md:hidden"
-            >
-              {{ formatModified(openedLabel ? n.opened : n.modified) }}
-            </ListCell>
-            <ListCell class="relative justify-end">
+                <Checkbox
+                  :model-value="isOn(n)"
+                  tabindex="-1"
+                  aria-hidden="true"
+                  class="pointer-events-none [&_input]:mt-0"
+                />
+              </span>
               <Button
-                v-if="phone"
-                variant="ghost"
+                v-if="!selecting && phone"
+                class="absolute end-2 top-2"
+                :class="
+                  onImage &&
+                  'backdrop-blur-sm [button&]:bg-black/30 [button&]:text-white [button&]:hover:bg-black/50'
+                "
                 icon="lucide-ellipsis"
+                variant="ghost"
                 :aria-label="`Actions for ${n.title}`"
                 @click.stop="emit('actions', n)"
               />
               <Dropdown
-                v-else
+                v-else-if="!selecting"
                 :options="menuFor(n)"
                 align="end"
-                :button="{
-                  variant: 'ghost',
-                  icon: 'lucide-ellipsis',
-                  tooltip: `Actions for ${n.title}`,
-                  'aria-label': `Actions for ${n.title}`,
-                }"
-              />
-            </ListCell>
-          </ListRow>
-        </ListRows>
-      </List>
+              >
+                <Button
+                  class="absolute end-2 top-2 [button&]:transition-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/card:opacity-100 [@media(hover:hover)]:group-focus-within/card:opacity-100 [@media(hover:hover)]:data-[state=open]:opacity-100"
+                  :class="[
+                    onImage &&
+                      'backdrop-blur-sm [button&]:bg-black/30 [button&]:text-white [button&]:hover:bg-black/50',
+                    isOn(n) && '[@media(hover:hover)]:opacity-100',
+                  ]"
+                  icon="lucide-ellipsis"
+                  variant="ghost"
+                  :aria-label="`Actions for ${n.title}`"
+                  @click.stop
+                />
+              </Dropdown>
+            </template>
+          </FileCard>
+        </div>
+      </component>
     </div>
-  </ContextMenu>
+
+    <!-- List: frappe-ui's selectable rows. Each row stays static and one button stretches over
+       it to open the file; the checkbox and the actions menu are drawn after it, so they sit on top. -->
+    <component
+      :is="phone ? Plain : ContextMenu"
+      v-else
+      v-bind="phone ? {} : { options: ctxOptions }"
+    >
+      <div class="contents">
+        <List
+          v-model:selection="selected"
+          :selectable="!phone || selecting"
+          :columns="gridColumns"
+          class="-mx-3 flex flex-col gap-1 list-gap-3 list-row-px-3"
+          :inert="loading"
+          :aria-busy="loading"
+          @contextmenu.capture="onListContext"
+        >
+          <ListHeader>
+            <ListHeaderCellSort
+              :direction="dir('title')"
+              @click="sortFor('title')"
+              >Name</ListHeaderCellSort
+            >
+            <ListHeaderCell v-if="shown.access" class="max-md:hidden"
+              >Access</ListHeaderCell
+            >
+            <ListHeaderCellSort
+              v-if="shown.type"
+              class="max-md:hidden"
+              :direction="dir('type')"
+              @click="sortFor('type')"
+              >Type</ListHeaderCellSort
+            >
+            <ListHeaderCellSort
+              v-if="shown.owner"
+              class="max-md:hidden"
+              :direction="dir('owner')"
+              @click="sortFor('owner')"
+              >Owner</ListHeaderCellSort
+            >
+            <ListHeaderCellSort
+              v-if="shown.size"
+              class="max-md:hidden"
+              align="end"
+              :direction="dir('size')"
+              @click="sortFor('size')"
+              >Size</ListHeaderCellSort
+            >
+            <ListHeaderCellSort
+              v-if="shown.modified"
+              class="max-md:hidden"
+              align="end"
+              :direction="dir('modified')"
+              @click="sortFor('modified')"
+              >{{ openedLabel ? 'Opened' : 'Modified' }}</ListHeaderCellSort
+            >
+            <span class="sr-only">Actions</span>
+          </ListHeader>
+          <ListRows
+            :items="loading ? ghostRows : rows"
+            row-key="id"
+            v-slot="{ item: n, value }"
+          >
+            <ListRow v-if="loading" :value="value" class="h-10">
+              <ListCell class="gap-2.5">
+                <Skeleton class="size-4 shrink-0 rounded-1" />
+                <Skeleton class="h-3.5 rounded-1" :class="n.w" />
+              </ListCell>
+              <ListCell v-if="shown.access" class="gap-1.5 max-md:hidden">
+                <Skeleton class="size-4 shrink-0 rounded-1" />
+                <Skeleton class="h-3.5 w-20 rounded-1" />
+              </ListCell>
+              <ListCell v-if="shown.type" class="max-md:hidden"
+                ><Skeleton class="h-3.5 w-12 rounded-1"
+              /></ListCell>
+              <ListCell v-if="shown.owner" class="gap-2 max-md:hidden">
+                <Skeleton class="size-5 shrink-0 rounded-full" />
+                <Skeleton class="h-3.5 w-16 rounded-1" />
+              </ListCell>
+              <ListCell v-if="shown.size" class="justify-end max-md:hidden"
+                ><Skeleton class="h-3.5 w-10 rounded-1"
+              /></ListCell>
+              <ListCell v-if="shown.modified" class="justify-end max-md:hidden"
+                ><Skeleton class="h-3.5 w-14 rounded-1"
+              /></ListCell>
+              <ListCell />
+            </ListRow>
+            <ListRow
+              v-else
+              :value="value"
+              :data-node="n.id"
+              class="h-10"
+              :class="SELECTED_ROW"
+              @contextmenu.capture="ctxNode = n"
+            >
+              <button
+                type="button"
+                class="absolute inset-0 sm:rounded-[10px]"
+                :aria-label="`Open ${n.title}`"
+                @click.stop="onRow(n, $event)"
+              />
+              <ListCell class="gap-2.5">
+                <span
+                  class="size-4 shrink-0"
+                  :class="[nodeIcon(n), nodeTint(n)]"
+                  aria-hidden="true"
+                />
+                <span class="min-w-0 truncate text-base text-ink-gray-8">{{
+                  n.title
+                }}</span>
+                <StarredIcon v-if="n.favourite" class="size-3.5 shrink-0" />
+                <span
+                  v-if="showLocation"
+                  class="hidden min-w-0 shrink-[3] truncate text-sm text-ink-gray-5 lg:inline"
+                  >in {{ locationOf(n) }}</span
+                >
+              </ListCell>
+              <ListCell
+                v-if="shown.access"
+                class="gap-1.5 text-base text-ink-gray-6 max-md:hidden"
+              >
+                <span
+                  class="size-4 shrink-0 text-ink-gray-5"
+                  :class="accessOf(n).icon"
+                  aria-hidden="true"
+                />
+                <span class="truncate">{{ accessOf(n).label }}</span>
+              </ListCell>
+              <ListCell
+                v-if="shown.type"
+                class="text-base text-ink-gray-6 max-md:hidden"
+                >{{ typeLabel(n) }}</ListCell
+              >
+              <ListCell
+                v-if="shown.owner"
+                class="gap-2 text-base text-ink-gray-6 max-md:hidden"
+              >
+                <Avatar :label="personOf(n.owner).full_name" size="xs" />
+                <span class="truncate">{{
+                  n.owner === ME.id ? 'Me' : personOf(n.owner).full_name
+                }}</span>
+              </ListCell>
+              <ListCell
+                v-if="shown.size"
+                class="justify-end text-base tabular-nums text-ink-gray-6 max-md:hidden"
+              >
+                {{ n.kind === 'link' ? '' : formatBytes(sizeOf(n)) }}
+              </ListCell>
+              <ListCell
+                v-if="shown.modified"
+                class="justify-end text-base text-ink-gray-6 max-md:hidden"
+              >
+                {{ formatModified(openedLabel ? n.opened : n.modified) }}
+              </ListCell>
+              <ListCell class="relative justify-end">
+                <Button
+                  v-if="phone"
+                  variant="ghost"
+                  icon="lucide-ellipsis"
+                  :aria-label="`Actions for ${n.title}`"
+                  @click.stop="emit('actions', n)"
+                />
+                <Dropdown
+                  v-else
+                  :options="menuFor(n)"
+                  align="end"
+                  :button="{
+                    variant: 'ghost',
+                    icon: 'lucide-ellipsis',
+                    tooltip: `Actions for ${n.title}`,
+                    'aria-label': `Actions for ${n.title}`,
+                  }"
+                />
+              </ListCell>
+            </ListRow>
+          </ListRows>
+        </List>
+      </div>
+    </component>
+  </div>
 </template>

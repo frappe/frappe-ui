@@ -17,6 +17,7 @@ import {
 import { openSearch } from '../lib/search'
 import { useRecipeState } from '../../shell/recipeState'
 import PhoneOptionSheet from '../../shell/PhoneOptionSheet.vue'
+import { usePhone } from '../../shell/phone'
 import FilesListing from '../components/FilesListing.vue'
 import SelectionBar from '../components/SelectionBar.vue'
 import ViewSettings from '../components/ViewSettings.vue'
@@ -68,6 +69,7 @@ const props = defineProps<{ destination: Destination; folderId?: string }>()
 const route = useRoute()
 const router = useRouter()
 const isDesktop = useMediaQuery('(min-width: 768px)')
+const phone = usePhone()
 
 // ------------------------------------------------------------ demo states
 const demo = useRecipeState('State', [
@@ -641,6 +643,44 @@ const singleMenu = computed(() =>
   selectedNodes.value.length === 1 ? menuFor(selectedNodes.value[0]) : null,
 )
 
+// Phone selection: the header holds the count, the one or two actions that fit, and the rest in a sheet.
+const selectionSheetOpen = ref(false)
+const allCan = (key: 'move' | 'trash' | 'download' | 'restore' | 'purge') =>
+  selectedNodes.value.every((n) => (can(n) as any)[key])
+const selectionOptions = computed(() => {
+  if (singleMenu.value) return singleMenu.value
+  const items = selectedNodes.value
+  const starred = items.every((n) => n.favourite)
+  return [
+    {
+      label: 'Move',
+      icon: 'lucide-folder-input',
+      disabled: !allCan('move'),
+      onClick: () => startMove(items),
+    },
+    {
+      label: 'Download',
+      icon: 'lucide-download',
+      disabled: !allCan('download'),
+      onClick: () => download(items),
+    },
+    {
+      label: starred ? 'Unstar' : 'Star',
+      icon: 'lucide-star',
+      onClick: () => star(items),
+    },
+    ...(dest.value === 'recent'
+      ? [
+          {
+            label: 'Remove from Recent',
+            icon: 'lucide-list-x',
+            onClick: removeFromRecent,
+          },
+        ]
+      : []),
+  ]
+})
+
 const newSheetOpen = ref(false)
 const moreSheetOpen = ref(false)
 const actionsNode = ref<DriveNode | null>(null)
@@ -844,6 +884,54 @@ function retry() {
         />
       </div>
     </PageHeader>
+    <PageHeaderMobile
+      v-else-if="phone && selecting"
+      :title="`${selectedNodes.length} selected`"
+    >
+      <template #prefix>
+        <Button
+          variant="ghost"
+          icon="lucide-x"
+          label="Cancel selection"
+          @click="clear"
+        />
+      </template>
+      <template #suffix>
+        <div class="flex items-center">
+          <template v-if="inTrash">
+            <Button
+              variant="ghost"
+              icon="lucide-undo-2"
+              label="Restore"
+              :disabled="!allCan('restore')"
+              @click="restoreItems(selectedNodes)"
+            />
+            <Button
+              variant="ghost"
+              icon="lucide-trash-2"
+              label="Delete forever"
+              :disabled="!allCan('purge')"
+              @click="purgeItems(selectedNodes)"
+            />
+          </template>
+          <template v-else>
+            <Button
+              variant="ghost"
+              icon="lucide-trash-2"
+              label="Move to trash"
+              :disabled="!allCan('trash')"
+              @click="trashItems(selectedNodes)"
+            />
+            <Button
+              variant="ghost"
+              icon="lucide-ellipsis"
+              label="More actions"
+              @click="selectionSheetOpen = true"
+            />
+          </template>
+        </div>
+      </template>
+    </PageHeaderMobile>
     <PageHeaderMobile v-else :title="openedHeading">
       <template v-if="backTo" #prefix>
         <Button
@@ -901,7 +989,7 @@ function retry() {
           <!-- Toolbar -->
           <div class="flex min-h-7 items-center gap-2">
             <SelectionBar
-              v-if="selecting"
+              v-if="selecting && !phone"
               class="min-w-0 flex-1"
               :items="selectedNodes"
               :loaded="rows.length"
@@ -1108,6 +1196,11 @@ function retry() {
         v-model:open="newSheetOpen"
         title="New"
         :options="newMenu"
+      />
+      <PhoneOptionSheet
+        v-model:open="selectionSheetOpen"
+        :title="`${selectedNodes.length} selected`"
+        :options="selectionOptions"
       />
       <PhoneOptionSheet
         v-model:open="moreSheetOpen"

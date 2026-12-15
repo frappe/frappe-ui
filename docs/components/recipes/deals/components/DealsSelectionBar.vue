@@ -3,11 +3,13 @@ import { computed } from 'vue'
 import {
   Button,
   KeyboardShortcut,
+  PageHeaderMobile,
   toast,
   Tooltip,
   useKeyboardShortcut,
 } from 'frappe-ui'
 import PhoneDropdown from '../../shell/PhoneDropdown.vue'
+import { usePhone } from '../../shell/phone'
 import {
   list,
   ownerKeys,
@@ -41,6 +43,9 @@ const ownerOptions = ownerKeys.map((key) => ({
   },
 }))
 
+// On a phone the header becomes the selection: a Cancel, the count and the two bulk actions.
+const phone = usePhone()
+
 useKeyboardShortcut({
   combo: 'Escape',
   description: 'Clear selection',
@@ -58,7 +63,34 @@ useKeyboardShortcut({
 </script>
 
 <template>
+  <template v-if="phone">
+    <PageHeaderMobile v-if="count" :title="`${count} selected`">
+      <template #prefix>
+        <Button
+          variant="ghost"
+          icon="lucide-x"
+          label="Cancel selection"
+          @click="list.selection = []"
+        />
+      </template>
+      <template #suffix>
+        <div class="flex items-center">
+          <PhoneDropdown :options="ownerOptions" title="Assign to">
+            <Button variant="ghost" icon="lucide-user-plus" label="Assign" />
+          </PhoneDropdown>
+          <PhoneDropdown :options="statusOptions" title="Set status">
+            <Button
+              variant="ghost"
+              icon="lucide-circle-dot"
+              label="Set status"
+            />
+          </PhoneDropdown>
+        </div>
+      </template>
+    </PageHeaderMobile>
+  </template>
   <Transition
+    v-else
     enter-active-class="transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none"
     leave-active-class="transition-[opacity,transform] duration-100 ease-out motion-reduce:transition-none"
     enter-from-class="translate-y-2 opacity-0"

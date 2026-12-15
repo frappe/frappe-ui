@@ -1,5 +1,7 @@
 <script setup>
+import { toRef } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
+import { useSelectable } from '../../shell/phoneSelect'
 import {
   List,
   ListCell,
@@ -29,12 +31,14 @@ const columns = {
 }
 // The header names the columns, so it goes with them below `md`.
 const wide = useMediaQuery('(min-width: 768px)')
+// A phone shows the checkboxes only while selecting.
+const { selectable } = useSelectable(toRef(list, 'selection'))
 </script>
 
 <template>
   <List
     v-model:selection="list.selection"
-    selectable
+    :selectable="selectable"
     :columns="columns"
     class="-mx-3 list-gap-3 list-row-px-3"
   >
