@@ -102,6 +102,21 @@ describe('ImageViewerModal swipe down to close', () => {
     app.unmount()
   })
 
+  it('keeps auto-hidden controls hidden while dragging', async () => {
+    const { app, img, caption } = await openViewer()
+    const controls = document.querySelector('.z-20') as HTMLElement
+    img.dispatchEvent(new Event('mousemove', { bubbles: true }))
+    advance(3100)
+    await nextTick()
+    expect(controls.classList).toContain('opacity-0')
+
+    drag(img, 200)
+
+    expect(caption.style.opacity).toBe('0')
+    expect(controls.style.opacity).toBe('0')
+    app.unmount()
+  })
+
   it('springs back and clears the fade after a short drag', async () => {
     const { app, img, backdrop, caption, updates } = await openViewer()
 

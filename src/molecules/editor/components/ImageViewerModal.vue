@@ -11,6 +11,8 @@
         v-if="props.show && currentImage"
         class="fixed top-0 start-0 w-full h-full z-[50] flex flex-col justify-center items-center overflow-hidden touch-none"
         ref="imageContainer"
+        @touchstart.capture="rememberControlsVisibility"
+        @pointerdown.capture="rememberControlsVisibility"
         @mousemove="handleActivity"
         @touchstart="handleActivity"
         @touchmove="handleActivity"
@@ -218,6 +220,12 @@ useSheetDrag({
   onDrag: fadeOnDrag,
 })
 
+let controlsVisibleAtGestureStart = true
+
+function rememberControlsVisibility() {
+  controlsVisibleAtGestureStart = isControlsVisible.value
+}
+
 function fadeOnDrag(offset: number) {
   const backdrop = backdropElement.value
   const overlays = [controlsBarEl.value, captionElement.value]
@@ -241,7 +249,7 @@ function fadeOnDrag(offset: number) {
   for (const el of overlays) {
     if (!el) continue
     el.style.transition = 'none'
-    el.style.opacity = isControlsVisible.value ? fade : '0'
+    el.style.opacity = controlsVisibleAtGestureStart ? fade : '0'
   }
 }
 
