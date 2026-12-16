@@ -29,7 +29,7 @@
     <!-- The positioning wrapper is explicit: the popover's trigger is as-child
          and renders no wrapper of its own. -->
     <div class="flex" :style="containerStyle">
-      <!-- Flat: the tint is the event and the bar is its calendar, and a drop
+      <!-- Flat: the tint is the event and its calendar, and a drop
            shadow under each one made a grid of hours look like a pile of
            cards. What the shadow was really doing — telling two overlapping
            events of one calendar apart — an event laid over another does,
@@ -64,6 +64,11 @@
           'rounded-b-none': !isAllDay && props.event.segIsEnd === false,
           'rounded-t-none': !isAllDay && props.event.segIsStart === false,
           'event-draft': !!props.event.isDraft,
+          'event-declined': !props.event.isDraft && !!props.event.isDeclined,
+          'event-unanswered':
+            !props.event.isDraft &&
+            !props.event.isDeclined &&
+            !!props.event.isUnanswered,
         }"
         :style="innerStyle"
         @mouseenter="handleEventMouseEnter"
@@ -80,35 +85,7 @@
           )
         "
       >
-        <div class="flex gap-1.5 h-full" :class="padClass">
-          <!-- The calendar's own colour, down the pill's start edge — and the
-               first thing a tight pill gives up: the bar and the air beside it
-               are 8px of a pill some 40px wide, a fifth of it spent saying
-               what the fill it is drawn on says already. Where the column has
-               room — a desktop week, the day at any size — those 8px cost
-               nothing and the stripe is worth having.
-
-               By the view's answer rather than by the pill's own width, as
-               everything else in the tight tier is: a narrow week draws
-               single-day pills and bars three days wide in one row, and a
-               stripe on the wide ones alone read as two kinds of event.
-
-               A pixel shorter at either end than the text beside it — 5px in
-               from the pill's edge where the padding alone would put it 4 —
-               so it reads as a mark set on the pill rather than a rule run
-               through it. Sized by the row's stretch with the margin taken
-               off, not `h-full` with a margin added on, which would run it
-               past the bottom.
-
-               Not drawn on a draft, whose dashed outline is its mark, but
-               its room is kept: pills stack in a column, and a draft whose
-               title started where the others' bars do was the one pill out
-               of line. -->
-          <div
-            v-if="props.event.fromTime && !isTight"
-            class="event-border my-px w-[2px] rounded-4 shrink-0"
-            :class="{ invisible: props.event.isDraft }"
-          />
+        <div class="flex h-full" :class="padClass">
           <!-- An all-day pill is one line in a box built to hold it, so the
                line sits in the middle of the box: a 20px line 2px inside a
                24px bar has nowhere else to be, and asking for the top left it
@@ -122,10 +99,21 @@
                measured, the title came back, and the pill blinked. -->
           <div
             ref="contentRef"
-            class="relative flex h-full min-w-0 flex-1 select-none gap-1 overflow-hidden"
-            :class="isAllDay ? 'items-center' : 'items-start'"
+            class="relative flex h-full min-w-0 flex-1 select-none overflow-hidden"
+            :class="[isAllDay ? 'items-center' : 'items-start', 'gap-1.5']"
           >
-            <div v-if="config.showIcon && eventIcon">
+            <!-- One line of the title's own face tall, the icon centred in
+                 it, so it sits on the title's first line whatever the tier
+                 sets that line at: at the top of a line of 18 or 20px it
+                 stood one to two pixels high of the words beside it. Not on a
+                 tight pill: a phone's column is 31px inside its padding, the
+                 icon and its gap took 22 of it, and the calendar's colour says
+                 what the icon would. -->
+            <div
+              v-if="config.showIcon && eventIcon && !isTight"
+              class="event-subtitle flex h-[1lh] shrink-0 items-center"
+              :class="titleTypeClass"
+            >
               <component :is="eventIcon" class="h-4 w-4" />
             </div>
             <!-- A short event has one line's worth of height, so the time
@@ -137,8 +125,9 @@
                 isCompact ? 'items-baseline gap-1.5' : 'w-full flex-col gap-0.5'
               "
             >
-              <!-- Declined: struck through and muted; the fill and bar stay,
-                   so the event still reads as the one you said no to. -->
+              <!-- Title and time in the calendar's own colour, which is all
+                   that says which calendar the event is in. Declined: struck
+                   through, a step lighter. See the colours in style.css. -->
               <!-- `break-words` so a word wider than the pill breaks and
                    carries on underneath rather than running off the edge and
                    being clipped: at a tight pill's width most titles have a
@@ -156,22 +145,7 @@
                 ref="eventTitleRef"
                 class="event-title break-words"
                 :class="[
-                  // A size down where the pill is tight, with the line height
-                  // that goes with it: 20px of leading under a 12px face
-                  // wasted one of the two or three lines such a pill has.
-                  //
-                  // A title with room to wrap sets its lines snug, ~18px on
-                  // the 13px face: at the 20 a one-line pill keeps, its lines
-                  // sat further from each other than the last of them sat
-                  // from the time, and the pair read as two things. Snug
-                  // puts the two distances within a pixel. The one-line
-                  // pills — compact, all-day — keep 20, which is what their
-                  // lanes are built round.
-                  isTight
-                    ? 'text-xs-medium leading-4'
-                    : isCompact || isAllDay
-                      ? 'text-sm-medium leading-5'
-                      : 'text-sm-medium leading-snug',
+                  titleTypeClass,
                   // One line only where the pill has one line's height. A
                   // narrow pill is not a short one: it wraps into whatever
                   // height it has, and the clamp is reckoned from what is
@@ -186,12 +160,19 @@
                   // the event is, if only by its initial, and never shows an
                   // ellipsis on its own, or the sliver of a letter that a
                   // title squeezed to nothing was.
+                  // Tight, a line that runs out fades at the pill's edge
+                  // rather than stopping at an ellipsis, which in a phone's
+                  // column cost one of the four letters there was room for.
+                  // Spanning the row, so the fade is at its edge and a title
+                  // that ends short of it keeps every letter.
                   isCompact
-                    ? `${TITLE_FLOOR_CLASS} shrink-[100] truncate`
-                    : lineClampClass,
-                  props.event.isDeclined
-                    ? 'line-through text-ink-gray-5'
-                    : 'text-ink-gray-8',
+                    ? isTight
+                      ? `${TITLE_FLOOR_CLASS} flex-1 shrink-[100] overflow-hidden whitespace-nowrap event-fade`
+                      : `${TITLE_FLOOR_CLASS} shrink-[100] truncate`
+                    : isTight && isAllDay
+                      ? 'overflow-hidden whitespace-nowrap event-fade'
+                      : lineClampClass,
+                  { 'line-through': props.event.isDeclined },
                 ]"
               >
                 {{ props.event.title || '[No title]' }}
@@ -436,16 +417,33 @@ const PILL_RADIUS = 8
  * on the same line steps down from the second as the second did from the
  * first.
  *
+ * Only a pill with a fill is stepped in from. The ring is there to leave a
+ * rim of that fill showing past the pill on top; a pill drawn as an outline
+ * alone — not answered, declined, a draft — has no fill to show, and stepping
+ * in from it drew its outline a ring's width round the outline of the pill on
+ * top, two frames one inside the other. Over such a pill the one on top keeps
+ * to its lines instead, and the two share one.
+ *
  * An end edge rather than a width, so that the pills resolve the same `7%`
  * against the same column: as `start + width`, 20% + 73% and 3px + 93% came out
  * a sixty-fourth of a pixel apart, a device pixel on a good screen.
  */
+interface TimedBox {
+  top: number
+  bottom: number
+  height: number
+  hallNumber: number
+  steps: number
+  start: (extra?: number) => string
+  end: (extra?: number) => string
+}
+
 const timedBox = (
   startMinutes: number,
   minutes: number,
   hall?: number,
   over: CalendarEvent[] = [],
-) => {
+): TimedBox => {
   // Whole pixels, so the pill and the ring drawn round it snap to the same
   // line: a quarter past the hour is 12.5px down a 50px hour, and a pill on a
   // half pixel rounds one way while a ring set 2px off it rounds the other,
@@ -466,9 +464,10 @@ const timedBox = (
       other.over || [],
     ),
   )
+  const filledBeneath = beneath.filter((_, i) => isFilled(over[i]))
   for (let moved = true; moved; ) {
     moved = false
-    for (const other of beneath) {
+    for (const other of filledBeneath) {
       if (other.top <= top && top < other.top + CUT) {
         top = other.top + CUT
         moved = true
@@ -480,16 +479,26 @@ const timedBox = (
     }
   }
   const hallNumber = hall || 0
+  // How many filled pills this one steps in from at its end, counting down
+  // through the pills beneath; the hall alone where nothing says what is under.
+  const steps = over.length
+    ? Math.max(...beneath.map((b, i) => b.steps + (isFilled(over[i]) ? 1 : 0)))
+    : hallNumber
   return {
     top,
     bottom,
     height: bottom - top,
     hallNumber,
+    steps,
     start: (extra = 0) =>
       `calc(${hallNumber * 20}% + ${pillInset.value + extra}px)`,
-    end: (extra = 0) => `calc(7% + ${hallNumber * 2 * CUT - extra}px)`,
+    end: (extra = 0) => `calc(7% + ${steps * 2 * CUT - extra}px)`,
   }
 }
+
+/** Whether a pill is drawn with a fill, which is what a pill over it leaves a rim of. */
+const isFilled = (event: CalendarEvent) =>
+  !event.isDraft && !event.isDeclined && !event.isUnanswered
 
 /** This pill's own box, on the pills it is over. */
 const ownBox = () =>
@@ -562,7 +571,8 @@ const containerStyle = computed<CSSProperties>(() => {
     }
   }
 
-  const { top, height, hallNumber } = ownBox()
+  const own = ownBox()
+  const { top, height, hallNumber } = own
 
   // Inset by the same measure an all-day bar is, so the two read off one start
   // edge: the all-day pill above and the events under it are the same day's,
@@ -575,11 +585,10 @@ const containerStyle = computed<CSSProperties>(() => {
   // The wrapper's edges are the pill's less its margin either side — see
   // `timedBox`. Dragged, it runs the column's width.
   const dragging = isResizing.value || isRepositioning.value
-  const box = timedBox(0, 0, hallNumber)
   const start = dragging
     ? `${wrapperInset.value}px`
     : `calc(${hallNumber * 20}% + ${wrapperInset.value}px)`
-  const end = dragging ? `${PILL_MARGIN}px` : box.end(-PILL_MARGIN)
+  const end = dragging ? `${PILL_MARGIN}px` : own.end(-PILL_MARGIN)
 
   return {
     position: 'absolute',
@@ -611,21 +620,23 @@ const innerStyle = computed(() => ({
 /**
  * What a pill keeps between its edge and its text.
  *
- * 4px across, on every pill in either view. The two were 5 on a timed pill and 6
- * on an all-day one, which put their titles a pixel apart in a column where the
- * all-day row sits directly over the hours — everything else about the two edges
- * is the same, the inset, the colour bar and the air beside it, so that pixel
- * was the whole of the misalignment.
+ * 6px across, as the design has it, on timed and all-day pills alike, so the
+ * all-day row's titles line up with the hours' under them. 4 on a tight pill:
+ * a phone's column is 39px, and 6 either side of it was a third of it spent on
+ * air.
  *
- * 4px above and below as well, where the pill's height is its own: a 20px line
- * in the 28px lane the day's all-day pills and the week's bars are laid in. Two
- * in a narrow week, whose lane is 20 and whose title is set at 16. That padding
- * is what holds the colour bar off the pill's top and bottom edges — `h-full` is
- * the height it is given, and given the whole pill it ran edge to edge and read
- * as a rule drawn through the row.
+ * 4px above and below where the pill's height is its own: a 20px line in the
+ * 28px lane the day's all-day pills and the week's bars are laid in. Two in a
+ * narrow week, whose lane is 20 and whose title is set at 16.
  */
 const padClass = computed(() =>
-  isAllDay.value ? (isTight.value ? 'px-1 py-0.5' : 'p-1') : 'p-1',
+  isAllDay.value
+    ? isTight.value
+      ? 'px-1 py-0.5'
+      : 'px-1.5 py-1'
+    : isTight.value
+      ? 'px-1 py-1'
+      : 'px-1.5 py-1',
 )
 
 /**
@@ -643,6 +654,28 @@ const padClass = computed(() =>
  */
 const isTight = computed(() => !!props.narrow)
 
+/**
+ * A size down where the pill is tight, with the line height
+ * that goes with it: 20px of leading under the 11px face
+ * wasted one of the two or three lines such a pill has.
+ *
+ * A title with room to wrap sets its lines snug, ~18px on
+ * the 13px face: at the 20 a one-line pill keeps, its lines
+ * sat further from each other than the last of them sat
+ * from the time, and the pair read as two things. Snug
+ * puts the two distances within a pixel. The one-line
+ * pills — compact, all-day — keep 20, which is what their
+ * lanes are built round.
+ */
+const titleTypeClass = computed(() =>
+  isTight.value
+    ? 'text-2xs-medium leading-4'
+    : isCompact.value || isAllDay.value
+      ? 'text-sm-medium leading-5'
+      : 'text-sm-medium leading-snug',
+)
+
+// The tight tier drops the time line altogether, so it never reaches here.
 const timeLabel = computed(() =>
   formattedDuration(
     updatedEvent.fromTime || '',
@@ -683,9 +716,12 @@ const lineHeightOf = (el: HTMLElement) =>
  */
 const { width: contentWidth } = useElementSize(contentRef)
 
-/** What the icon and the gap after it take off the row, when there is one. */
+/**
+ * What the icon and the gap after it take off the row, when there is one: 16
+ * and the row's `gap-1.5`.
+ */
 const iconWidth = computed(() =>
-  config.showIcon && eventIcon.value ? 16 + 8 : 0,
+  config.showIcon && eventIcon.value && !isTight.value ? 16 + 6 : 0,
 )
 
 /**
@@ -749,7 +785,7 @@ const timeClampClass = computed(() => {
 /**
  * The least each of the compact row's two texts is drawn at: a letter and an
  * ellipsis. 24px holds a W and the dots on the title's 13px face, 20 on the
- * 12px face the tight tier sets it at; 16 holds a digit and the dots on the
+ * 11px face the tight tier sets it at; 16 holds a digit and the dots on the
  * time's 12px. The class is what the flex layout shrinks each down to and no
  * further; the number is what says whether there is room to draw it at all,
  * since the row's overflow-hidden would otherwise clip what does not fit to

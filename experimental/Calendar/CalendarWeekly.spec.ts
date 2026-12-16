@@ -159,3 +159,63 @@ describe('CalendarWeekly event click', () => {
     app.unmount()
   })
 })
+
+describe('CalendarWeekly stacked events', () => {
+  beforeEach(() => {
+    Element.prototype.scrollBy = vi.fn()
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  const invite = (id: string, more: Partial<CalendarEvent> = {}) =>
+    ({
+      id,
+      title: id,
+      fromDate: '2026-08-04',
+      toDate: '2026-08-04',
+      fromTime: '17:00',
+      toTime: '18:00',
+      ...more,
+    }) as CalendarEvent
+
+  /** The box each pill's wrapper is placed in: its top, height and end edge. */
+  const boxes = (host: HTMLElement) =>
+    Array.from(host.querySelectorAll('.event')).map((pill) => {
+      const style =
+        (pill.parentElement as HTMLElement).getAttribute('style') ?? ''
+      return {
+        title: pill.textContent?.trim().split(/\s/)[0],
+        top: style.match(/top: ([\d.]+px)/)?.[1],
+        height: style.match(/height: ([\d.]+px)/)?.[1],
+        end: style.match(/inset-inline-end: ([^;]+)/)?.[1],
+      }
+    })
+
+  /*
+   * A pill over another is stepped in from its edges so a rim of the fill
+   * beneath shows round it. An outline-only pill has no fill for that rim, and
+   * the step drew its outline round the outline on top: two frames, one inside
+   * the other. Over it, the pill on top keeps to its lines.
+   */
+  it('lines a pill up with an outline-only pill beneath it', async () => {
+    const { app, host } = await mountWeek([
+      invite('back', { isUnanswered: true }),
+      invite('front', { isUnanswered: true }),
+    ])
+    const [back, front] = boxes(host)
+    expect(front.top).toBe(back.top)
+    expect(front.height).toBe(back.height)
+    expect(front.end).toBe(back.end)
+    app.unmount()
+  })
+
+  it('still steps a pill in from a filled pill beneath it', async () => {
+    const { app, host } = await mountWeek([invite('back'), invite('front')])
+    const [back, front] = boxes(host)
+    expect(front.top).not.toBe(back.top)
+    expect(front.end).not.toBe(back.end)
+    app.unmount()
+  })
+})

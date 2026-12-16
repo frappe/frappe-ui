@@ -12,7 +12,14 @@ export type CalendarTimeFormat = '12h' | '24h'
 export interface CalendarColor {
   color: string
   border: string
+  /** The outline of an event not settled yet: not answered, a draft. */
+  line: string
+  /** An event's title. */
+  title: string
+  /** An event's time and other words under the title. */
   subtext: string
+  /** The words under a declined event's title. */
+  muted: string
   bg: string
   bgActive: string
 }
@@ -44,11 +51,17 @@ export interface CalendarEvent {
   /** Saved but not sent: drawn as a dashed outline instead of a filled pill. */
   isDraft?: boolean
   /**
-   * The viewer said no. The title is struck through, and in the Week and Day
-   * views the event claims no room: overlapping events lay out as if it were
-   * not there and it sits full width beneath them.
+   * The viewer said no, or the event was called off. Drawn with no fill — a
+   * grey outline on the page's own ground, the title struck through — and in
+   * the Week and Day views the event claims no room: overlapping events lay
+   * out as if it were not there and it sits full width beneath them.
    */
   isDeclined?: boolean
+  /**
+   * Asked, not yet answered. An outline in the event's colour with no fill:
+   * a fill says the time is taken, and nobody has said so yet.
+   */
+  isUnanswered?: boolean
   startTime?: number
   endTime?: number
   hallNumber?: number
