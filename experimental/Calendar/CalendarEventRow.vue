@@ -126,11 +126,11 @@
             <!-- Declined reads the same here as on a pill: struck through, a
                step lighter, still plainly the event you said no to. -->
             <!-- The kind's icon and the title, as a pill has them: the icon
-               6px off the title and in the calendar's colour. The icon is
+               4px off the title and in the calendar's colour. The icon is
                centred on the line, out of the baseline the row's parts
                share, so the title's baseline is still the one they meet. -->
             <span
-              class="flex items-baseline gap-1.5"
+              class="flex items-baseline gap-1"
               :class="props.narrow ? 'min-w-0' : 'shrink-0'"
             >
               <component

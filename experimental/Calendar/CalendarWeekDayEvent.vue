@@ -100,7 +100,7 @@
           <div
             ref="contentRef"
             class="relative flex h-full min-w-0 flex-1 select-none overflow-hidden"
-            :class="[isAllDay ? 'items-center' : 'items-start', 'gap-1.5']"
+            :class="[isAllDay ? 'items-center' : 'items-start', 'gap-1']"
           >
             <!-- One line of the title's own face tall, the icon centred in
                  it, so it sits on the title's first line whatever the tier
@@ -718,10 +718,10 @@ const { width: contentWidth } = useElementSize(contentRef)
 
 /**
  * What the icon and the gap after it take off the row, when there is one: 16
- * and the row's `gap-1.5`.
+ * and the row's `gap-1`.
  */
 const iconWidth = computed(() =>
-  config.showIcon && eventIcon.value && !isTight.value ? 16 + 6 : 0,
+  config.showIcon && eventIcon.value && !isTight.value ? 16 + 4 : 0,
 )
 
 /**

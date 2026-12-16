@@ -39,7 +39,7 @@
       @dblclick.prevent="handleEventEdit($event)"
     >
       <div
-        class="relative flex h-full min-w-0 select-none items-center gap-1.5 overflow-hidden"
+        class="relative flex h-full min-w-0 select-none items-center gap-1 overflow-hidden"
       >
         <!-- Not in a dense cell: a phone's is 41px inside its padding, and
              the icon and its gap took half of it. The calendar's colour says
