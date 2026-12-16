@@ -219,16 +219,29 @@ useSheetDrag({
 })
 
 function fadeOnDrag(offset: number) {
-  const fade = 1 - Math.min(offset / 400, 1)
   const backdrop = backdropElement.value
-  if (backdrop) {
-    backdrop.style.transition = offset ? 'none' : 'opacity 200ms ease-out'
-    backdrop.style.opacity = offset ? String(fade) : ''
+  const overlays = [controlsBarEl.value, captionElement.value]
+  if (!offset) {
+    if (backdrop) {
+      backdrop.style.transition = 'opacity 200ms ease-out'
+      backdrop.style.opacity = ''
+    }
+    for (const el of overlays) {
+      if (!el) continue
+      el.style.transition = ''
+      el.style.opacity = ''
+    }
+    return
   }
-  for (const el of [controlsBarEl.value, captionElement.value]) {
+  const fade = String(1 - Math.min(offset / 400, 1))
+  if (backdrop) {
+    backdrop.style.transition = 'none'
+    backdrop.style.opacity = fade
+  }
+  for (const el of overlays) {
     if (!el) continue
-    el.style.transition = offset ? 'none' : ''
-    el.style.opacity = offset ? String(isControlsVisible.value ? fade : 0) : ''
+    el.style.transition = 'none'
+    el.style.opacity = isControlsVisible.value ? fade : '0'
   }
 }
 
