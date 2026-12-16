@@ -141,6 +141,18 @@ describe('ImageViewerModal swipe down to close', () => {
     app.unmount()
   })
 
+  it('keeps moving the image down when it closes past its own height', async () => {
+    const { app, img } = await openViewer()
+    const wrapper = img.parentElement as HTMLElement
+    Object.defineProperty(wrapper, 'offsetHeight', { value: 200 })
+
+    drag(img, 300)
+    touch('touchend', img)
+
+    expect(wrapper.style.transform).toBe('translateY(300px)')
+    app.unmount()
+  })
+
   it('does not drag while zoomed in', async () => {
     const { app, img, backdrop, updates } = await openViewer()
     const buttons = Array.from(document.querySelectorAll('button'))

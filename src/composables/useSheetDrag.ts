@@ -307,7 +307,8 @@ export function useSheetDrag(options: UseSheetDragOptions): UseSheetDrag {
       // translateY(0), which reads as the sheet jumping back up first.
       el.style.animation = 'none'
       el.style.transition = `transform ${CLOSE_DURATION}ms ${CLOSE_EASING}`
-      el.style.transform = 'translateY(100%)'
+      el.style.transform =
+        offset > height ? `translateY(${offset}px)` : 'translateY(100%)'
       closeTimer = window.setTimeout(() => {
         closeTimer = null
         onDismiss()
