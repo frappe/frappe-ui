@@ -47,6 +47,7 @@ export interface UseSheetDragOptions {
   enabled?: MaybeRefOrGetter<boolean>
   /** Called once the dismiss fling has finished. Unmount the surface here. */
   onDismiss: () => void
+  onDrag?: (offset: number) => void
 }
 
 export interface UseSheetDrag {
@@ -96,7 +97,7 @@ function findScroller(from: Element | null, root: HTMLElement) {
  * reaching or leaving its top mid-gesture cannot hand ownership over.
  */
 export function useSheetDrag(options: UseSheetDragOptions): UseSheetDrag {
-  const { target, handle, enabled = true, onDismiss } = options
+  const { target, handle, enabled = true, onDismiss, onDrag } = options
 
   const dragging = ref(false)
 
@@ -196,8 +197,10 @@ export function useSheetDrag(options: UseSheetDragOptions): UseSheetDrag {
     frame = requestAnimationFrame(() => {
       frame = null
       const el = toValue(target)
-      if (el && phase === 'dragging')
+      if (el && phase === 'dragging') {
         el.style.transform = `translateY(${offset}px)`
+        onDrag?.(Math.max(offset, 0))
+      }
     })
   }
 
@@ -315,6 +318,7 @@ export function useSheetDrag(options: UseSheetDragOptions): UseSheetDrag {
     el.style.transition = `transform ${SETTLE_DURATION}ms ease-out`
     el.style.transform = 'translateY(0px)'
     offset = 0
+    onDrag?.(0)
     settleTimer = window.setTimeout(() => {
       settleTimer = null
       el.style.transition = ''

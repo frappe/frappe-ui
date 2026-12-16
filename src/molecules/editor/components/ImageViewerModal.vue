@@ -9,17 +9,24 @@
     >
       <div
         v-if="props.show && currentImage"
-        class="fixed top-0 start-0 w-full h-full bg-black sm:bg-black/90 z-[50] flex flex-col justify-center items-center overflow-hidden touch-none"
+        class="fixed top-0 start-0 w-full h-full z-[50] flex flex-col justify-center items-center overflow-hidden touch-none"
         ref="imageContainer"
         @mousemove="handleActivity"
         @touchstart="handleActivity"
         @touchmove="handleActivity"
       >
         <!-- Dedicated Backdrop -->
-        <div class="absolute inset-0 z-0" ref="backdropElement" @click="close"></div>
+        <div
+          class="absolute inset-0 z-0 bg-black sm:bg-black/90"
+          ref="backdropElement"
+          @click="close"
+        ></div>
 
         <!-- Image Container -->
-        <div class="relative z-10 flex flex-col items-center">
+        <div
+          ref="imageWrapper"
+          class="relative z-10 flex flex-col items-center"
+        >
           <img
             :src="currentImage.src"
             :alt="currentImage.alt || 'Image preview'"
@@ -41,6 +48,7 @@
         <!-- Caption -->
         <div
           v-if="currentImage.alt"
+          ref="captionElement"
           class="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] p-2 text-center rounded-1 text-white text-sm bg-black/65 z-10 transition-opacity duration-300 ease-in-out"
           :class="{ 'opacity-0 pointer-events-none': !isControlsVisible }"
         >
@@ -72,6 +80,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, toRef, watch } from 'vue'
 import { useTouchHandler } from '#composables/useTouchHandler'
+import { useSheetDrag } from '#composables/useSheetDrag'
 import { documentDir } from '../../../utils/document'
 import { usePortalTarget } from '#composables/usePortalTarget'
 import { useImageNavigation } from '#composables/useImageNavigation'
@@ -98,6 +107,8 @@ const emit = defineEmits<{
 
 const imageContainer = ref<HTMLElement | null>(null)
 const backdropElement = ref<HTMLElement | null>(null)
+const imageWrapper = ref<HTMLElement | null>(null)
+const captionElement = ref<HTMLElement | null>(null)
 const controlsBar = ref<{ $el: HTMLElement } | null>(null)
 const controlsBarEl = computed(() => controlsBar.value?.$el ?? null)
 const touchStartZoom = ref(100)
@@ -199,6 +210,27 @@ const {
 })
 
 const isPanning = computed(() => isMousePanning.value || isTouchPanning.value)
+
+useSheetDrag({
+  target: imageWrapper,
+  enabled: () => zoomLevel.value <= 100 && !isPinching.value,
+  onDismiss: close,
+  onDrag: fadeOnDrag,
+})
+
+function fadeOnDrag(offset: number) {
+  const fade = 1 - Math.min(offset / 400, 1)
+  const backdrop = backdropElement.value
+  if (backdrop) {
+    backdrop.style.transition = offset ? 'none' : 'opacity 200ms ease-out'
+    backdrop.style.opacity = offset ? String(fade) : ''
+  }
+  for (const el of [controlsBarEl.value, captionElement.value]) {
+    if (!el) continue
+    el.style.transition = offset ? 'none' : ''
+    el.style.opacity = offset ? String(isControlsVisible.value ? fade : 0) : ''
+  }
+}
 
 function close() {
   emit('update:show', false)
