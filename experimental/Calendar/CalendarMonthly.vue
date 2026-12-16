@@ -65,6 +65,11 @@
                  ones were. A first-of-the-month label is wider than a disc,
                  so the box is a floor, not a size, and that one is a pill.
 
+                 The days the strip borrows from the months either side take a
+                 lighter ink, so the month's own run of dates is the one the eye
+                 follows. Only the number: their events keep their colour, as
+                 they are as much on as any others.
+
                  Centred where the cell is narrow, so a date sits under the
                  weekday letter that names its column; a seventh of a phone's
                  width has no margin to hang a number off. Wider, the number
@@ -79,7 +84,10 @@
                 :class="
                   isToday(date)
                     ? 'bg-surface-gray-10 text-ink-gray-2 hover:bg-surface-gray-9'
-                    : 'text-ink-gray-8 hover:bg-surface-gray-2'
+                    : [
+                        isInMonth(date) ? 'text-ink-gray-8' : 'text-ink-gray-5',
+                        'hover:bg-surface-gray-2',
+                      ]
                 "
                 @click.stop="openDay(date)"
               >
@@ -439,10 +447,20 @@ function isToday(date: Date) {
   return parseDate(date) === parseDate(now.value)
 }
 
-/** The first of a month says which month, since the strip runs across them. */
+function isInMonth(date: Date) {
+  return (
+    date.getMonth() === props.currentMonth &&
+    date.getFullYear() === props.currentYear
+  )
+}
+
+/**
+ * The first of a month says which month, since the strip runs across them —
+ * day first, as the event card writes a date ("Tue, 1 Dec").
+ */
 function dayLabel(date: Date) {
   if (date.getDate() === 1 && !isToday(date)) {
-    return `${shortMonth(date)} 1`
+    return `1 ${shortMonth(date)}`
   }
   return date.getDate()
 }

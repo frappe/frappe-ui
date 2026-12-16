@@ -195,13 +195,26 @@ describe('Calendar', () => {
     cy.contains('more').should('not.exist')
   })
 
-  it('names the month on its first day', () => {
+  it('names the month on its first day, and draws the days around the month quieter', () => {
     // Pinned mid-month: today's own number is a bare pill, so on the 1st the
-    // label would not be there to find.
+    // label would not be there to find. August 2026 starts on a Saturday, so
+    // its first row runs 26 July to 1 August.
     cy.clock(new Date(2026, 7, 15), ['Date'])
     cy.mount(Calendar, { props: { events: [] } })
 
-    cy.get('[data-strip-date]').first().contains('Aug 1').should('exist')
+    cy.get('[data-strip-date]').first().as('firstWeek')
+    cy.get('@firstWeek').contains('button', '1 Aug').should('exist')
+    cy.get('@firstWeek')
+      .contains('button', /^\s*31\s*$/)
+      .then(($july) => {
+        cy.get('@firstWeek')
+          .contains('button', '1 Aug')
+          .should(($august) => {
+            expect(getComputedStyle($july[0]!).color).not.to.equal(
+              getComputedStyle($august[0]!).color,
+            )
+          })
+      })
   })
 
   // A phone's month is the same grid a size down, not a stack: the rows stay
