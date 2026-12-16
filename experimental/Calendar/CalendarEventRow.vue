@@ -10,15 +10,13 @@
     @edit="handleEventEdit"
     @delete="handleEventDelete"
   >
-    <!-- A row is a pill lying down: the same tinted block the grid views
-         draw, with the calendar's colour as its fill and the pill's own bar
-         of that colour inside its start edge — 2px, rounded, a pixel short of
-         the text at either end, so it reads as a mark set in the block and
-         not as a border the block was given — so the Agenda and the Week
-         read as one set of events at two ranges rather than two lists that
-         happen to agree. It is an `.event` in the stylesheet's terms — fill,
-         bar, muted ink, draft outline, hover, open and past are the pill's
-         rules — with the pill's `mx-px` and grid geometry left off. The block
+    <!-- A row is a pill lying down: the same block the grid views draw, in
+         the calendar's colour, so the Agenda and the Week read as one set of
+         events at two ranges rather than two lists that happen to agree. It
+         is an `.event` in the stylesheet's terms — fill, outline, ink,
+         hover and open are the pill's rules — with the pill's `mx-px` and
+         grid geometry left off. 14px in at either side, where the day's
+         heading above it starts. The block
          carries its own edges, which is what lets the hairlines go — between
          rows, and down the gutter's side — and lets the rows stand 4px apart
          instead of flush.
@@ -40,7 +38,7 @@
          lines tall and takes a size up of both, so a block does not read as
          a cramped card. -->
     <div
-      class="event calendar-row flex w-full cursor-pointer gap-1.5 ps-1.5 pe-3 text-start"
+      class="event calendar-row flex w-full cursor-pointer px-3.5 text-start"
       :class="{
         narrow: props.narrow,
         'rounded-4 py-2.5': props.narrow,
@@ -49,6 +47,11 @@
         hovered: isHovered,
         past: isPast,
         'event-draft': !!props.event.isDraft,
+        'event-declined': !props.event.isDraft && !!props.event.isDeclined,
+        'event-unanswered':
+          !props.event.isDraft &&
+          !props.event.isDeclined &&
+          !!props.event.isUnanswered,
       }"
       :style="eventBgStyle"
       role="button"
@@ -60,22 +63,9 @@
       @keydown.enter.prevent="onKeydown($event)"
       @keydown.space.prevent="onKeydown($event)"
     >
-      <!-- The bar, as the pill draws it: 2px, rounded, stretched to the
-           row's content and a pixel short of it at either end. Not drawn on
-           a draft — a draft's dashed outline is its mark, and a draft has
-           no calendar to be barred in yet — but its room is kept: the times
-           down a day are a column, and a draft whose time started where
-           the others' bars do was the one row out of line. The pill leaves
-           the bar out altogether, but a pill's title is aligned to nothing
-           beside it. -->
-      <span
-        class="event-border my-px w-[2px] shrink-0 self-stretch rounded-4"
-        :class="{ invisible: props.event.isDraft }"
-      />
-      <!-- What the row says, in a flex line of its own so the bar stands
-           6px off it, the pill's gap, while the things on the line keep the
-           wider gaps a line of text needs between its parts. Wide, one line
-           on a baseline; narrow, two lines with the faces centred on them. -->
+      <!-- What the row says, with the wider gaps a line of text needs
+           between its parts. Wide, one line on a baseline; narrow, two lines
+           with the faces centred on them. -->
       <div
         class="flex min-w-0 flex-1"
         :class="props.narrow ? 'items-center gap-3' : 'items-baseline gap-2.5'"
@@ -89,7 +79,7 @@
 
            132px holds the widest label ("11:30 am – 12:45 pm", 128px). A
            column sized to the common "2:30 – 3:30 pm" would let that one
-           overrun the bar it is supposed to stop short of.
+           overrun the title beside it.
 
            Only where the row is wide: narrow, the time moves under the
            title, further down.
@@ -103,7 +93,7 @@
            darker regular one sits under it. -->
         <span
           v-if="!props.narrow"
-          class="calendar-row-time w-33 shrink-0 whitespace-nowrap text-xs tabular-nums text-ink-gray-7"
+          class="calendar-row-time w-33 shrink-0 whitespace-nowrap text-xs tabular-nums"
         >
           <bdi>{{ timeLabel }}</bdi>
         </span>
@@ -133,20 +123,30 @@
               props.narrow ? 'flex min-w-0 items-baseline gap-2' : 'contents'
             "
           >
-            <!-- Declined reads the same here as on a pill: struck through and
-               muted, still plainly the event you said no to. -->
+            <!-- Declined reads the same here as on a pill: struck through, a
+               step lighter, still plainly the event you said no to. -->
+            <!-- The kind's icon and the title, as a pill has them: the icon
+               4px off the title and in the calendar's colour. The icon is
+               centred on the line, out of the baseline the row's parts
+               share, so the title's baseline is still the one they meet. -->
             <span
-              class="calendar-row-title truncate leading-5"
-              :class="[
-                props.narrow
-                  ? 'min-w-0 text-base-medium'
-                  : 'shrink-0 text-sm-medium',
-                props.event.isDeclined
-                  ? 'line-through text-ink-gray-5'
-                  : 'text-ink-gray-8',
-              ]"
+              class="flex items-baseline gap-1"
+              :class="props.narrow ? 'min-w-0' : 'shrink-0'"
             >
-              {{ props.event.title || '[No title]' }}
+              <component
+                :is="eventIcon"
+                v-if="config.showIcon && eventIcon"
+                class="event-subtitle size-4 shrink-0 self-center"
+              />
+              <span
+                class="calendar-row-title truncate leading-5"
+                :class="[
+                  props.narrow ? 'min-w-0 text-base-medium' : 'text-sm-medium',
+                  { 'line-through': props.event.isDeclined },
+                ]"
+              >
+                {{ props.event.title || '[No title]' }}
+              </span>
             </span>
             <span
               v-if="!props.narrow && hasDescription"
@@ -198,7 +198,7 @@
           >
             <!-- The same step over the description it has in its column. -->
             <span
-              class="calendar-row-time shrink-0 whitespace-nowrap tabular-nums text-ink-gray-7"
+              class="calendar-row-time shrink-0 whitespace-nowrap tabular-nums"
             >
               <bdi>{{ timeLabel }}</bdi>
             </span>
@@ -271,6 +271,7 @@ const {
   calendarActions,
   calendarEvent,
   eventBgStyle,
+  eventIcons,
   markActive,
   handleEventClick,
   handleEventEdit,
@@ -280,6 +281,10 @@ const {
 } = useEventBase(props)
 
 const isPopoverOpen = ref(false)
+
+const eventIcon = computed(() =>
+  props.event.type ? eventIcons[props.event.type] : null,
+)
 
 const timeLabel = computed(() =>
   rowTimeLabel(props.event, config.timeFormat, props.date),
