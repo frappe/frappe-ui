@@ -173,9 +173,9 @@ import type { DatePickerViewMode } from './index'
 import type { DatePickerDateObj } from './index'
 // @ts-expect-error SHELL-Q6: ScrollBar is not a public component
 import type { ScrollBarProps } from './index'
-// @ts-expect-error SHELL-Q7: useSheetDrag is internal to BottomSheet
+// @ts-expect-error SHELL-Q7: useSheetDrag is internal to BottomSheet and ImageViewerModal
 import type { UseSheetDrag } from './index'
-// @ts-expect-error SHELL-Q7: useSheetDrag is internal to BottomSheet
+// @ts-expect-error SHELL-Q7: useSheetDrag is internal to BottomSheet and ImageViewerModal
 import type { UseSheetDragOptions } from './index'
 // @ts-expect-error DAT-Q3 follow-up: the resource layer's error is `FrappeResourceError`
 import type { FrappeRequestError } from './index'
