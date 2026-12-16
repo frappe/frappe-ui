@@ -129,7 +129,7 @@ describe('root exports', () => {
       'dayjsSystem',
       // SHELL-Q6: ScrollArea draws its own bars; ScrollBar has no use alone.
       'ScrollBar',
-      // SHELL-Q7: BottomSheet is the only caller.
+      // SHELL-Q7: internal to BottomSheet and ImageViewerModal.
       'useSheetDrag',
       // SHELL-Q11: the getter reads the document once and does not react.
       'resolvedColorScheme',
