@@ -149,7 +149,7 @@ describe('ImageViewerModal swipe down to close', () => {
     drag(img, 300)
     touch('touchend', img)
 
-    expect(wrapper.style.transform).toBe('translateY(300px)')
+    expect(wrapper.style.transform).toBe('translateY(500px)')
     app.unmount()
   })
 

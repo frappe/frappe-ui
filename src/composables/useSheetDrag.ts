@@ -308,7 +308,9 @@ export function useSheetDrag(options: UseSheetDragOptions): UseSheetDrag {
       el.style.animation = 'none'
       el.style.transition = `transform ${CLOSE_DURATION}ms ${CLOSE_EASING}`
       el.style.transform =
-        offset > height ? `translateY(${offset}px)` : 'translateY(100%)'
+        offset > height
+          ? `translateY(${offset + height}px)`
+          : 'translateY(100%)'
       closeTimer = window.setTimeout(() => {
         closeTimer = null
         onDismiss()
