@@ -99,10 +99,16 @@
   .event.hovered {
     background-color: var(--bg-active);
   }
+  /* A draft or an invite has no fill to deepen, so it takes the first step
+     of its colour, the fill a settled event has at rest; the open state is
+     the next step up, so hover and open read as one colour. A decline's
+     outline is grey, and so are both its steps. */
   .event.event-draft:hover,
   .event.event-draft.hovered,
   .event.event-unanswered:hover,
-  .event.event-unanswered.hovered,
+  .event.event-unanswered.hovered {
+    background-color: var(--bg);
+  }
   .event.event-declined:hover,
   .event.event-declined.hovered {
     background-color: var(--surface-gray-1);
@@ -122,6 +128,16 @@
 .event.active:hover,
 .event.active.hovered {
   background-color: color-mix(in srgb, var(--border) 10%, var(--bg-active));
+}
+.event:is(.event-draft, .event-unanswered).active,
+.event:is(.event-draft, .event-unanswered).active:hover,
+.event:is(.event-draft, .event-unanswered).active.hovered {
+  background-color: var(--bg-active);
+}
+.event.event-declined.active,
+.event.event-declined.active:hover,
+.event.event-declined.active.hovered {
+  background-color: var(--surface-gray-2);
 }
 /* An event behind the reader keeps its colour: the now line and the date
    already say it is over, and a faded week read as a week of declines. */
