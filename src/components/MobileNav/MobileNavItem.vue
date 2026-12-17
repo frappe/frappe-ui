@@ -81,7 +81,29 @@ const isCurrent = computed(() => {
   const target = resolvedRoute.value
   const current = globals?.$route
   if (!target || !current) return false
-  return current.path === target.path
+  // Vue Router treats trailing slashes as equivalent with non-strict routes.
+  // Compare route records and params so tabs sharing a named record remain distinct.
+  if (current.matched.length !== target.matched.length) return false
+  if (!current.matched.every((record, index) => record === target.matched[index]))
+    return false
+
+  const currentKeys = Object.keys(current.params)
+  const targetKeys = Object.keys(target.params)
+  if (currentKeys.length !== targetKeys.length) return false
+
+  return currentKeys.every((key) => {
+    const actual = current.params[key]
+    const expected = target.params[key]
+    if (Array.isArray(actual) || Array.isArray(expected)) {
+      return (
+        Array.isArray(actual) &&
+        Array.isArray(expected) &&
+        actual.length === expected.length &&
+        actual.every((value, index) => value === expected[index])
+      )
+    }
+    return actual === expected
+  })
 })
 
 // Explicit `active` wins (broad section highlight); otherwise fall back to the
