@@ -27,6 +27,7 @@
 
 <script>
 import { NodeViewContent, nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
+import { listEditorLanguages } from '#molecules/editor/extensions/shared/lowlight-languages'
 
 export default {
   components: {
@@ -54,16 +55,7 @@ export default {
       },
     },
     languages() {
-      let supportedLanguages = this.extension.options.lowlight.listLanguages()
-      return supportedLanguages
-        .map((language) => {
-          return {
-            label: language,
-            value: language,
-          }
-        })
-        .concat([{ label: 'html', value: 'xml' }])
-        .sort((a, b) => a.label.localeCompare(b.label))
+      return listEditorLanguages(this.extension.options.lowlight)
     },
   },
 }

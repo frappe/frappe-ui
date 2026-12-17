@@ -1,9 +1,10 @@
-import { common, createLowlight } from 'lowlight'
+import { createLowlight } from 'lowlight'
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
 import Code from '@tiptap/extension-code'
 import { VueNodeViewRenderer } from '@tiptap/vue-3'
 import { markInputRule } from '@tiptap/core'
 import { toggleCodeOnBacktick } from '#molecules/editor/extensions/shared/toggle-code-shortcut'
+import { createLazyLowlightPlugin } from '#molecules/editor/extensions/shared/lowlight-languages'
 import {
   INDENT,
   getCodeBlockCtx,
@@ -13,11 +14,21 @@ import CodeBlockComponent from './CodeBlockComponent.vue'
 
 export const inputRegex = /(?<=^|[^`])`([^`]+)`(?!`)$/
 
-const lowlight = createLowlight(common)
+const lowlight = createLowlight()
 
 export const ExtendedCodeBlock = CodeBlockLowlight.extend({
   addNodeView() {
     return VueNodeViewRenderer(CodeBlockComponent)
+  },
+  addProseMirrorPlugins() {
+    return [
+      ...(this.parent?.() ?? []),
+      createLazyLowlightPlugin(
+        this.name,
+        this.options.lowlight,
+        this.options.defaultLanguage,
+      ),
+    ]
   },
   addKeyboardShortcuts() {
     return {

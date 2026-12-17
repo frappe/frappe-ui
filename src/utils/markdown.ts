@@ -1,7 +1,11 @@
-import { marked } from 'marked'
+let markedPromise: Promise<typeof import('marked')> | null = null
 
-export function markdownToHTML(text: string): string {
-  // Use synchronous marked.parse
+function loadMarked() {
+  return (markedPromise ??= import('marked'))
+}
+
+export async function markdownToHTMLAsync(text: string): Promise<string> {
+  const { marked } = await loadMarked()
   return marked.parse(text, {
     gfm: true,
     breaks: true,

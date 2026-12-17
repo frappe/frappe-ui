@@ -28,7 +28,7 @@ import {
 } from '#molecules/editor/extensions/shared/media-upload-engine'
 import { absolutizeMediaSrcs } from './media-src-utils'
 import { htmlContainsImage } from './paste-html-utils'
-import { tryMarkdownSlice } from './paste-markdown-utils'
+import { detectMarkdown, tryMarkdownSlice } from './paste-markdown-utils'
 import { processHTMLImages } from './paste-image-controller'
 
 export interface ContentPasteOptions {
@@ -98,10 +98,11 @@ export const ContentPasteExtension = Extension.create<ContentPasteOptions>({
 
             // 3. Markdown from genuine plaintext (no text/html present).
             const text = event.clipboardData?.getData('text/plain')
-            if (!text) return false
-            const slice = tryMarkdownSlice(text, view.state.schema)
-            if (!slice) return false
-            view.dispatch(view.state.tr.replaceSelection(slice))
+            if (!text || !detectMarkdown(text)) return false
+            void tryMarkdownSlice(text, view.state.schema).then((slice) => {
+              if (!slice || view.isDestroyed) return
+              view.dispatch(view.state.tr.replaceSelection(slice))
+            })
             return true
           },
         },

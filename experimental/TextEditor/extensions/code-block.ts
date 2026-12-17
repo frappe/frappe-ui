@@ -1,10 +1,11 @@
 // @ts-nocheck -- frozen v0 code, kept out of type-check (see tsconfig.app.json)
-import { common, createLowlight } from 'lowlight'
+import { createLowlight } from 'lowlight'
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
 import Code from '@tiptap/extension-code'
 import CodeBlockComponent from '../components/CodeBlockComponent.vue'
 import { VueNodeViewRenderer } from '@tiptap/vue-3'
 import { markInputRule } from '@tiptap/core'
+import { createLazyLowlightPlugin } from '#molecules/editor/extensions/shared/lowlight-languages'
 
 const INDENT = ' '.repeat(4)
 export const inputRegex = /(?<=^|[^`])`([^`]+)`(?!`)$/
@@ -39,11 +40,21 @@ function lineStartsBetween(text: string, fromOffset: number, toOffset: number) {
   return starts
 }
 
-const lowlight = createLowlight(common)
+const lowlight = createLowlight()
 
 export const ExtendedCodeBlock = CodeBlockLowlight.extend({
   addNodeView() {
     return VueNodeViewRenderer(CodeBlockComponent)
+  },
+  addProseMirrorPlugins() {
+    return [
+      ...(this.parent?.() ?? []),
+      createLazyLowlightPlugin(
+        this.name,
+        this.options.lowlight,
+        this.options.defaultLanguage,
+      ),
+    ]
   },
   addKeyboardShortcuts() {
     return {

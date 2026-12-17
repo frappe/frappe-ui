@@ -4,7 +4,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Slice, Fragment } from '@tiptap/pm/model'
 import { DOMParser } from '@tiptap/pm/model'
 import { EditorView } from '@tiptap/pm/view'
-import { detectMarkdown, markdownToHTML } from '#utils/markdown'
+import { detectMarkdown, markdownToHTMLAsync } from '#utils/markdown'
 import { processMultipleImages } from './image/image-extension'
 
 export interface ContentPasteOptions {
@@ -60,17 +60,19 @@ export const ContentPasteExtension = Extension.create<ContentPasteOptions>({
 
             if (!detectMarkdown(text)) return false
 
-            const htmlContent = markdownToHTML(text)
-            const tempDiv = document.createElement('div')
-            tempDiv.innerHTML = htmlContent
+            void markdownToHTMLAsync(text).then((htmlContent) => {
+              if (view.isDestroyed) return
+              const tempDiv = document.createElement('div')
+              tempDiv.innerHTML = htmlContent
 
-            const parser = DOMParser.fromSchema(view.state.schema)
-            const parsedSlice = parser.parseSlice(tempDiv, {
-              preserveWhitespace: true,
+              const parser = DOMParser.fromSchema(view.state.schema)
+              const parsedSlice = parser.parseSlice(tempDiv, {
+                preserveWhitespace: true,
+              })
+
+              const tr = view.state.tr.replaceSelection(parsedSlice)
+              view.dispatch(tr)
             })
-
-            const tr = view.state.tr.replaceSelection(parsedSlice)
-            view.dispatch(tr)
 
             return true
           },
