@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { createApp, h } from 'vue'
+import { createApp, defineComponent, h } from 'vue'
 import SettingsHeader from './SettingsHeader.vue'
 
 describe('SettingsHeader', () => {
@@ -24,9 +24,14 @@ describe('SettingsHeader', () => {
 
   it('keeps a custom bordered header flush with the scroll divider', () => {
     const host = document.createElement('div')
-    const app = createApp(SettingsHeader, {}, {
-      default: () => h('div', { class: 'border-b' }, 'User | Role'),
-    })
+    const app = createApp(
+      defineComponent({
+        render: () =>
+          h(SettingsHeader, null, {
+            default: () => h('div', { class: 'border-b' }, 'User | Role'),
+          }),
+      }),
+    )
     app.mount(host)
 
     const dividerWrapper = host.querySelector('[class*="after:bottom-0"]')
