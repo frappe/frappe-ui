@@ -138,6 +138,14 @@ describe('<Kanban />', () => {
       .and('contain', 'Asha')
   })
 
+  it('puts a class passed to it on the board', () => {
+    cy.mount(Kanban, {
+      props: { columns, groupBy: 'stage', items: [] },
+      attrs: { class: 'my-board' },
+    })
+    cy.get('[data-slot="kanban"]').should('have.class', 'my-board')
+  })
+
   it('shows the empty slot in every column when there are no items', () => {
     mountBoard({
       items: [],
