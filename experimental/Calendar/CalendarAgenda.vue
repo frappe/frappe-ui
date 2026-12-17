@@ -23,7 +23,7 @@
     list used when its rows were transparent: a card carries an opaque fill, and
     content paints over an inset shadow — so the line vanished exactly when a
     card was cut by the bottom of the scroll. The week labels replace the month
-    dividers the list used to carry: "Sep 13 – 19" names the month too, and does
+    dividers the list used to carry: "13 – 19 Sep" names the month too, and does
     it every seven days rather than every thirty.
   -->
   <div

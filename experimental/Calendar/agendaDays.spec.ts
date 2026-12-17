@@ -227,13 +227,13 @@ describe('agendaWeeks', () => {
 describe('agendaRangeLabel', () => {
   it('names the month once when both ends share it', () => {
     expect(agendaRangeLabel(d('2026-09-06'), d('2026-09-12'))).toBe(
-      'Sep 6 – 12',
+      '6 – 12 Sep',
     )
   })
 
   it('names both when the range crosses a month end', () => {
     expect(agendaRangeLabel(d('2026-09-27'), d('2026-10-03'))).toBe(
-      'Sep 27 – Oct 3',
+      '27 Sep – 3 Oct',
     )
   })
 })
