@@ -61,10 +61,19 @@ export function useStripScroll(
     return found
   }
 
+  /**
+   * Brings the row to the top, unless it is in full view already: a month
+   * whose weeks all fit, with some room to scroll below them, opened scrolled
+   * to that room's end instead of at its first week.
+   */
   function scrollToDate(date: Date | string) {
     const row = rowFor(parseDate(date))
     const el = scroller.value
-    if (row && el) el.scrollTop = row.offsetTop
+    if (!row || !el) return
+    const inView =
+      row.offsetTop >= el.scrollTop &&
+      row.offsetTop + row.offsetHeight <= el.scrollTop + el.clientHeight
+    if (!inView) el.scrollTop = row.offsetTop
   }
 
   let frame = 0

@@ -17,18 +17,24 @@
        one is the view's. -->
   <div
     class="flex flex-col flex-1 overflow-y-auto border-outline-gray-1"
-    :class="config.noBorder ? '' : 'rounded-6 border-[1px]'"
+    :class="
+      config.noBorder || config.labelsOutsideBox ? '' : 'rounded-6 border-[1px]'
+    "
   >
     <!-- Full day events -->
     <div
+      v-if="!allDayEmpty"
       class="flex shrink-0 h-fit"
-      :class="[config.noBorder ? '' : 'border-b-[1px]']"
+      :class="[
+        config.noBorder || config.labelsOutsideBox ? '' : 'border-b-[1px]',
+      ]"
     >
       <!-- The same rule the hour gutter draws below, carried up through the
            all-day row so the day's start edge is one line. Same width as that
            gutter, at either size, or the two rules are two lines. -->
       <div
-        class="flex w-14 shrink-0 justify-center border-e-[1px] border-outline-gray-1 ps-px pt-1"
+        class="flex w-[var(--calendar-gutter,3.5rem)] shrink-0 justify-center border-outline-gray-1 ps-px pt-1"
+        :class="!config.labelsOutsideBox && 'border-e-[1px]'"
       >
         <!-- A label, and only that. The chevron that used to sit beside it
              toggled a row it was not in, from a column whose job is to say what
@@ -51,7 +57,8 @@
              things belongs beside the first of them, not halfway down the
              pile. -->
         <div
-          class="calendar-all-day-label inline-flex h-7 items-center text-ink-gray-8"
+          class="calendar-all-day-label inline-flex h-7 items-center text-ink-gray-7"
+          :class="config.labelsOutsideBox && 'invisible'"
         >
           All day
         </div>
@@ -73,8 +80,10 @@
       <div
         ref="allDayLane"
         data-all-day-lane
-        class="flex w-full flex-wrap gap-x-1 gap-y-1 overflow-hidden py-1"
-        :class="measuring && 'max-h-10'"
+        class="flex w-full flex-wrap gap-x-1 gap-y-1 overflow-hidden border-outline-gray-1 py-1"
+        :class="[
+          measuring && 'max-h-10',
+        ]"
         :style="{ paddingInline: `${pillInset - PILL_MARGIN}px` }"
         :data-date-attr="currentDate"
         @click.prevent="
@@ -124,10 +133,14 @@
         />
       </div>
     </div>
-    <div class="h-full overflow-hidden">
+    <!-- The room left under the all-day lane, not the view's whole height, or a
+         lane pushes the hours' bottom edge past the view's. -->
+    <div class="min-h-0 flex-1 overflow-hidden">
       <div
         class="flex h-full w-full overflow-scroll border-outline-gray-1"
-        :class="[config.noBorder ? 'border-t-[1px]' : '']"
+        :class="[
+          config.noBorder && !config.labelsOutsideBox ? 'border-t-[1px]' : '',
+        ]"
         ref="gridRef"
       >
         <!-- Start column. `shrink-0`, or the flex row squeezes the gutter and
@@ -149,13 +162,33 @@
              `.calendar-column` in style.css), so the gutter has nothing of its
              own to draw but its rule, and is as tall as the 24 hours beside it. -->
         <div
-          class="w-14 shrink-0 self-start border-e-[1px] border-outline-gray-1"
+          class="w-[var(--calendar-gutter,3.5rem)] shrink-0 self-start border-outline-gray-1"
+          :class="!config.labelsOutsideBox && 'border-e-[1px]'"
           :style="{ height: `${24 * hourHeight}px` }"
         />
 
         <!-- Calendar Grid / End Column -->
         <div class="grid h-full w-full grid-cols-1 pb-2">
-          <div class="calendar-column relative" data-time-grid>
+          <!-- With the all-day lane outside the box, its top edge is pinned here: the
+               hours scroll under it rather than taking it with them, as the weeks do
+               under the month's. Taking no room of its own, it lies on the hours' top
+               edge until they move. The corners outside its curve are filled with the
+               page, so nothing scrolling under them shows past the round. -->
+          <div
+            v-if="config.labelsOutsideBox"
+            class="pointer-events-none sticky top-0 z-20 -mb-3 h-3 shrink-0 rounded-t-6 border-x-[1px] border-t-[1px] border-outline-gray-1 shadow-[0_0_0_0.75rem_var(--surface-base)] [clip-path:inset(0)]"
+          />
+          <!-- With the labels outside the box, the box is drawn round the
+               day's hours alone. Its top edge is the pinned
+               one above, so it is not drawn twice. -->
+          <div
+            class="calendar-column relative border-outline-gray-1"
+            :class="
+              config.labelsOutsideBox &&
+              'calendar-labels-outside rounded-b-6 border-x-[1px] border-b-[1px]'
+            "
+            data-time-grid
+          >
             <!-- Day Grid -->
             <div
               class="relative flex text-ink-gray-8"
@@ -250,6 +283,11 @@ const dayFullDayEvents = computed(() => {
     return start <= day && day <= end
   })
 })
+
+/** With `hideEmptyAllDay`, a day with nothing all-day in it has no all-day lane. */
+const allDayEmpty = computed(
+  () => !!props.config.hideEmptyAllDay && dayFullDayEvents.value.length === 0,
+)
 
 /**
  * How many all-day pills fit on one line, and so how many the lane shows while

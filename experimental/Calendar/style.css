@@ -13,6 +13,17 @@
   unicode-bidi: plaintext;
   font-size: 12px;
   font-weight: 400;
+  color: var(--ink-gray-7);
+}
+/* Outside the box (`labelsOutsideBox`) an hour is set against the box rather
+   than the gutter's start: right-aligned a step before it, so "9 am" and
+   "10 am" end on one line, and lifted by half its own line, so it is centred on
+   its rule at whatever size it is drawn. */
+.calendar-labels-outside [data-time-attr]::before {
+  inset-inline-start: auto;
+  inset-inline-end: calc(100% + 0.5rem);
+  top: -0.5lh;
+  white-space: nowrap;
 }
 /* "All day" is one more label in that column and reads as one: the same type,
    spelled here beside the hours rather than in the template, so the two cannot
