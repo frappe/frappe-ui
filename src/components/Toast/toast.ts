@@ -14,7 +14,9 @@ const ALLOWED_TAGS = ['a', 'em', 'strong', 'i', 'b', 'u']
 // render function; non-string values (already VNodes/components) pass through.
 function renderSafeHTML<T>(message: T): T | (() => VNode) {
   if (typeof message !== 'string') return message
-  const html = DOMPurify.sanitize(message, { ALLOWED_TAGS })
+  const html = /[<&]/.test(message)
+    ? DOMPurify.sanitize(message, { ALLOWED_TAGS })
+    : message
   return () => h('span', { innerHTML: html })
 }
 

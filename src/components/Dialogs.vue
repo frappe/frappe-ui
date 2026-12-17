@@ -41,7 +41,7 @@ import {
   provide,
   type InjectionKey,
 } from 'vue'
-import { dialogs as imperativeDialogs } from '../utils/dialog'
+import { dialogs as imperativeDialogs } from '../utils/dialogStore'
 
 // Only one `<Dialogs />` host renders the stack. Apps that wrap their tree in
 // `<FrappeUIProvider>` (which mounts `<Dialogs />` internally) *and* also

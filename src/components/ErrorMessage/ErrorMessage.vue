@@ -38,6 +38,7 @@ const lines = computed<string[]>(() => errorLines(props.message))
 // Matching exactly would mean shipping a server DOM (jsdom); not worth it
 // for a fallback that only runs in prerendered docs pages.
 function clean(line: string) {
+  if (!/[<&]/.test(line)) return line
   if (!DOMPurify.isSupported) {
     return line.replace(/[&<>"']/g, (char) => escapeMap[char])
   }
