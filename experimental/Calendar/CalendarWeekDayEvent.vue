@@ -45,7 +45,7 @@
            behind the sheet it had just asked for. -->
       <div
         ref="eventRef"
-        class="event mx-px rounded-4 transition-all duration-75 shrink-0"
+        class="event mx-px cursor-pointer rounded-4 transition-all duration-75 shrink-0"
         :class="{
           // An all-day pill is read as a row of the day's own list, so it is
           // exactly the height of one — a lane's — rather than as tall as its
@@ -228,7 +228,14 @@
 <script setup lang="ts">
 import './style.css'
 
-import { ref, inject, computed, reactive, type CSSProperties } from 'vue'
+import {
+  ref,
+  inject,
+  computed,
+  reactive,
+  nextTick,
+  type CSSProperties,
+} from 'vue'
 import { useElementSize } from '@vueuse/core'
 import CalendarEventPopover from './CalendarEventPopover.vue'
 import NewEventModal from './NewEventModal.vue'
@@ -607,7 +614,7 @@ const innerStyle = computed(() => ({
   ...eventBgStyle.value,
   height: '100%',
   width: '100%',
-  cursor: isRepositioning.value ? 'grabbing' : 'pointer',
+  cursor: isRepositioning.value ? 'grabbing' : undefined,
 }))
 
 // ── Line clamp ────────────────────────────────────────────────────────────
@@ -915,10 +922,14 @@ function handleRepositionMouseDown(
     isEventUpdated.value = state.dayShift !== 0 || state.minuteShift !== 0
   }
 
-  function mouseup(e: MouseEvent) {
+  async function mouseup(e: MouseEvent) {
     e.preventDefault()
-    isRepositioning.value = false
-    if (!eventRef.value) return
+    window.removeEventListener('mousemove', mousemove)
+    window.removeEventListener('mouseup', mouseup)
+    if (!eventRef.value) {
+      isRepositioning.value = false
+      return
+    }
 
     if (isEventUpdated.value) {
       if (state.minuteShift) {
@@ -932,9 +943,16 @@ function handleRepositionMouseDown(
     state.yAxis = 0
     state.dayShift = 0
     state.minuteShift = 0
+    if (!isRepositioning.value) return
 
-    window.removeEventListener('mousemove', mousemove)
-    window.removeEventListener('mouseup', mouseup)
+    // The drop is drawn with the transition still off, and only then is it
+    // turned back on. The card is already where the drop puts it — its offset
+    // gives way to its new place — so there is nothing to animate. Animated,
+    // the two ran together but not in step: the offset on the compositor, the
+    // place on the main thread, and the card wobbled where it landed.
+    await nextTick()
+    eventRef.value?.getBoundingClientRect()
+    isRepositioning.value = false
   }
 }
 

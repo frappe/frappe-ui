@@ -519,7 +519,7 @@ describe('Calendar', () => {
         })
     })
 
-    it('moves an event one day on when dropped one cell to the left', () => {
+    it('moves an event one day on when dragged one cell to the left, drawing it only there on the way', () => {
       const onUpdate = cy.spy().as('update')
       cy.mount(Calendar, {
         props: {
@@ -538,16 +538,40 @@ describe('Calendar', () => {
         },
       })
 
-      const dataTransfer = new DataTransfer()
+      const pointer = { isPrimary: true, button: 0 }
       cy.get('.event')
         .filter(':contains("Drag me")')
         .then(($event) => {
           const box = $event[0].getBoundingClientRect()
-          const $row = $event.closest('[data-week-row]')
+          const $row = $event.closest('[data-week-row]') as JQuery<HTMLElement>
           const cell = $row[0].getBoundingClientRect().width / 7
           const x = box.left + box.width / 2
-          cy.wrap($event).trigger('dragstart', { dataTransfer, clientX: x })
-          cy.wrap($row).trigger('drop', { dataTransfer, clientX: x - cell })
+          const y = box.top + box.height / 2
+          cy.wrap($event).trigger('pointerdown', {
+            ...pointer,
+            clientX: x,
+            clientY: y,
+          })
+          cy.window().trigger('pointermove', {
+            ...pointer,
+            clientX: x - cell,
+            clientY: y,
+          })
+          cy.get('.event')
+            .filter(':contains("Drag me")')
+            .should(($dragged) => {
+              expect($dragged).to.have.length(1)
+              const moved = $dragged[0].getBoundingClientRect()
+              expect(columnFromRight($row, moved.left + moved.width / 2)).to.eq(
+                3,
+              )
+            })
+          cy.get('@update').should('not.have.been.called')
+          cy.window().trigger('pointerup', {
+            ...pointer,
+            clientX: x - cell,
+            clientY: y,
+          })
         })
       cy.get('@update').should('have.been.calledOnce')
       cy.get('@update')

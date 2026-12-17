@@ -86,7 +86,7 @@ import './style.css'
 import CalendarEventPopover from './CalendarEventPopover.vue'
 import NewEventModal from './NewEventModal.vue'
 import { useEventBase } from './useEventBase'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { CalendarEvent, CalendarRowBar } from './types'
 
 const isPopoverOpen = ref(false)
@@ -109,6 +109,8 @@ const props = defineProps<{
    * the moment its padding and line came to more.
    */
   dense?: boolean
+  /** Picked up and being moved: its popover closes, as the week view's does. */
+  dragging?: boolean
 }>()
 
 defineOptions({ inheritAttrs: false })
@@ -130,6 +132,11 @@ const {
   registerDeleteShortcut,
   unregisterDeleteShortcut,
 } = useEventBase(props)
+
+watch(
+  () => props.dragging,
+  (dragging) => dragging && (isPopoverOpen.value = false),
+)
 
 const eventIcon = computed(() =>
   props.event.type ? eventIcons[props.event.type] : null,
