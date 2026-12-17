@@ -33,6 +33,13 @@ export function useStripScroll(
   const topDate = ref<string>()
 
   let anchor: { date: string; offset: number } | null = null
+  /**
+   * Set while a navigation re-renders the strip. The row that was at the top
+   * says nothing about the new date: kept at the top, it could be the new
+   * month's last week, which scrolled a month that fits down to its end. Where
+   * the strip sits after a navigation is the new date's to decide.
+   */
+  let navigating = false
 
   const rows = () =>
     Array.from(
@@ -86,6 +93,7 @@ export function useStripScroll(
   }
 
   onBeforeUpdate(() => {
+    if (navigating) return
     const el = scroller.value
     const row = topRow()
     if (!el || !row) return
@@ -107,7 +115,9 @@ export function useStripScroll(
 
   async function follow(date?: Date) {
     if (!date) return
+    navigating = true
     await nextTick()
+    navigating = false
     scrollToDate(date)
   }
 

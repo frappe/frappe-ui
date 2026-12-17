@@ -360,6 +360,35 @@ describe('Calendar', () => {
       })
   })
 
+  // A month that fits with room to spare below it, as a strip with a spacer
+  // under its rows has, is not scrolled by coming back to it. The next month's
+  // top week was kept at the top, and here that is December's last week, so
+  // the strip ran down to its end: a scroll that a consumer hiding its bars on
+  // scroll took for the reader's own.
+  it('does not scroll a month that fits when Today brings it back', () => {
+    cy.clock(new Date(2026, 11, 17, 10).getTime(), ['Date'])
+    cy.mount(Calendar, { props: { events: [] } })
+
+    const scrolls: number[] = []
+    cy.get('body').type('{rightarrow}')
+    cy.contains('January').should('exist')
+    cy.get('[data-week-row]')
+      .first()
+      .parent()
+      .then(($rows) => {
+        const scroller = $rows[0]!.parentElement!
+        scroller.style.flex = 'none'
+        scroller.style.height = '300px'
+        $rows[0]!.style.minHeight = 'calc(100% + 56px)'
+        scroller.addEventListener('scroll', () =>
+          scrolls.push(scroller.scrollTop),
+        )
+      })
+    cy.get('body').type('t')
+    cy.contains('December').should('exist')
+    cy.wait(100).then(() => expect(scrolls).to.deep.equal([]))
+  })
+
   it('ignores shortcuts when enableShortcuts is off', () => {
     cy.mount(Calendar, {
       props: { events: [], config: { enableShortcuts: false } },
