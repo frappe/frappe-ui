@@ -1,7 +1,7 @@
 <template>
   <div
     class="flex min-h-0 flex-1 flex-col"
-    :class="draggingId && 'cursor-grabbing select-none'"
+    :class="{ 'cursor-grabbing select-none': draggingId != null }"
   >
     <!-- Day List. Nothing marks a weekend: it was a wash down its cells, which
          is where the events are — an event's fill is a step of its colour barely
