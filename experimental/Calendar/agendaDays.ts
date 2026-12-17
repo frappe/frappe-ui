@@ -56,7 +56,7 @@ export function agendaMonths(anchor: Date): { start: Date; end: Date } {
  * The list groups its days under the week they fall in, and a week label names
  * seven days. Ending the span at a month boundary left the first and last of
  * those labels naming days the list had never been given: "Last week ·
- * Aug 30 – Sep 5" over a card list that began on the 1st, with the Sunday and
+ * 30 Aug – 5 Sep" over a card list that began on the 1st, with the Sunday and
  * Monday of that week missing rather than empty. A week is either listed or it
  * is not.
  *
@@ -192,15 +192,16 @@ export function agendaWeeks(
 }
 
 /**
- * "Sep 6 – 12", or "Sep 27 – Oct 3" where the range crosses a month end. The
- * month is named once when both ends share it: the second is the same word the
- * reader just read.
+ * "6 – 12 Sep", or "27 Sep – 3 Oct" where the range crosses a month end. Day
+ * first, as the Month view writes its dates. The month is named once, at the
+ * end, when both ends share it: the first would be the same word the reader is
+ * about to read.
  */
 export function agendaRangeLabel(start: Date, end: Date): string {
-  const from = `${shortMonth(start)} ${start.getDate()}`
-  const to =
+  const to = `${end.getDate()} ${shortMonth(end)}`
+  const from =
     start.getMonth() === end.getMonth()
-      ? `${end.getDate()}`
-      : `${shortMonth(end)} ${end.getDate()}`
+      ? `${start.getDate()}`
+      : `${start.getDate()} ${shortMonth(start)}`
   return `${from} – ${to}`
 }
