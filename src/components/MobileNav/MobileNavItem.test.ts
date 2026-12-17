@@ -55,4 +55,33 @@ describe('MobileNavItem', () => {
 
     app.unmount()
   })
+
+  it('treats a trailing slash as the same current route', async () => {
+    const Dummy = defineComponent({ render: () => h('div') })
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/search', name: 'search', component: Dummy }],
+    })
+    await router.push('/search/')
+    await router.isReady()
+
+    const host = document.createElement('div')
+    const app = createApp(
+      defineComponent({
+        render: () =>
+          h(MobileNavItem, {
+            label: 'Search',
+            icon: 'lucide-search',
+            route: { name: 'search' },
+          }),
+      }),
+    )
+    app.use(router)
+    app.mount(host)
+
+    const item = host.querySelector('[data-slot="mobile-nav-item"]')
+    expect(item?.tagName).toBe('BUTTON')
+    expect(item?.getAttribute('aria-current')).toBe('page')
+    app.unmount()
+  })
 })
