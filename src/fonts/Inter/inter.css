@@ -3,21 +3,69 @@
 @supports (font-variation-settings: normal) {
   :root { font-family: "InterVar", sans-serif; font-optical-sizing: auto; }
 } */
+
+/* InterVar — normal */
 @font-face {
   font-family: 'InterVar';
   font-weight: 100 900;
   font-display: swap;
   font-style: normal;
   src:
-    url('Inter.var.woff2?v=3.19') format('woff2-variations'),
-    url('Inter.var.woff2?v=3.19') format('woff2');
-  src: url('Inter.var.woff2?v=3.19') format('woff2') tech('variations');
+    url('Inter-cyrillic.var.woff2?v=3.19') format('woff2-variations'),
+    url('Inter-cyrillic.var.woff2?v=3.19') format('woff2');
+  src: url('Inter-cyrillic.var.woff2?v=3.19') format('woff2') tech('variations');
+  unicode-range: U+0400-052F, U+2DE0-2DFF;
+}
+@font-face {
+  font-family: 'InterVar';
+  font-weight: 100 900;
+  font-display: swap;
+  font-style: normal;
+  src:
+    url('Inter-greek.var.woff2?v=3.19') format('woff2-variations'),
+    url('Inter-greek.var.woff2?v=3.19') format('woff2');
+  src: url('Inter-greek.var.woff2?v=3.19') format('woff2') tech('variations');
+  unicode-range: U+0370-03FF, U+1F00-1FFF;
+}
+@font-face {
+  font-family: 'InterVar';
+  font-weight: 100 900;
+  font-display: swap;
+  font-style: normal;
+  src:
+    url('Inter-latin-ext.var.woff2?v=3.19') format('woff2-variations'),
+    url('Inter-latin-ext.var.woff2?v=3.19') format('woff2');
+  src: url('Inter-latin-ext.var.woff2?v=3.19') format('woff2') tech('variations');
   unicode-range:
-    U+0000-05FF, /* Latin, Greek, Cyrillic, Hebrew */
-    U+0700-1FFF, /* Extended Latin, Greek, Cyrillic, Armenian, Georgian */
-    U+2C00-2FFF, /* Additional scripts */
-    U+4E00-9FFF, /* CJK (Chinese, Japanese, Korean) */
-    U+AC00-D7AF; /* Hangul (Korean) */
+    U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB, U+02DD-02FF, U+0300-0303,
+    U+0305-0307, U+0309-0328, U+032A-036F, U+09F3, U+0E3F, U+10DA, U+17DB,
+    U+1D00-1EFF, U+2C60-2C7F, U+2E18, U+5143;
+}
+@font-face {
+  font-family: 'InterVar';
+  font-weight: 100 900;
+  font-display: swap;
+  font-style: normal;
+  src:
+    url('Inter-latin.var.woff2?v=3.19') format('woff2-variations'),
+    url('Inter-latin.var.woff2?v=3.19') format('woff2');
+  src: url('Inter-latin.var.woff2?v=3.19') format('woff2') tech('variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329;
+}
+
+/* InterVar — italic */
+@font-face {
+  font-family: 'InterVar';
+  font-weight: 100 900;
+  font-display: swap;
+  font-style: italic;
+  src:
+    url('Inter-Italic-cyrillic.var.woff2?v=3.19') format('woff2-variations'),
+    url('Inter-Italic-cyrillic.var.woff2?v=3.19') format('woff2');
+  src: url('Inter-Italic-cyrillic.var.woff2?v=3.19') format('woff2') tech('variations');
+  unicode-range: U+0400-052F, U+2DE0-2DFF;
 }
 @font-face {
   font-family: 'InterVar';
@@ -25,11 +73,39 @@
   font-display: swap;
   font-style: italic;
   src:
-    url('Inter-Italic.var.woff2?v=3.19') format('woff2-variations'),
-    url('Inter-Italic.var.woff2?v=3.19') format('woff2');
-  src: url('Inter-Italic.var.woff2?v=3.19') format('woff2') tech('variations');
-  unicode-range: U+0000-05FF, U+0700-1FFF, U+2C00-2FFF, U+4E00-9FFF, U+AC00-D7AF;
+    url('Inter-Italic-greek.var.woff2?v=3.19') format('woff2-variations'),
+    url('Inter-Italic-greek.var.woff2?v=3.19') format('woff2');
+  src: url('Inter-Italic-greek.var.woff2?v=3.19') format('woff2') tech('variations');
+  unicode-range: U+0370-03FF, U+1F00-1FFF;
 }
+@font-face {
+  font-family: 'InterVar';
+  font-weight: 100 900;
+  font-display: swap;
+  font-style: italic;
+  src:
+    url('Inter-Italic-latin-ext.var.woff2?v=3.19') format('woff2-variations'),
+    url('Inter-Italic-latin-ext.var.woff2?v=3.19') format('woff2');
+  src: url('Inter-Italic-latin-ext.var.woff2?v=3.19') format('woff2') tech('variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB, U+02DD-02FF, U+0300-0303,
+    U+0305-0307, U+0309-0328, U+032A-036F, U+09F3, U+0E3F, U+10DA, U+17DB,
+    U+1D00-1EFF, U+2C60-2C7F, U+2E18, U+5143;
+}
+@font-face {
+  font-family: 'InterVar';
+  font-weight: 100 900;
+  font-display: swap;
+  font-style: italic;
+  src:
+    url('Inter-Italic-latin.var.woff2?v=3.19') format('woff2-variations'),
+    url('Inter-Italic-latin.var.woff2?v=3.19') format('woff2');
+  src: url('Inter-Italic-latin.var.woff2?v=3.19') format('woff2') tech('variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329;
+}
+
 /* Aliased 'InterVar' font as 'Inter' */
 /* To prevent breaking usage of `font-family: 'Inter'` */
 @font-face {
@@ -38,15 +114,61 @@
   font-display: swap;
   font-style: normal;
   src:
-    url('Inter.var.woff2?v=3.19') format('woff2-variations'),
-    url('Inter.var.woff2?v=3.19') format('woff2');
-  src: url('Inter.var.woff2?v=3.19') format('woff2') tech('variations');
+    url('Inter-cyrillic.var.woff2?v=3.19') format('woff2-variations'),
+    url('Inter-cyrillic.var.woff2?v=3.19') format('woff2');
+  src: url('Inter-cyrillic.var.woff2?v=3.19') format('woff2') tech('variations');
+  unicode-range: U+0400-052F, U+2DE0-2DFF;
+}
+@font-face {
+  font-family: 'Inter';
+  font-weight: 100 900;
+  font-display: swap;
+  font-style: normal;
+  src:
+    url('Inter-greek.var.woff2?v=3.19') format('woff2-variations'),
+    url('Inter-greek.var.woff2?v=3.19') format('woff2');
+  src: url('Inter-greek.var.woff2?v=3.19') format('woff2') tech('variations');
+  unicode-range: U+0370-03FF, U+1F00-1FFF;
+}
+@font-face {
+  font-family: 'Inter';
+  font-weight: 100 900;
+  font-display: swap;
+  font-style: normal;
+  src:
+    url('Inter-latin-ext.var.woff2?v=3.19') format('woff2-variations'),
+    url('Inter-latin-ext.var.woff2?v=3.19') format('woff2');
+  src: url('Inter-latin-ext.var.woff2?v=3.19') format('woff2') tech('variations');
   unicode-range:
-    U+0000-05FF, /* Latin, Greek, Cyrillic, Hebrew */
-    U+0700-1FFF, /* Extended Latin, Greek, Cyrillic, Armenian, Georgian */
-    U+2C00-2FFF, /* Additional scripts */
-    U+4E00-9FFF, /* CJK (Chinese, Japanese, Korean) */
-    U+AC00-D7AF; /* Hangul (Korean) */
+    U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB, U+02DD-02FF, U+0300-0303,
+    U+0305-0307, U+0309-0328, U+032A-036F, U+09F3, U+0E3F, U+10DA, U+17DB,
+    U+1D00-1EFF, U+2C60-2C7F, U+2E18, U+5143;
+}
+@font-face {
+  font-family: 'Inter';
+  font-weight: 100 900;
+  font-display: swap;
+  font-style: normal;
+  src:
+    url('Inter-latin.var.woff2?v=3.19') format('woff2-variations'),
+    url('Inter-latin.var.woff2?v=3.19') format('woff2');
+  src: url('Inter-latin.var.woff2?v=3.19') format('woff2') tech('variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329;
+}
+
+/* Inter — italic */
+@font-face {
+  font-family: 'Inter';
+  font-weight: 100 900;
+  font-display: swap;
+  font-style: italic;
+  src:
+    url('Inter-Italic-cyrillic.var.woff2?v=3.19') format('woff2-variations'),
+    url('Inter-Italic-cyrillic.var.woff2?v=3.19') format('woff2');
+  src: url('Inter-Italic-cyrillic.var.woff2?v=3.19') format('woff2') tech('variations');
+  unicode-range: U+0400-052F, U+2DE0-2DFF;
 }
 @font-face {
   font-family: 'Inter';
@@ -54,8 +176,35 @@
   font-display: swap;
   font-style: italic;
   src:
-    url('Inter-Italic.var.woff2?v=3.19') format('woff2-variations'),
-    url('Inter-Italic.var.woff2?v=3.19') format('woff2');
-  src: url('Inter-Italic.var.woff2?v=3.19') format('woff2') tech('variations');
-  unicode-range: U+0000-05FF, U+0700-1FFF, U+2C00-2FFF, U+4E00-9FFF, U+AC00-D7AF;
+    url('Inter-Italic-greek.var.woff2?v=3.19') format('woff2-variations'),
+    url('Inter-Italic-greek.var.woff2?v=3.19') format('woff2');
+  src: url('Inter-Italic-greek.var.woff2?v=3.19') format('woff2') tech('variations');
+  unicode-range: U+0370-03FF, U+1F00-1FFF;
+}
+@font-face {
+  font-family: 'Inter';
+  font-weight: 100 900;
+  font-display: swap;
+  font-style: italic;
+  src:
+    url('Inter-Italic-latin-ext.var.woff2?v=3.19') format('woff2-variations'),
+    url('Inter-Italic-latin-ext.var.woff2?v=3.19') format('woff2');
+  src: url('Inter-Italic-latin-ext.var.woff2?v=3.19') format('woff2') tech('variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB, U+02DD-02FF, U+0300-0303,
+    U+0305-0307, U+0309-0328, U+032A-036F, U+09F3, U+0E3F, U+10DA, U+17DB,
+    U+1D00-1EFF, U+2C60-2C7F, U+2E18, U+5143;
+}
+@font-face {
+  font-family: 'Inter';
+  font-weight: 100 900;
+  font-display: swap;
+  font-style: italic;
+  src:
+    url('Inter-Italic-latin.var.woff2?v=3.19') format('woff2-variations'),
+    url('Inter-Italic-latin.var.woff2?v=3.19') format('woff2');
+  src: url('Inter-Italic-latin.var.woff2?v=3.19') format('woff2') tech('variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329;
 }
