@@ -43,14 +43,31 @@ export function iconPackPlugin({
     }
 
     let svg = fs.readFileSync(filePath, 'utf8')
+    svg = svg.replace(/<!--[\s\S]*?-->/g, '')
     if (normalizeStrokeWidth != null) {
       svg = svg.replace(
         /stroke-width="[^"]+"/g,
         `stroke-width="${normalizeStrokeWidth}"`,
       )
     }
-    svg = svg.replace(/\s+/g, ' ').trim()
-    const uri = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
+    svg = svg
+      .replace(/\s+class="[^"]*"/g, '')
+      .replace(/\s+/g, ' ')
+      .replace(/>\s+</g, '><')
+      .replace(/\s+(\/?>)/g, '$1')
+      .trim()
+    const encoded = (
+      svg.includes("'")
+        ? svg.replace(/"/g, '%22')
+        : svg.replace(/"/g, "'")
+    )
+      .replace(/%/g, '%25')
+      .replace(/#/g, '%23')
+      .replace(/</g, '%3C')
+      .replace(/>/g, '%3E')
+      .replace(/\{/g, '%7B')
+      .replace(/\}/g, '%7D')
+    const uri = `data:image/svg+xml,${encoded}`
     svgDataUriCache.set(name, uri)
     return uri
   }
@@ -84,18 +101,13 @@ export function iconPackPlugin({
             // class-based icon behaves identically to the inline-svg form
             // it replaces — no phantom line-box height in the parent, no
             // baseline drift next to text in flex containers.
+            '--icon': `url("${uri}")`,
             display: 'block',
             width: '1em',
             height: '1em',
             'background-color': 'currentColor',
-            '-webkit-mask-image': `url("${uri}")`,
-            'mask-image': `url("${uri}")`,
-            '-webkit-mask-repeat': 'no-repeat',
-            'mask-repeat': 'no-repeat',
-            '-webkit-mask-position': 'center',
-            'mask-position': 'center',
-            '-webkit-mask-size': 'contain',
-            'mask-size': 'contain',
+            '-webkit-mask': 'var(--icon) no-repeat center / contain',
+            mask: 'var(--icon) no-repeat center / contain',
             'flex-shrink': '0',
           }
           if (defaultColor) rules.color = defaultColor

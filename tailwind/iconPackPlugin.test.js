@@ -26,8 +26,11 @@ describe('icon pack plugin', () => {
   it('emits the mask for elements that are not SVGs', async () => {
     const css = await cssFor('<span class="lucide-search size-4"></span>')
     expect(css).toMatch(
-      /\.lucide-search:where\(:not\(svg\)\)\s*\{[^}]*mask-image/,
+      /\.lucide-search:where\(:not\(svg\)\)\s*\{[^}]*--icon:\s*url\("data:image\/svg\+xml,[^"]+"\);[^}]*-webkit-mask:\s*var\(--icon\)[^}]*mask:\s*var\(--icon\)/,
     )
+    expect(css.match(/data:image\/svg\+xml/g)).toHaveLength(1)
+    expect(css).not.toContain('@license')
+    expect(css).not.toContain('class=')
   })
 
   it('never emits a bare rule an inline SVG with the same class would match', async () => {

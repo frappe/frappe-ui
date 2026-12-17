@@ -59,4 +59,7 @@ export const content = [
   glob('experimental/SpriteIcons/**/*.{vue,js,ts,jsx,tsx}'),
   glob('vitepress/**/*.{vue,js,ts}'),
   '!' + glob('**/stories/**'),
+  '!' + glob('**/mocks/**'),
+  '!' + glob('**/*.{test,spec,cy}.{js,ts,jsx,tsx}'),
+  '!' + glob('**/*.playground.vue'),
 ]

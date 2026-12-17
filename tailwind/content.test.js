@@ -53,13 +53,17 @@ describe('content globs', () => {
     }
   })
 
-  it('keeps story files out of scan', async () => {
+  it('keeps story, test, playground, and mock files out of scan', async () => {
     const includedFiles = await fastGlob(content.filter((glob) => glob[0] !== '!'))
     const scannedFiles = await fastGlob(content)
 
     expect(includedFiles.some((file) => file.includes('/stories/'))).toBe(true)
+    expect(includedFiles.some((file) => /\.(test|cy)\.[jt]s$/.test(file))).toBe(true)
     expect(scannedFiles.length).toBeGreaterThan(0)
     expect(scannedFiles.some((file) => file.includes('/stories/'))).toBe(false)
+    expect(scannedFiles.some((file) => file.includes('/mocks/'))).toBe(false)
+    expect(scannedFiles.some((file) => /\.(test|spec|cy)\.[jt]sx?$/.test(file))).toBe(false)
+    expect(scannedFiles.some((file) => file.endsWith('.playground.vue'))).toBe(false)
   })
 
   it('resolves every glob against this package, not the consumer', () => {
