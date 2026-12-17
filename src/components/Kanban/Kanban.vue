@@ -37,37 +37,38 @@
     <div class="sr-only" role="status" aria-live="polite">
       {{ liveMessage }}
     </div>
-  </div>
 
-  <!-- The card lifted by a pointer. It ignores the pointer, so the board
-       beneath it can tell where it is over. It is placed by physical
-       coordinates from the pointer, in either reading direction. -->
-  <Teleport :to="portalTarget ?? 'body'">
-    <div
-      v-if="drag.state.mode === 'pointer' && drag.state.item"
-      ref="ghost"
-      data-slot="kanban-drag-preview"
-      class="pointer-events-none fixed z-[1000] will-change-transform"
-      :class="
-        pointer.size.settling && 'transition-transform duration-150 ease-out'
-      "
-      :style="{ top: 0, left: 0, width: `${pointer.size.width}px` }"
-    >
+    <!-- Inside the root, so attributes such as `class` reach the board.
+         The card lifted by a pointer. It ignores the pointer, so the board
+         beneath it can tell where it is over. It is placed by physical
+         coordinates from the pointer, in either reading direction. -->
+    <Teleport :to="portalTarget ?? 'body'">
       <div
-        class="rounded-6 border bg-surface-elevation-1 p-3 shadow-xl transition-transform duration-150 ease-out motion-reduce:transition-none"
-        :class="!pointer.size.settling && 'rotate-2 scale-[1.02]'"
+        v-if="drag.state.mode === 'pointer' && drag.state.item"
+        ref="ghost"
+        data-slot="kanban-drag-preview"
+        class="pointer-events-none fixed z-[1000] will-change-transform"
+        :class="
+          pointer.size.settling && 'transition-transform duration-150 ease-out'
+        "
+        :style="{ top: 0, left: 0, width: `${pointer.size.width}px` }"
       >
-        <slot
-          name="card"
-          :item="drag.state.item"
-          :column="fromColumn!"
-          :index="drag.state.fromIndex"
+        <div
+          class="rounded-6 border bg-surface-elevation-1 p-3 shadow-xl transition-transform duration-150 ease-out motion-reduce:transition-none"
+          :class="!pointer.size.settling && 'rotate-2 scale-[1.02]'"
         >
-          <KanbanCardBody :item="drag.state.item" :item-key="itemKey" />
-        </slot>
+          <slot
+            name="card"
+            :item="drag.state.item"
+            :column="fromColumn!"
+            :index="drag.state.fromIndex"
+          >
+            <KanbanCardBody :item="drag.state.item" :item-key="itemKey" />
+          </slot>
+        </div>
       </div>
-    </div>
-  </Teleport>
+    </Teleport>
+  </div>
 </template>
 
 <script setup lang="ts">
