@@ -11,8 +11,9 @@
            widest thing in the grid, and the dates under them are 12px. -->
       <span
         v-for="day in daysList"
-        class="inline-flex items-center justify-center text-ink-gray-6 h-8"
+        class="inline-flex items-center justify-center text-ink-gray-7 h-8"
         :class="isNarrow ? 'text-sm' : 'text-base'"
+        data-day-name
       >
         {{ day }}
       </span>
@@ -81,6 +82,7 @@
             >
               <button
                 class="flex h-6 min-w-6 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-1.5"
+                data-day-number
                 :class="
                   isToday(date)
                     ? 'bg-surface-gray-10 text-ink-gray-2 hover:bg-surface-gray-9'

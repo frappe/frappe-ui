@@ -163,6 +163,16 @@ export interface CalendarConfig {
 
   /** Removes the outer grid border. */
   noBorder?: boolean
+
+  /**
+   * In the day and week views, draws the box round the hours alone, its top
+   * edge pinned while they scroll, and leaves the hour labels and the all-day
+   * row outside it, as the month leaves its weekday names above its box.
+   */
+  labelsOutsideBox?: boolean
+
+  /** In the day and week views, leaves out the all-day row when nothing in view is all-day. */
+  hideEmptyAllDay?: boolean
 }
 
 export interface CalendarCellClickData {
