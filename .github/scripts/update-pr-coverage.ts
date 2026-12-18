@@ -62,16 +62,15 @@ if (pr.headRefOid !== HEAD_SHA) {
   console.log(`PR #${PR_NUMBER}'s head is not ${HEAD_SHA} — skipping.`)
   process.exit(0)
 }
-const currentBody = pr.body
 
 let newBody: string
-if (currentBody.includes(MARKER_START) && currentBody.includes(MARKER_END)) {
-  newBody = currentBody.replace(
+if (pr.body.includes(MARKER_START) && pr.body.includes(MARKER_END)) {
+  newBody = pr.body.replace(
     new RegExp(`${MARKER_START}[\\s\\S]*?${MARKER_END}`),
     block,
   )
 } else {
-  newBody = `${currentBody.trimEnd()}\n\n${block}\n`
+  newBody = `${pr.body.trimEnd()}\n\n${block}\n`
 }
 
 writeFileSync('pr-body.md', newBody)
