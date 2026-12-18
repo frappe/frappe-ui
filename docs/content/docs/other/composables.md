@@ -1,7 +1,7 @@
 # Composables
 
 Composition API helpers that don't belong to one component: page title, color
-scheme, shell scrolling, keyboard shortcuts and long-press.
+scheme, shell scrolling, Back for overlays, keyboard shortcuts and long-press.
 
 ## usePageMeta
 
@@ -154,6 +154,45 @@ globally registered shell instead.
 
 Without a mounted shell, `scrolled` stays `false` and the composable warns once
 in development.
+
+## useDismissOnBack
+
+Makes the browser's Back (the phone's Back button or gesture) close an overlay
+instead of leaving the page. `BottomSheet`, and `Dialog` below the `sm`
+breakpoint, already call it. Call it yourself for an overlay that is neither,
+such as a full-screen editor or a settings page drawn over the app.
+
+```vue
+<script setup>
+import { ref } from 'vue'
+import { useDismissOnBack } from 'frappe-ui'
+
+const isWriting = ref(false)
+
+useDismissOnBack(isWriting, () => (isWriting.value = false))
+</script>
+```
+
+The first argument is a ref or getter that is `true` while the overlay is open.
+The second closes it. Call it in `setup`.
+
+- Opening the overlay adds one history entry on the same URL. The URL and the
+  router's own state stay as they are.
+- Back removes that entry and calls the second argument. With several overlays
+  open, each Back closes the top one.
+- An overlay closed another way (a button, `Escape`, a swipe) removes its own
+  entry, so the next Back leaves the page. When the same tap also started a
+  `router.push`, the entry stays until that navigation ends, so it never
+  removes the new page's entry.
+- An overlay that opens as another closes, such as a menu item that opens a
+  dialog, takes over the closed overlay's entry.
+- If the second argument leaves the overlay open, for example to ask "Discard
+  changes?" first, the overlay gets its entry back.
+
+It works with or without Vue Router. With a router, it follows the app's
+`router.push` and `router.replace` calls. On the server it does nothing.
+
+<ComponentPreview name="BottomSheet-BackCloses" />
 
 ## useKeyboardShortcut
 
