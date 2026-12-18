@@ -122,7 +122,11 @@ export interface CalendarRowBar {
 }
 
 export interface CalendarConfig {
-  /** Hour (0-23) the Week and Day views scroll to on mount. */
+  /**
+   * Hour (0-23) the Week and Day views open at when today is not among their
+   * days. With today among them they open an hour or two above the current
+   * time.
+   */
   scrollToHour: number
 
   /** Views removed from the view switcher in the default header. */

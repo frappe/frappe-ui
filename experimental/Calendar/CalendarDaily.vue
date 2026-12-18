@@ -256,11 +256,14 @@ const props = defineProps<{
   events?: CalendarEvent[]
   config: CalendarConfig
   currentDate: Date
+  toNow?: number
 }>()
 const gridRef = ref<HTMLElement | null>(null)
 const { hourHeight, minuteHeight, timeArray, slotTime } = useHourGrid(
   props.config,
   gridRef,
+  () => [props.currentDate],
+  () => props.toNow ?? 0,
 )
 const { timedEvents, allDayEvents } = useCalendarData(
   () => props.events,

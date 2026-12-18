@@ -347,9 +347,11 @@ const props = withDefaults(
     events: CalendarEvent[]
     config: CalendarConfig
     weeklyDates?: Date[]
+    toNow?: number
   }>(),
   {
     weeklyDates: () => [],
+    toNow: 0,
   },
 )
 
@@ -410,6 +412,8 @@ const dayName = (date: Date) => daysList[date.getDay()]
 const { hourHeight, minuteHeight, timeArray, slotTime } = useHourGrid(
   props.config,
   gridRef,
+  () => props.weeklyDates,
+  () => props.toNow,
 )
 const { timedEvents, allDayEvents } = useCalendarData(
   () => props.events,
