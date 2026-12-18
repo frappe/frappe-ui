@@ -150,7 +150,7 @@
   },
   {
     name: 'setCalendarDate',
-    description: 'Jumps to this date, or to today when no date is given.',
+    description: 'Jumps to this date, or to today when no date is given. Only today, given\nno date, also scrolls the Week and Day views to the current time.',
     type: '(d?: string | Date) => void'
   },
   {
