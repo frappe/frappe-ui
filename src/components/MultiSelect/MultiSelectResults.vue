@@ -14,11 +14,19 @@ import { createItemSlotRender } from '../shared/selection/createItemSlotRender'
 import { useEmptyValueMapping } from '../shared/selection/useEmptyValueMapping'
 import {
   EMPTY_VALUE_PREFIX,
+  isCustomOption,
+  isSelectableOption,
   itemClasses,
   itemRootSizeClasses,
+  toCustomValue,
   toItemListSize,
 } from './utils'
-import type { NormalizedGroup, NormalizedOption } from './utils'
+import type {
+  NormalizedCustomOption,
+  NormalizedGroup,
+  NormalizedItem,
+  NormalizedOption,
+} from './utils'
 
 type SlotFns = Record<string, ((props?: any) => any) | undefined>
 
@@ -37,13 +45,17 @@ const props = defineProps<{
   allOptions: NormalizedOption[]
 }>()
 
+const emit = defineEmits<{
+  selectCustom: [item: NormalizedCustomOption, event: Event]
+}>()
+
 const ItemSlotRender = createItemSlotRender('MultiSelectItemSlotRender')
 
-function isItemSelected(item: NormalizedOption) {
-  return props.selectedValues.includes(item.value)
+function isItemSelected(item: NormalizedItem) {
+  return isSelectableOption(item) && props.selectedValues.includes(item.value)
 }
 
-function getItemSlotProps(item: NormalizedOption): MultiSelectItemSlotProps {
+function getItemSlotProps(item: NormalizedItem): MultiSelectItemSlotProps {
   return {
     item,
     query: props.query,
@@ -51,11 +63,11 @@ function getItemSlotProps(item: NormalizedOption): MultiSelectItemSlotProps {
   }
 }
 
-function getDynamicItemSlotName(item: NormalizedOption) {
+function getDynamicItemSlotName(item: NormalizedItem) {
   return item.slot ? `item-${item.slot}` : undefined
 }
 
-function shouldUseDynamicItemSlot(item: NormalizedOption) {
+function shouldUseDynamicItemSlot(item: NormalizedItem) {
   const slotName = getDynamicItemSlotName(item)
   return Boolean(slotName && props.slotFns[slotName])
 }
@@ -69,8 +81,27 @@ const { toInternal: getInternalValue } = useEmptyValueMapping(
   EMPTY_VALUE_PREFIX,
 )
 
-function getItemTextValue(item: NormalizedOption) {
-  return `${item.label} ${item.value}`.trim()
+function getItemKey(item: NormalizedItem) {
+  return isSelectableOption(item) ? item.value : toCustomValue(item)
+}
+
+function getComboboxItemValue(item: NormalizedItem) {
+  return isSelectableOption(item) ? getInternalValue(item) : toCustomValue(item)
+}
+
+function getItemState(item: NormalizedItem) {
+  if (!isSelectableOption(item)) return undefined
+  return isItemSelected(item) ? 'checked' : 'unchecked'
+}
+
+function getItemTextValue(item: NormalizedItem) {
+  return isSelectableOption(item)
+    ? `${item.label} ${item.value}`.trim()
+    : item.label
+}
+
+function handleSelect(item: NormalizedItem, event: Event) {
+  if (isCustomOption(item)) emit('selectCustom', item, event)
 }
 </script>
 
@@ -122,14 +153,15 @@ function getItemTextValue(item: NormalizedOption) {
 
             <ComboboxItem
               v-for="item in group.options"
-              :key="item.value"
-              :value="getInternalValue(item)"
+              :key="getItemKey(item)"
+              :value="getComboboxItemValue(item)"
               :disabled="item.disabled"
               :text-value="getItemTextValue(item)"
               data-slot="item"
               :data-size="size"
-              :data-state="isItemSelected(item) ? 'checked' : 'unchecked'"
+              :data-state="getItemState(item)"
               :class="[itemClasses, itemRootSizeClasses(size)]"
+              @select="handleSelect(item, $event)"
             >
               <!--
                 Full-row takeover precedence:
@@ -165,6 +197,7 @@ function getItemTextValue(item: NormalizedOption) {
                 <template #prefix>
                   <span class="flex items-center gap-2">
                     <Checkbox
+                      v-if="isSelectableOption(item)"
                       :model-value="isItemSelected(item)"
                       :disabled="item.disabled"
                       size="sm"

@@ -1,5 +1,7 @@
 export { default as MultiSelect } from './MultiSelect.vue'
 export type {
+  MultiSelectCustomOption,
+  MultiSelectCustomOptionContext,
   MultiSelectEmits,
   MultiSelectEmptySlotProps,
   MultiSelectFooterSlotProps,

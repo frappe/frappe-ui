@@ -530,6 +530,123 @@ describe('MultiSelect', () => {
   // portaled popover, so the search input couldn't be focused or typed into.
   // The fix wraps the popover body in its own FocusScope so it pushes onto
   // reka's focus-scope stack and pauses the dialog's trap.
+  describe('create-new via a custom row', () => {
+    const createRow = (onCreate: any, extra: Record<string, any> = {}) => ({
+      type: 'custom' as const,
+      key: 'create',
+      label: 'Create',
+      slot: 'create',
+      condition: ({ query }: { query: string }) => Boolean(query.trim()),
+      onClick: ({ query }: { query: string }) => onCreate(query.trim()),
+      ...extra,
+    })
+
+    const createSlot = {
+      'item-create': ({ query }: any) => `Create "${query}"`,
+    }
+
+    it('shows the row only when its condition passes', () => {
+      cy.mount(MultiSelect, {
+        props: { options: [...options, createRow(cy.spy())] },
+        slots: createSlot,
+      })
+
+      cy.get('[data-slot="trigger"]').click()
+      cy.get('[role=option]').should('have.length', 3)
+
+      cy.get('[data-slot="input"]').type('mango')
+      cy.get('[role=option]')
+        .should('have.length', 1)
+        .and('have.text', 'Create "mango"')
+        .find('[role=checkbox]')
+        .should('not.exist')
+    })
+
+    it('clicking the row commits the typed query', () => {
+      cy.mount(MultiSelect, {
+        props: { options: [...options, createRow(cy.spy().as('onCreate'))] },
+        slots: createSlot,
+      })
+
+      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="input"]').type('mango')
+      cy.contains('[role=option]', 'Create "mango"').click()
+
+      cy.get('@onCreate').should('have.been.calledOnceWith', 'mango')
+      cy.get('[data-slot="content"]').should('not.exist')
+    })
+
+    it('pressing Enter commits the typed query', () => {
+      cy.mount(MultiSelect, {
+        props: { options: [...options, createRow(cy.spy().as('onCreate'))] },
+      })
+
+      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="input"]').type('mango{enter}')
+
+      cy.get('@onCreate').should('have.been.calledOnceWith', 'mango')
+    })
+
+    it('keeps the popover open with keepOpen', () => {
+      cy.mount(MultiSelect, {
+        props: {
+          options: [
+            ...options,
+            createRow(cy.spy().as('onCreate'), { keepOpen: true }),
+          ],
+        },
+        slots: createSlot,
+      })
+
+      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="input"]').type('mango')
+      cy.contains('[role=option]', 'Create "mango"').click()
+
+      cy.get('@onCreate').should('have.been.calledOnceWith', 'mango')
+      cy.get('[data-slot="content"]').should('exist')
+    })
+
+    it('never lets the row enter the model', () => {
+      cy.mount(MultiSelect, {
+        props: {
+          options: [...options, createRow(cy.spy(), { keepOpen: true })],
+          modelValue: ['apple'],
+          'onUpdate:modelValue': cy.spy().as('onUpdate'),
+        },
+        slots: createSlot,
+      })
+
+      cy.get('[data-slot="trigger"]').click()
+      cy.get('[data-slot="input"]').type('mango')
+      cy.contains('[role=option]', 'Create "mango"').click()
+      cy.get('[data-slot="input"]').clear().type('ban')
+      cy.contains('[role=option]', 'Banana').click()
+
+      cy.get('@onUpdate').should('have.been.calledOnceWith', [
+        'apple',
+        'banana',
+      ])
+    })
+
+    it('leaves the row out of Select All', () => {
+      cy.mount(MultiSelect, {
+        props: {
+          options: [...options, createRow(cy.spy(), { condition: undefined })],
+          'onUpdate:modelValue': cy.spy().as('onUpdate'),
+        },
+      })
+
+      cy.get('[data-slot="trigger"]').click()
+      cy.contains('button', 'Select All').click()
+
+      cy.get('@onUpdate').should('have.been.calledWith', [
+        'apple',
+        'banana',
+        'orange',
+      ])
+    })
+  })
+
   describe('inside a Dialog', () => {
     it('focuses and accepts typing in the popover search input', () => {
       const Wrapper = defineComponent({

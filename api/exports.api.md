@@ -221,6 +221,8 @@ const MobileShell: unknown
 type MobileShellProps: MobileShellProps
 type MoveContext: MoveContext
 const MultiSelect: unknown
+type MultiSelectCustomOption: { [key: string]: any; type: "custom"; key: string; label: string; icon?: string | Component | undefined; description?: string | undefined; disabled?: boolean | undefined; slot?: string | undefined; slots?: MultiSelectItemSlots<MultiSelectItemSlotProps> | undefined; onClick: (context: MultiSelectCustomOptionContext) => void; keepOpen?: boolean | undefined; condition?: ((context: MultiSelectCustomOptionContext) => boolean) | undefined; }
+type MultiSelectCustomOptionContext: { query: string; }
 type MultiSelectEmits: MultiSelectEmits
 type MultiSelectEmptySlotProps: MultiSelectEmptySlotProps
 type MultiSelectFooterSlotProps: MultiSelectFooterSlotProps
@@ -229,7 +231,7 @@ type MultiSelectGroupLabelSlotProps: MultiSelectGroupLabelSlotProps
 type MultiSelectItemSlotProps: MultiSelectItemSlotProps
 type MultiSelectItemSlots: MultiSelectItemSlots<TProps>
 type MultiSelectOption: MultiSelectOption
-type MultiSelectOptions: (MultiSelectGroupedOption | MultiSelectOption)[]
+type MultiSelectOptions: (MultiSelectCustomOption | MultiSelectGroupedOption | MultiSelectOption)[]
 type MultiSelectPrefixSlotProps: MultiSelectSlotProps
 type MultiSelectProps: MultiSelectProps
 type MultiSelectSearchSlotProps: MultiSelectSearchSlotProps
