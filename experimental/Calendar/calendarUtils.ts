@@ -1,9 +1,13 @@
 import type { CalendarColor, CalendarEvent, CalendarTimeFormat } from './types'
 
-export function getCalendarDates(month: number, year: number): Date[] {
+export function getCalendarDates(
+  month: number,
+  year: number,
+  weekStart = 0,
+): Date[] {
   let daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
   let firstDay = new Date(year, month, 1)
-  let leftPadding = firstDay.getDay()
+  let leftPadding = (firstDay.getDay() - weekStart + 7) % 7
 
   let datesInPreviousMonth = getBeforeDates(firstDay, leftPadding)
   let datesInCurrentMonth = getCurrentMonthDates(firstDay)

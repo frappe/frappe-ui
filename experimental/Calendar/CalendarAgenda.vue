@@ -344,7 +344,11 @@ import { shortMonth } from './monthStrip'
 import { useNow } from './composables/useNow'
 import CalendarEventRow from './CalendarEventRow.vue'
 import { Spinner } from '#components/Spinner'
-import { CALENDAR_ACTIONS_KEY, type CalendarEvent } from './types'
+import {
+  CALENDAR_ACTIONS_KEY,
+  CALENDAR_CONFIG_KEY,
+  type CalendarEvent,
+} from './types'
 
 const props = defineProps<{
   events?: CalendarEvent[]
@@ -362,6 +366,7 @@ const props = defineProps<{
 }>()
 
 const calendarActions = inject(CALENDAR_ACTIONS_KEY)
+const config = inject(CALENDAR_CONFIG_KEY)
 
 if (!calendarActions) {
   throw new Error('CalendarAgenda must be rendered inside Calendar.')
@@ -399,7 +404,12 @@ const isNarrow = computed(
 const now = useNow()
 
 const weeks = computed(() =>
-  agendaWeeks(props.events ?? [], props.anchor, now.value),
+  agendaWeeks(
+    props.events ?? [],
+    props.anchor,
+    now.value,
+    config?.weekStart ?? 0,
+  ),
 )
 
 const isEmpty = computed(() => !weeks.value.length)

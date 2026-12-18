@@ -266,6 +266,7 @@ import {
   shiftEventDays,
   shiftEventMinutes,
 } from './eventSpan'
+import { weekColumn } from './monthStrip'
 import {
   ACTIVE_VIEW_KEY,
   type CalendarEvent,
@@ -989,7 +990,9 @@ function handleHorizontalMovement(clientX: number, rect: DOMRect) {
   const fromStart = isRtl.value ? rect.right - clientX : clientX - rect.left
   let diff = Math.floor(fromStart / width)
 
-  const column = props.bar ? props.bar.startCol : new Date(props.date).getDay()
+  const column = props.bar
+    ? props.bar.startCol
+    : weekColumn(new Date(props.date), config.weekStart)
   diff = Math.max(-column, Math.min(diff, DAY_COLUMNS - 1 - column))
 
   state.xAxis = Math.ceil(diff * width) * (isRtl.value ? -1 : 1)

@@ -207,6 +207,7 @@ const defaultConfig: CalendarConfig = {
   showIcon: true,
   timeFormat: '12h',
   weekends: ['sunday'],
+  weekStart: 0,
 }
 
 const overrideConfig: CalendarConfig = { ...defaultConfig, ...props.config }
@@ -455,7 +456,11 @@ let currentMonth = ref(new Date().getMonth())
 let currentDate = ref(new Date())
 
 let currentMonthDates = computed(() => {
-  let dates = getCalendarDates(currentMonth.value, currentYear.value)
+  let dates = getCalendarDates(
+    currentMonth.value,
+    currentYear.value,
+    overrideConfig.weekStart,
+  )
   return dates
 })
 
@@ -495,8 +500,8 @@ let selectedDay = computed(() => currentMonthDates.value[date.value])
  * first day in the period, a step of the day on the next one, and a date the
  * host sets on that date. Reported the same way in every view so a host's mini
  * month circles the day the reader picked. It used to answer the Month view
- * with 1 and the Week view with the week's Sunday, and a mini month handed
- * those circled the 1st, or the Sunday, while the calendar sat on the 11th the
+ * with 1 and the Week view with the week's first day, and a mini month handed
+ * those circled the 1st, or that first day, while the calendar sat on the 11th the
  * reader had just clicked in it.
  */
 function computeCurrentDay(): number | null {
@@ -798,7 +803,10 @@ function getVisibleRange() {
   // anchored, less the days already spent — so a consumer's fetch window and
   // its "new event" anchor agree with what is on screen.
   if (activeView.value === 'Agenda') {
-    const { start, end } = agendaRange(agendaAnchor.value)
+    const { start, end } = agendaRange(
+      agendaAnchor.value,
+      overrideConfig.weekStart,
+    )
     return {
       startDate: dayjs(start).format('YYYY-MM-DD'),
       endDate: dayjs(end).format('YYYY-MM-DD'),
@@ -806,7 +814,11 @@ function getVisibleRange() {
   }
 
   // The Month strip's first and last weeks reach into the neighbouring months.
-  const range = stripRange(currentMonth.value, currentYear.value)
+  const range = stripRange(
+    currentMonth.value,
+    currentYear.value,
+    overrideConfig.weekStart,
+  )
   return {
     startDate: dayjs(range.start).format('YYYY-MM-DD'),
     endDate: dayjs(range.end).format('YYYY-MM-DD'),

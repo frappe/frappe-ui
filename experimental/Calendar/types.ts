@@ -161,6 +161,12 @@ export interface CalendarConfig {
    */
   weekends: string[]
 
+  /**
+   * The weekday a week opens with in the Week, Month and Agenda views:
+   * 0 for Sunday to 6 for Saturday.
+   */
+  weekStart: number
+
   /** Removes the outer grid border. */
   noBorder?: boolean
 
