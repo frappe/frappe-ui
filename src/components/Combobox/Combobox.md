@@ -58,6 +58,13 @@ goes back to the trigger, inside the dialog.
 
 <ComponentPreview name="Combobox-InDialog" layout="stacked" />
 
+### Long labels
+
+By default the list grows to fit its longest option. The second picker sets
+`--menu-max-width`, so long labels truncate and show the full text on hover.
+
+<ComponentPreview name="Combobox-LongLabels" />
+
 ## Behavior
 
 ### Options
@@ -156,6 +163,17 @@ error. `required` adds a red asterisk to the label.
 The `#label` slot replaces the label text and the required marker, and receives
 `{ required }`. A `#description` slot is not hidden by `error`. It renders
 above the error.
+
+## Styling hooks
+
+| Variable           | Sets                       | Default |
+| ------------------ | -------------------------- | ------- |
+| `--menu-max-width` | the widest the list can be | `none`  |
+
+The same hook as Dropdown's. Set it on the trigger, on any ancestor, or on
+`:root`, with the `menu-max-w-*` utility (`menu-max-w-80`) or a raw value. The
+list reads the value from its trigger each time it opens. Long labels and
+descriptions truncate and show the full text on hover.
 
 ## Accessibility
 
