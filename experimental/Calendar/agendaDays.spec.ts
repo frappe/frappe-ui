@@ -176,6 +176,14 @@ describe('agendaWeeks', () => {
     ])
   })
 
+  it('gathers the days under a Monday when the week starts on Monday', () => {
+    const weeks = agendaWeeks(events, d('2026-08-20'), d('2026-08-20'), 1)
+    expect(weeks.map((w) => [w.key, w.days.map((day) => day.key)])).toEqual([
+      ['2026-08-17', ['2026-08-20', '2026-08-21', '2026-08-22', '2026-08-23']],
+      ['2026-08-24', ['2026-08-24', '2026-08-25', '2026-08-26']],
+    ])
+  })
+
   it('names the week under way and the one either side of it', () => {
     // Read on Aug 27, a Thursday: the events run over the weeks of the 16th,
     // 23rd and 30th, so the list holds last week, this week and next.

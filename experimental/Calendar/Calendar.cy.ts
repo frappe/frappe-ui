@@ -67,6 +67,52 @@ describe('Calendar', () => {
     cy.contains('Month').should('exist')
   })
 
+  it('opens the week on the weekStart day', () => {
+    cy.mount(Calendar, { props: { events: [], config: { weekStart: 1 } } })
+
+    cy.get('[data-day-name]').first().should('have.text', 'Mon')
+    cy.get('[data-day-name]').last().should('have.text', 'Sun')
+  })
+
+  it('drags the last day of a Monday week back a day in the week view', () => {
+    const sunday = monthYear(6 - ((new Date().getDay() + 6) % 7))
+    const saturday = monthYear(5 - ((new Date().getDay() + 6) % 7))
+    const onUpdate = cy.spy().as('update')
+    cy.mount(Calendar, {
+      props: {
+        events: [
+          {
+            id: 'EV-SUN',
+            title: 'Brunch',
+            fromDate: sunday,
+            toDate: sunday,
+            fromTime: '10:00',
+            toTime: '11:00',
+            color: 'blue',
+          },
+        ],
+        config: { isEditMode: true, defaultMode: 'Week', weekStart: 1 },
+        onUpdate,
+      },
+    })
+
+    cy.get('.event')
+      .filter(':contains("Brunch")')
+      .then(($event) => {
+        const box = $event[0].getBoundingClientRect()
+        const column = document.querySelector('[data-day-columns]')!
+        const width = column.clientWidth / 7
+        const x = box.left + box.width / 2
+        const y = box.top + box.height / 2
+        cy.wrap($event).trigger('mousedown', { clientX: x, clientY: y })
+        cy.window().trigger('mousemove', { clientX: x - width, clientY: y })
+        cy.window().trigger('mouseup', { clientX: x - width, clientY: y })
+      })
+    cy.get('@update')
+      .its('firstCall.args.0')
+      .should('include', { fromDate: saturday, fromTime: '10:00:00' })
+  })
+
   // Behavior 2: value round-trip — Calendar has no v-model; the nearest
   // equivalent is events in via props, CRUD out via emits.
   it('renders events from props and emits delete', () => {

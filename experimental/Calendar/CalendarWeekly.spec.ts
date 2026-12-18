@@ -27,6 +27,7 @@ const config = {
   showIcon: false,
   timeFormat: '12h',
   weekends: [],
+  weekStart: 0,
 } as unknown as CalendarConfig
 
 async function mountWeek(

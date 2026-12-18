@@ -13,7 +13,7 @@
       <!-- A size down where the columns are: seven names across a phone is the
            widest thing in the grid, and the dates under them are 12px. -->
       <span
-        v-for="day in daysList"
+        v-for="day in dayNames"
         class="inline-flex items-center justify-center text-ink-gray-7 h-8"
         :class="isNarrow ? 'text-sm' : 'text-base'"
         data-day-name
@@ -235,6 +235,9 @@ const HEADER_HEIGHT = 28
  * seventh of the width, where a month is still a grid but a tight one.
  */
 const isNarrow = useBreakpoints(breakpointsTailwind).smaller('sm')
+const dayNames = daysList.map(
+  (_, i) => daysList[(i + props.config.weekStart) % 7],
+)
 
 /**
  * A bar's height, and the pitch of the lanes it is laid in: the week's own, at
@@ -411,7 +414,11 @@ interface StripRow {
 const rows = computed<StripRow[]>(() => {
   const events = shownEvents.value
   const spans = events.filter(isSpan)
-  return stripWeeks(props.currentMonth, props.currentYear).map((week) => {
+  return stripWeeks(
+    props.currentMonth,
+    props.currentYear,
+    props.config.weekStart,
+  ).map((week) => {
     const { bars } = layoutRow(spans, week)
     return {
       key: parseDate(week[0]!),
