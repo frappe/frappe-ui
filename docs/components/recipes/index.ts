@@ -125,11 +125,11 @@ export const recipeGroups: RecipeGroup[] = [
     ],
     desktop: desktop(
       'tickets-desktop',
-      defineAsyncComponent(() => import('./TicketsDesktop.vue')),
+      defineAsyncComponent(() => import('./Tickets.vue')),
     ),
     mobile: mobile(
       'tickets-mobile',
-      defineAsyncComponent(() => import('./TicketsMobile.vue')),
+      defineAsyncComponent(() => import('./Tickets.vue')),
     ),
   },
   {
@@ -147,11 +147,11 @@ export const recipeGroups: RecipeGroup[] = [
     ],
     desktop: desktop(
       'mail-desktop',
-      defineAsyncComponent(() => import('./MailDesktop.vue')),
+      defineAsyncComponent(() => import('./Mail.vue')),
     ),
     mobile: mobile(
       'mail-mobile',
-      defineAsyncComponent(() => import('./MailMobile.vue')),
+      defineAsyncComponent(() => import('./Mail.vue')),
     ),
   },
   {
@@ -169,11 +169,11 @@ export const recipeGroups: RecipeGroup[] = [
     ],
     desktop: desktop(
       'files-desktop',
-      defineAsyncComponent(() => import('./FilesDesktop.vue')),
+      defineAsyncComponent(() => import('./Files.vue')),
     ),
     mobile: mobile(
       'files-mobile',
-      defineAsyncComponent(() => import('./FilesMobile.vue')),
+      defineAsyncComponent(() => import('./Files.vue')),
     ),
   },
   {

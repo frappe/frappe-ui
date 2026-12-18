@@ -69,7 +69,9 @@ onBeforeUnmount(() => {
 
 <template>
   <FrappeUIProvider v-if="recipeDemo">
-    <div class="h-screen w-full overflow-hidden bg-surface-base">
+    <!-- `vp-raw` keeps VitePress's router off the recipe's own links: a
+         recipe with pages routes them through its in-memory vue-router. -->
+    <div class="vp-raw h-screen w-full overflow-hidden bg-surface-base">
       <!-- Always client-only. These are full-screen interactive app shells, not
            indexed content — SSR buys them no SEO/first-paint, and SSG renders
            the async recipe components concurrently in one worker, bleeding
