@@ -52,7 +52,7 @@ async function mountWeek(
 describe('CalendarWeekly grid cells', () => {
   beforeEach(() => {
     // jsdom has no layout, and the grid scrolls to its first hour on mount.
-    Element.prototype.scrollBy = vi.fn()
+    Element.prototype.scrollTo = vi.fn()
   })
 
   afterEach(() => {
@@ -86,7 +86,7 @@ describe('CalendarWeekly grid cells', () => {
 
 describe('CalendarWeekly event click', () => {
   beforeEach(() => {
-    Element.prototype.scrollBy = vi.fn()
+    Element.prototype.scrollTo = vi.fn()
     vi.useFakeTimers()
   })
 
@@ -163,7 +163,7 @@ describe('CalendarWeekly event click', () => {
 
 describe('CalendarWeekly stacked events', () => {
   beforeEach(() => {
-    Element.prototype.scrollBy = vi.fn()
+    Element.prototype.scrollTo = vi.fn()
   })
 
   afterEach(() => {

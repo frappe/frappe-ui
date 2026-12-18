@@ -89,6 +89,7 @@
       :events="events"
       :weeklyDates="datesInWeeks[week]"
       :config="overrideConfig"
+      :to-now="toNow"
     >
       <template #event-popover-content="slotProps">
         <slot name="event-popover-content" v-bind="slotProps" />
@@ -100,6 +101,7 @@
       :events="events"
       :current-date="selectedDay"
       :config="overrideConfig"
+      :to-now="toNow"
     >
       <template #event-popover-content="slotProps">
         <slot name="event-popover-content" v-bind="slotProps" />
@@ -196,8 +198,16 @@ const emit = defineEmits<{
 /** Bumped by setCalendarDate; the Agenda scrolls back to its anchor on every bump. */
 const agendaJump = ref(0)
 
+/**
+ * Bumped by Today and by the arrows; the Week and Day views bring the current
+ * time back into view on a bump that lands on today. Not by a jump to a given
+ * date: a host re-dating the calendar under the reader — a phone sliding its
+ * panes along — would see the hours move under them.
+ */
+const toNow = ref(0)
+
 const defaultConfig: CalendarConfig = {
-  scrollToHour: 15,
+  scrollToHour: 8,
   disableModes: [],
   defaultMode: 'Month',
   isEditMode: false,
@@ -528,11 +538,13 @@ watch(currentDay, (newVal) => {
 function increment() {
   incrementClickEvents[activeView.value]()
   syncSelectedMonth(currentYear.value, currentMonth.value)
+  toNow.value++
 }
 
 function decrement() {
   decrementClickEvents[activeView.value]()
   syncSelectedMonth(currentYear.value, currentMonth.value)
+  toNow.value++
 }
 
 const incrementClickEvents: Record<CalendarMode, () => void> = {
@@ -772,6 +784,7 @@ function setCalendarDate(d?: Date | string) {
       // Fallback: first date of month
       date.value = findFirstDateOfMonth(currentMonth.value, currentYear.value)
     }
+    if (!d) toNow.value++
   })
 }
 
@@ -872,7 +885,10 @@ defineExpose({
   increment,
   /** Switches to this view. */
   updateActiveView,
-  /** Jumps to this date, or to today when no date is given. */
+  /**
+   * Jumps to this date, or to today when no date is given. Only today, given
+   * no date, also scrolls the Week and Day views to the current time.
+   */
   setCalendarDate,
   /** Jumps to this date and moves the month picker to it. */
   onMonthYearChange,
