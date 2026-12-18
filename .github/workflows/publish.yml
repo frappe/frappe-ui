@@ -6,17 +6,20 @@ on:
     branches: [main]
 
 permissions:
-  id-token: write # Required for OIDC
-  contents: write # push the release tag and create the GitHub release
+  contents: read
 
 jobs:
-  publish:
-    # Publish only after a push to main in this repository.
+  check:
+    # Run only after a push to main in this repository.
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.publish_tag.outputs.changed }}
+      version: ${{ steps.publish_tag.outputs.version }}
+      tag: ${{ steps.publish_tag.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,24 +30,38 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24.15.0
-          registry-url: 'https://registry.npmjs.org'
-
-      - run: npm --version
-      - run: npm install
 
       - name: Determine publish tag
         id: publish_tag
-        run: npx tsx .github/scripts/publish-tag.ts
+        run: node .github/scripts/publish-tag.ts
 
-      - if: steps.publish_tag.outputs.changed == 'true'
-        run: npm test
+  publish:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write # Required for OIDC
+      contents: write # push the release tag and create the GitHub release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+          registry-url: 'https://registry.npmjs.org'
+
+      - run: npm --version
+
       # Skips if this version is already on npm, so a re-run can still reach
       # the steps after it, for example to retry the GitHub release.
       - name: Publish frappe-ui
-        if: steps.publish_tag.outputs.changed == 'true'
         env:
-          VERSION: ${{ steps.publish_tag.outputs.version }}
-          TAG: ${{ steps.publish_tag.outputs.tag }}
+          VERSION: ${{ needs.check.outputs.version }}
+          TAG: ${{ needs.check.outputs.tag }}
         run: |
           if [ -n "$(npm view "frappe-ui@$VERSION" version 2>/dev/null)" ]; then
             echo "frappe-ui@$VERSION is already on npm, skipping."
@@ -55,10 +72,9 @@ jobs:
       # Tag the exact commit that was published (head_sha checked out above).
       # Idempotent: skips if the tag already exists, so workflow re-runs are safe.
       - name: Tag the release
-        if: steps.publish_tag.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.publish_tag.outputs.version }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
           tag="v$VERSION"
           if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
@@ -81,11 +97,10 @@ jobs:
       # untagged. Like frappe-ui, it skips a version that is already on npm, so
       # re-running the workflow recovers from a failure here or later.
       - name: Publish create-frappe-ui
-        if: steps.publish_tag.outputs.changed == 'true'
         working-directory: packages/create-frappe-ui
         env:
-          VERSION: ${{ steps.publish_tag.outputs.version }}
-          TAG: ${{ steps.publish_tag.outputs.tag }}
+          VERSION: ${{ needs.check.outputs.version }}
+          TAG: ${{ needs.check.outputs.tag }}
         run: |
           if [ -n "$(npm view "create-frappe-ui@$VERSION" version 2>/dev/null)" ]; then
             echo "create-frappe-ui@$VERSION is already on npm, skipping."
@@ -103,11 +118,10 @@ jobs:
       # To recover from a failure, re-run the workflow: every earlier step
       # skips the work it already did.
       - name: Create the GitHub release
-        if: steps.publish_tag.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.publish_tag.outputs.version }}
-          TAG: ${{ steps.publish_tag.outputs.tag }}
+          VERSION: ${{ needs.check.outputs.version }}
+          TAG: ${{ needs.check.outputs.tag }}
         run: |
           tag="v$VERSION"
           if gh release view "$tag" >/dev/null 2>&1; then
