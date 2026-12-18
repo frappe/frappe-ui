@@ -50,6 +50,7 @@ const componentGroups = {
     component: Feedback,
     list: [
       "Alert",
+      "EmptyState",
       "ErrorMessage",
       "Progress",
     ],
