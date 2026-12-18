@@ -152,9 +152,12 @@
                   // left after the time line, so the range keeps its end
                   // either way.
                   // In the compact row the title gives up its characters
-                  // before the time gives up any: it shrinks a hundred times
-                  // as readily, which is the only order flex knows, and only
-                  // once it is down to its floor does the time start to go.
+                  // before the time gives up any: the time does not shrink,
+                  // and is capped at what the title's floor and the gap
+                  // leave, so it goes only once the title is down to its
+                  // floor. A shared shrink would not do: however small the
+                  // time's share, a fraction of a pixel off a truncated
+                  // range costs it a glyph to the ellipsis.
                   // The floor is one letter and an ellipsis — 24px holds a W
                   // and the dots at this size — so the row always says what
                   // the event is, if only by its initial, and never shows an
@@ -168,7 +171,7 @@
                   isCompact
                     ? isTight
                       ? `${TITLE_FLOOR_CLASS} flex-1 shrink-[100] overflow-hidden whitespace-nowrap event-fade`
-                      : `${TITLE_FLOOR_CLASS} shrink-[100] truncate`
+                      : `${TITLE_FLOOR_CLASS} truncate`
                     : isTight && isAllDay
                       ? 'overflow-hidden whitespace-nowrap event-fade'
                       : lineClampClass,
@@ -200,7 +203,9 @@
                 v-if="!isAllDay && !isTight && showTime"
                 class="event-subtitle text-xs"
                 :class="
-                  isCompact ? `${TIME_FLOOR_CLASS} truncate` : timeClampClass
+                  isCompact
+                    ? `${TIME_FLOOR_CLASS} ${TIME_CAP_CLASS} shrink-0 truncate`
+                    : timeClampClass
                 "
               >
                 <bdi>{{ timeLabel }}</bdi>
@@ -808,6 +813,11 @@ const TITLE_FLOOR_CLASS = computed(() =>
 )
 const TIME_FLOOR = 16
 const TIME_FLOOR_CLASS = 'min-w-4'
+/**
+ * The most the compact row's time may take: the row less the title's floor
+ * and the gap, so the title always keeps its initial beside it.
+ */
+const TIME_CAP_CLASS = 'max-w-[calc(100%-theme(spacing.6)-theme(spacing[1.5]))]'
 /** `gap-1.5` between the two. */
 const COMPACT_GAP = 6
 
