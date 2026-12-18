@@ -213,6 +213,8 @@ const LoadingIndicator: unknown
 type LoadingIndicatorProps: SpinnerProps
 const LoadingText: unknown
 type LoadingTextProps: LoadingTextProps
+const Markdown: unknown
+type MarkdownProps: MarkdownProps
 const MobileNav: unknown
 const MobileNavItem: unknown
 type MobileNavItemProps: MobileNavItemProps
