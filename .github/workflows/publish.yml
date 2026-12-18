@@ -11,13 +11,18 @@ permissions:
 
 jobs:
   publish:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    # Publish only after a push to main in this repository.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 2
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -52,6 +57,7 @@ jobs:
       - name: Tag the release
         if: steps.publish_tag.outputs.changed == 'true'
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.publish_tag.outputs.version }}
         run: |
           tag="v$VERSION"
@@ -62,7 +68,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag -a "$tag" -m "$tag"
-          git push origin "$tag"
+          # The checkout keeps no credentials, so pass the token for this push only.
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$tag"
 
       # create-frappe-ui has the same version as frappe-ui, and the Tests
       # workflow fails when they differ. The docs say `npm create
