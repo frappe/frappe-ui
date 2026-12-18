@@ -16,8 +16,6 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     outputs:
       changed: ${{ steps.publish_tag.outputs.changed }}
       version: ${{ steps.publish_tag.outputs.version }}
