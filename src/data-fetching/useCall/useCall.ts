@@ -90,6 +90,26 @@ export function useCall<TResponse, TParams extends BasicParams = undefined>(
 
   type FrappeResponse<T> = { data: T }
 
+  function normalizeResponseEnvelope(
+    payload: unknown,
+  ): FrappeResponse<TResponse> | undefined {
+    if (!payload || typeof payload !== 'object') {
+      return undefined
+    }
+    if ('data' in payload) {
+      return payload as FrappeResponse<TResponse>
+    }
+    // Standard /api/method endpoints wrap their return value in `message`
+    // rather than v2's `data`.
+    if ('message' in payload) {
+      return {
+        ...payload,
+        data: (payload as { message: TResponse }).message,
+      }
+    }
+    return payload as FrappeResponse<TResponse>
+  }
+
   // `submit` compares the newest request's number with the number it read
   // before it waited. The number itself is minted in `useFrappeFetch`, at the
   // top of `execute`; counting here instead would be a tick late, because
@@ -108,7 +128,9 @@ export function useCall<TResponse, TParams extends BasicParams = undefined>(
     // `undefined` on that `.data` lookup and fall through to `null`.
     initialData: initialData !== undefined ? { data: initialData } : undefined,
     afterFetch(ctx: AfterFetchContext<FrappeResponse<TResponse>>) {
-      if (ctx.data) {
+      const normalized = normalizeResponseEnvelope(ctx.data)
+      if (normalized) {
+        ctx.data = normalized
         // The cache holds the response as the server sent it: transformed
         // data may not survive JSON, and `transform` runs again when the
         // cache is read. Copied first, because `transform` may change the
