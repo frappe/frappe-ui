@@ -286,3 +286,27 @@ describe('truncate', () => {
     expect(css).toMatch(/\.text-clip \{\s*text-overflow: clip/)
   })
 })
+
+describe('Arabic letter-spacing', () => {
+  // Arabic letters join only without letter-spacing between them (hrms#5423).
+  // The reset is a base rule that outranks the single-class text utilities.
+  const base = '@tailwind base; @tailwind utilities;'
+  const reset =
+    ':is(:lang(ar), :dir(rtl)), :is(:lang(ar), :dir(rtl)):is([class]) {'
+
+  it('sets letter-spacing to 0 for Arabic and RTL content', async () => {
+    const css = await compile('<p class="text-p-lg" lang="ar"></p>', base)
+    expect(css).toContain(`${reset}\n  letter-spacing: 0;`)
+  })
+
+  it('emits the reset before the text utilities, so it wins on equal specificity', async () => {
+    const css = await compile('<p class="text-p-lg" lang="ar"></p>', base)
+    expect(css.indexOf(reset)).toBeGreaterThan(-1)
+    expect(css.indexOf(reset)).toBeLessThan(css.indexOf('.text-p-lg {'))
+  })
+
+  it('keeps the tracking token on the text utilities that Latin text uses', async () => {
+    const css = await compile('<p class="text-p-lg" lang="en"></p>', base)
+    expect(css).toMatch(/\.text-p-lg \{[^}]*letter-spacing: 0\.02em/)
+  })
+})
