@@ -175,6 +175,8 @@ _Avoid_ (family-wide): `shortcut` as a prop or option name, `condition` (it is
 `enabled`), `triggeredOn` (the callbacks pick the mode), `KeyboardShortcutsModal`,
 `formatShortcutLabel`, `getActiveShortcuts`
 
+_Avoid_ (KeyboardShortcut): `bg` — deprecated; use `variant="subtle"`
+
 ## Editor family
 
 Vocabulary for the editor; the API is specified in [`spec/editor.md`](./spec/editor.md).
