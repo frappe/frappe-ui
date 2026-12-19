@@ -160,9 +160,8 @@ export {
   type UseLongPressOptions,
   type UseLongPressReturn,
 } from './composables/useLongPress'
-// `useSheetDrag` is not exported (SHELL-Q7). `BottomSheet` is the only caller,
-// its thresholds are fixed constants, and no app used it. It can come back when
-// a second surface needs it.
+// `useSheetDrag` is not exported (SHELL-Q7). Its only callers are `BottomSheet`
+// and `ImageViewerModal`, its thresholds are fixed constants, and no app used it.
 
 // Embedding: name one portal target for every overlay under a Vue app
 export {
