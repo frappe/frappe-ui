@@ -8,6 +8,7 @@ export { default as SidebarCard } from './SidebarCard.vue'
 
 export type {
   SidebarProps,
+  SidebarCollapseToggleProps,
   SidebarItemProps,
   SidebarLabelProps,
   SidebarHeaderProps,

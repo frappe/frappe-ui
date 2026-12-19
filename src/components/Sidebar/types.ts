@@ -37,6 +37,20 @@ export type SidebarProps = {
   ariaLabel?: string
 }
 
+export interface SidebarCollapseToggleProps {
+  /**
+   * Label while the sidebar is collapsed, also the accessible name. Default:
+   * `'Expand'`. Translate it in a localised app.
+   */
+  expandLabel?: string
+
+  /**
+   * Label while the sidebar is expanded, also the accessible name. Default:
+   * `'Collapse'`. Translate it in a localised app.
+   */
+  collapseLabel?: string
+}
+
 export interface SidebarItemProps {
   /** Row label. Used as the accessible name and the default slot fallback. */
   label?: string
