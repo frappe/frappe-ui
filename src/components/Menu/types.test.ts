@@ -1,7 +1,7 @@
 import { describe, expectTypeOf, it } from 'vitest'
 import type { ContextMenuSlots } from '../ContextMenu/types'
 import type { DropdownSlots } from '../Dropdown/types'
-import type { MenuItemSlotProps, MenuSlots } from './types'
+import type { MenuItemSlotProps, MenuSlots, MenuOption } from './types'
 
 const renderItem = (props: MenuItemSlotProps) => props.item.label
 
@@ -45,5 +45,15 @@ describe('menu-family slot types', () => {
     expectTypeOf(menuSlots).toMatchTypeOf<MenuSlots>()
     expectTypeOf(dropdownSlots).toMatchTypeOf<DropdownSlots>()
     expectTypeOf(contextMenuSlots).toMatchTypeOf<ContextMenuSlots>()
+  })
+})
+
+describe('menu badge types', () => {
+  it('supports optional badge properties', () => {
+    expectTypeOf<MenuOption['badge']>().toEqualTypeOf<string | undefined>()
+
+    expectTypeOf<MenuOption['badgeTheme']>().toEqualTypeOf<
+      'gray' | 'blue' | 'green' | 'amber' | 'red' | 'violet' | undefined
+    >()
   })
 })
