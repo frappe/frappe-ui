@@ -43,3 +43,72 @@ describe('createResource abort', () => {
     expect(resource.error).toBe(null)
   })
 })
+
+describe('createResource overlapping fetches', () => {
+  // Resolves each call after the next delay in the list.
+  function delayedFetcher(delays: number[]) {
+    return ({ params }: any) =>
+      new Promise((resolve) =>
+        setTimeout(() => resolve({ txt: params.txt }), delays.shift()),
+      )
+  }
+
+  it('keeps the newer result when an older fetch resolves last', async () => {
+    const onSuccess = vi.fn()
+    const resource = createResource({
+      url: 'search',
+      resourceFetcher: delayedFetcher([50, 10]),
+      onSuccess,
+    })
+
+    const older = resource.fetch({ txt: 'a' })
+    expect(await resource.fetch({ txt: 'ab' })).toEqual({ txt: 'ab' })
+    // Each call still resolves with its own response and runs onSuccess.
+    expect(await older).toEqual({ txt: 'a' })
+
+    expect(resource.data).toEqual({ txt: 'ab' })
+    expect(resource.loading).toBe(false)
+    expect(onSuccess.mock.calls).toEqual([[{ txt: 'ab' }], [{ txt: 'a' }]])
+  })
+
+  it('stays loading until the newest fetch resolves', async () => {
+    const resource = createResource({
+      url: 'search',
+      resourceFetcher: delayedFetcher([10, 50]),
+    })
+
+    const older = resource.fetch({ txt: 'a' })
+    const newer = resource.fetch({ txt: 'ab' })
+    await older
+    expect(resource.loading).toBe(true)
+
+    await newer
+    expect(resource.loading).toBe(false)
+    expect(resource.data).toEqual({ txt: 'ab' })
+  })
+
+  it('reports an older failed submit without overwriting the newer state', async () => {
+    const onError = vi.fn()
+    let calls = 0
+    const resource = createResource({
+      url: 'save',
+      onError,
+      resourceFetcher: ({ params }: any) =>
+        new Promise((resolve, reject) =>
+          calls++ === 0
+            ? setTimeout(() => reject(new Error('first save failed')), 50)
+            : setTimeout(() => resolve({ txt: params.txt }), 10),
+        ),
+    })
+
+    const first = resource.submit({ txt: 'a' })
+    await resource.submit({ txt: 'ab' })
+    await expect(first).rejects.toThrow('first save failed')
+
+    expect(onError).toHaveBeenCalledTimes(1)
+    expect(onError.mock.calls[0][0].message).toBe('first save failed')
+    expect(resource.data).toEqual({ txt: 'ab' })
+    expect(resource.error).toBe(null)
+    expect(resource.loading).toBe(false)
+  })
+})
