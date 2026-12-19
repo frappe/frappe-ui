@@ -11,7 +11,7 @@
   >
     <div
       v-bind="$attrs"
-      class="event flex cursor-pointer rounded-4 transition-all duration-75 overflow-hidden"
+      class="event flex cursor-pointer select-none rounded-4 transition-all duration-75 overflow-hidden"
       :class="{
         'h-5 gap-1 px-1 py-0.5': dense,
         'h-7 gap-1.5 px-1.5 py-1': !dense,
@@ -39,7 +39,7 @@
       @dblclick.prevent="handleEventEdit($event)"
     >
       <div
-        class="relative flex h-full min-w-0 select-none items-center gap-1 overflow-hidden"
+        class="relative flex h-full min-w-0 items-center gap-1 overflow-hidden"
       >
         <!-- Not in a dense cell: a phone's is 41px inside its padding, and
              the icon and its gap took half of it. The calendar's colour says
