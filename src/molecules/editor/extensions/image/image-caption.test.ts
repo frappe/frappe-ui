@@ -151,6 +151,53 @@ describe('image caption attribute', () => {
   })
 })
 
+describe('image caption in the HTML output', () => {
+  it('writes the caption as text under the image, escaped', () => {
+    withEditor(
+      '<p><img src="/files/cat.png" data-caption="Step <1> & done"></p>',
+      (editor) => {
+        const output = document.createElement('div')
+        output.innerHTML = editor.getHTML()
+        const figure = output.querySelector('[data-image-figure]')
+        expect(figure?.querySelector('img')?.getAttribute('src')).toBe(
+          '/files/cat.png',
+        )
+        expect(figure?.querySelector('[data-image-caption]')?.textContent).toBe(
+          'Step <1> & done',
+        )
+        expect(output.querySelector('[data-image-caption] *')).toBeNull()
+      },
+    )
+  })
+
+  it('reads its own output back as one image with its caption and no stray text', () => {
+    withEditor(
+      '<p>Before <img src="/files/cat.png" alt="A cat" title="Cat" width="320" height="200" data-align="right" data-float="left" data-caption="Our cat"> after</p>',
+      (editor) => {
+        withEditor(editor.getHTML(), (reloaded) => {
+          const attrs = imageAttrs(reloaded)
+          expect(attrs?.caption).toBe('Our cat')
+          expect(attrs?.src).toBe('/files/cat.png')
+          expect(attrs?.alt).toBe('A cat')
+          expect(attrs?.title).toBe('Cat')
+          expect(attrs?.width).toBe(320)
+          expect(attrs?.height).toBe(200)
+          expect(attrs?.align).toBe('right')
+          expect(attrs?.float).toBe('left')
+          expect(reloaded.state.doc.textContent).toBe('Before  after')
+          expect(reloaded.getHTML()).toBe(editor.getHTML())
+        })
+      },
+    )
+  })
+
+  it('leaves an image without a caption as a plain img', () => {
+    withEditor('<p><img src="/files/cat.png"></p>', (editor) => {
+      expect(editor.getHTML()).not.toContain('data-image-figure')
+    })
+  })
+})
+
 describe('video caption attribute', () => {
   it('round-trips a caption and keeps alt separate', () => {
     withEditor(
