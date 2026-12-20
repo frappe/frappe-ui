@@ -1,9 +1,21 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Avatar, Badge, Button, Kanban } from 'frappe-ui'
-import type { KanbanColumn, KanbanColumnValue, KanbanItem } from 'frappe-ui'
+import {
+  Avatar,
+  Badge,
+  Button,
+  Kanban,
+  KanbanCard,
+  KanbanCards,
+  KanbanColumn,
+} from 'frappe-ui'
+import type {
+  KanbanColumnProps,
+  KanbanColumnValue,
+  KanbanItem,
+} from 'frappe-ui'
 
-const columns: KanbanColumn[] = [
+const columns: KanbanColumnProps[] = [
   { value: 'Lead', label: 'Lead', color: 'gray' },
   { value: 'Qualified', label: 'Qualified', color: 'blue' },
   { value: 'Proposal', label: 'Proposal', color: 'violet' },
@@ -111,40 +123,43 @@ const money = (value: number) =>
 
 <template>
   <div class="h-[460px] w-full">
-    <Kanban
-      v-model:items="deals"
-      :columns="columns"
-      group-by="stage"
-      item-key="name"
-    >
-      <template #card="{ item }">
-        <div class="flex items-center gap-2">
-          <Avatar :label="item.org" size="sm" shape="square" />
-          <span
-            class="min-w-0 flex-1 truncate text-base-medium text-ink-gray-9"
-          >
-            {{ item.org }}
-          </span>
-        </div>
-        <div class="mt-2 flex items-center justify-between gap-2">
-          <span class="text-base-semibold text-ink-gray-8">
-            {{ money(item.amount) }}
-          </span>
-          <Badge variant="outline" :label="item.tag" />
-        </div>
-        <div class="mt-2 truncate text-sm text-ink-gray-5">
-          {{ item.owner }}
-        </div>
-      </template>
-      <template #column-footer="{ column }">
-        <Button
-          variant="ghost"
-          icon-left="lucide-plus"
-          label="Add deal"
-          class="w-full justify-start"
-          @click="addDeal(column.value)"
-        />
-      </template>
+    <Kanban v-model:items="deals" group-by="stage" item-key="name">
+      <KanbanColumn
+        v-for="column in columns"
+        :key="column.value"
+        v-bind="column"
+      >
+        <KanbanCards v-slot="{ item }">
+          <KanbanCard :item="item">
+            <div class="flex items-center gap-2">
+              <Avatar :label="item.org" size="sm" shape="square" />
+              <span
+                class="min-w-0 flex-1 truncate text-base-medium text-ink-gray-9"
+              >
+                {{ item.org }}
+              </span>
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <span class="text-base-semibold text-ink-gray-8">
+                {{ money(item.amount) }}
+              </span>
+              <Badge variant="outline" :label="item.tag" />
+            </div>
+            <div class="mt-2 truncate text-sm text-ink-gray-5">
+              {{ item.owner }}
+            </div>
+          </KanbanCard>
+        </KanbanCards>
+        <template #footer>
+          <Button
+            variant="ghost"
+            icon-left="lucide-plus"
+            label="Add deal"
+            class="w-full justify-start"
+            @click="addDeal(column.value)"
+          />
+        </template>
+      </KanbanColumn>
     </Kanban>
   </div>
 </template>

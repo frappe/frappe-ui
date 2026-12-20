@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Kanban } from 'frappe-ui'
-import type { KanbanColumn, KanbanItem, KanbanMove } from 'frappe-ui'
+import { Kanban, KanbanColumn } from 'frappe-ui'
+import type { KanbanColumnProps, KanbanItem, KanbanMoveEvent } from 'frappe-ui'
 
-const columns: KanbanColumn[] = [
+const columns: KanbanColumnProps[] = [
   { value: 'Applied', label: 'Applied', icon: 'lucide-inbox' },
   { value: 'Screen', label: 'Phone screen', color: 'blue' },
   { value: 'Interview', label: 'Interview', color: 'violet' },
@@ -41,7 +41,7 @@ const lastMove = ref('')
 
 // The board emits the move; the page decides what to keep. Here it updates
 // its own list, as it would after the server accepts the new status.
-function onMove({ item, from, to, index }: KanbanMove) {
+function onMove({ item, from, to, index }: KanbanMoveEvent) {
   const rest = candidates.value.filter((c) => c.name !== item.name)
   const inTarget = rest.filter((c) => c.status === to)
   const before = inTarget[index]
@@ -56,12 +56,17 @@ function onMove({ item, from, to, index }: KanbanMove) {
   <div class="flex h-[420px] w-full flex-col gap-3">
     <Kanban
       :items="candidates"
-      :columns="columns"
       group-by="status"
       item-key="name"
       class="min-h-0 flex-1"
       @move="onMove"
-    />
+    >
+      <KanbanColumn
+        v-for="column in columns"
+        :key="column.value"
+        v-bind="column"
+      />
+    </Kanban>
     <p class="text-sm text-ink-gray-5" aria-live="polite">
       {{ lastMove || 'Drag a candidate to another stage.' }}
     </p>

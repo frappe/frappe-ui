@@ -1,6 +1,7 @@
-import { onBeforeUnmount, reactive, type Ref } from 'vue'
+import { nextTick, onBeforeUnmount, reactive, type Ref } from 'vue'
+import type { KanbanColumnEntry } from './kanban-context'
 import type { KanbanDrag } from './useKanbanDrag'
-import type { KanbanColumn, KanbanItem } from './types'
+import type { KanbanItem } from './types'
 
 /** A touch must hold still this long before it lifts a card. */
 const LIFT_DELAY_MS = 250
@@ -16,9 +17,10 @@ const SETTLE_MS = 150
 
 interface PointerOptions {
   root: Ref<HTMLElement | null>
-  ghost: Ref<HTMLElement | null>
+  ghost: Readonly<Ref<HTMLElement | null>>
   drag: KanbanDrag
-  columns: () => KanbanColumn[]
+  /** The columns in DOM order. */
+  columns: () => KanbanColumnEntry[]
   disabled: () => boolean
 }
 
@@ -47,6 +49,7 @@ export function useKanbanPointer(options: PointerOptions) {
   let rafId = 0
   let settleTimer = 0
   let didDrag = false
+  let cursorStyle: HTMLStyleElement | null = null
 
   function onPointerDown(event: PointerEvent, item: KanbanItem) {
     didDrag = false
@@ -56,9 +59,12 @@ export function useKanbanPointer(options: PointerOptions) {
     pointer.x = event.clientX
     pointer.y = event.clientY
     const mouse = event.pointerType === 'mouse'
+    const el = event.currentTarget as HTMLElement
+    // A held touch shows it is being read: the card presses in.
+    if (!mouse) el.setAttribute('data-pressed', '')
     pending = {
       item,
-      el: event.currentTarget as HTMLElement,
+      el,
       startX: event.clientX,
       startY: event.clientY,
       mouse,
@@ -76,6 +82,7 @@ export function useKanbanPointer(options: PointerOptions) {
     if (!pending) return
     const { item, el, timer } = pending
     clearTimeout(timer)
+    el.removeAttribute('data-pressed')
     pending = null
     didDrag = true
     const rect = el.getBoundingClientRect()
@@ -84,6 +91,7 @@ export function useKanbanPointer(options: PointerOptions) {
     pointer.offsetX = pointer.x - rect.left
     pointer.offsetY = pointer.y - rect.top
     drag.start(item, 'pointer')
+    showGrabbing()
     window.addEventListener('keydown', onKeydown)
     // Only a non-passive touchmove listener stops the browser from turning
     // the held touch into a scroll, which would cancel the drag.
@@ -121,15 +129,15 @@ export function useKanbanPointer(options: PointerOptions) {
   // The index counts the other cards only, so a slot that already sits under
   // the pointer stays put instead of trading places with its neighbour.
   function updateSlot() {
-    const columnEls = columnElements()
-    for (let i = 0; i < columnEls.length; i++) {
-      const rect = columnEls[i].getBoundingClientRect()
+    for (const { el, props } of options.columns()) {
+      if (!el) continue
+      const rect = el.getBoundingClientRect()
       if (pointer.x < rect.left || pointer.x > rect.right) continue
-      overColumn = columnEls[i]
-      const cards = overColumn.querySelectorAll<HTMLElement>(
+      overColumn = el
+      const cards = el.querySelectorAll<HTMLElement>(
         '[data-slot="kanban-card"]:not([data-dragging])',
       )
-      drag.moveTo(options.columns()[i].value, indexAt(cards, pointer.y))
+      drag.moveTo(props.value, indexAt(cards, pointer.y))
       return
     }
     // In the gap between columns the slot stays where it was.
@@ -166,13 +174,39 @@ export function useKanbanPointer(options: PointerOptions) {
 
   function finish() {
     size.settling = false
+    hideGrabbing()
     drag.drop()
   }
 
+  // Cancel puts the slot back first, then the preview glides onto it.
   function onPointerCancel() {
     if (pending) return stop()
-    stop()
-    drag.cancel()
+    if (!drag.state.item || size.settling) return
+    cancelAnimationFrame(rafId)
+    removeListeners()
+    const ghost = options.ghost.value
+    if (!ghost || prefersReducedMotion()) {
+      stop()
+      drag.cancel()
+      return
+    }
+    size.settling = true
+    drag.moveTo(drag.state.from!, drag.state.fromIndex)
+    nextTick(() => {
+      const slot =
+        options.root.value?.querySelector<HTMLElement>('[data-dragging]')
+      if (slot && ghost) {
+        const rect = slot.getBoundingClientRect()
+        // The slot may still be sliding into place: aim for where it ends.
+        const slide = new DOMMatrix(getComputedStyle(slot).transform)
+        ghost.style.transform = `translate(${rect.left - slide.m41}px, ${rect.top - slide.m42}px)`
+      }
+      settleTimer = window.setTimeout(() => {
+        size.settling = false
+        hideGrabbing()
+        drag.cancel()
+      }, SETTLE_MS)
+    })
   }
 
   function onKeydown(event: KeyboardEvent) {
@@ -182,8 +216,12 @@ export function useKanbanPointer(options: PointerOptions) {
   }
 
   function stop() {
-    if (pending) clearTimeout(pending.timer)
+    if (pending) {
+      clearTimeout(pending.timer)
+      pending.el.removeAttribute('data-pressed')
+    }
     pending = null
+    hideGrabbing()
     overColumn = null
     cancelAnimationFrame(rafId)
     clearTimeout(settleTimer)
@@ -199,12 +237,19 @@ export function useKanbanPointer(options: PointerOptions) {
     window.removeEventListener('touchmove', preventDefault)
   }
 
-  function columnElements() {
-    return Array.from(
-      options.root.value?.querySelectorAll<HTMLElement>(
-        '[data-slot="kanban-column"]',
-      ) ?? [],
-    )
+  // While a card is lifted the whole page shows a grabbing hand, over cards
+  // and buttons too, which set their own cursors.
+  function showGrabbing() {
+    if (cursorStyle) return
+    cursorStyle = document.createElement('style')
+    cursorStyle.dataset.kanbanGrabbing = ''
+    cursorStyle.textContent = 'html, html * { cursor: grabbing !important; }'
+    document.head.appendChild(cursorStyle)
+  }
+
+  function hideGrabbing() {
+    cursorStyle?.remove()
+    cursorStyle = null
   }
 
   onBeforeUnmount(stop)

@@ -2,6 +2,7 @@
 'frappe-ui': minor
 ---
 
-Kanban: a new board with one column per stage. Cards move between and within
+Kanban: a new board with one column per stage, built from parts: `Kanban`,
+`KanbanColumn`, `KanbanCards` and `KanbanCard`. Cards move between and within
 columns by pointer, touch or keyboard; each column shows its count, and `@move`
 (or `v-model:items`) reports where a card landed.

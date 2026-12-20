@@ -1,20 +1,16 @@
 import { computed, shallowReactive, type Ref } from 'vue'
-import type {
-  KanbanColumn,
-  KanbanColumnValue,
-  KanbanItem,
-  KanbanMove,
-} from './types'
+import type { KanbanColumnEntry } from './kanban-context'
+import type { KanbanColumnValue, KanbanItem, KanbanMoveEvent } from './types'
 
 export type DragMode = 'pointer' | 'keyboard'
 
 interface DragOptions {
   items: Ref<KanbanItem[]>
-  columns: () => KanbanColumn[]
+  columns: () => KanbanColumnEntry[]
   groupBy: () => string
   itemKey: () => string
   /** A drop somewhere new. */
-  onMove: (move: KanbanMove) => void
+  onMove: (move: KanbanMoveEvent) => void
   announce: (message: string) => void
 }
 
@@ -37,11 +33,15 @@ export function useKanbanDrag(options: DragOptions) {
   const keyOf = (item: KanbanItem) => item[options.itemKey()]
   const dragKey = computed(() => (state.item ? keyOf(state.item) : null))
 
+  // Grouped by value alone, so a column's cards render before it registers.
   const groups = computed(() => {
     const out = new Map<KanbanColumnValue, KanbanItem[]>()
-    for (const column of options.columns()) out.set(column.value, [])
-    for (const item of options.items.value ?? [])
-      out.get(item[options.groupBy()])?.push(item)
+    for (const item of options.items.value ?? []) {
+      const value = item[options.groupBy()]
+      const list = out.get(value)
+      if (list) list.push(item)
+      else out.set(value, [item])
+    }
     return out
   })
 
@@ -123,7 +123,10 @@ export function useKanbanDrag(options: DragOptions) {
   }
 
   function columnLabel(value: KanbanColumnValue) {
-    return options.columns().find((c) => c.value === value)?.label ?? value
+    return (
+      options.columns().find((c) => c.props.value === value)?.props.label ??
+      value
+    )
   }
 
   function labelOf(item: KanbanItem) {

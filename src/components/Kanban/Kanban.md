@@ -7,8 +7,45 @@ where work piles up.
 <ComponentPreview name="Kanban-Example" />
 
 Here `v-model:items` writes the new array back when a card is dropped, so the
-board and the data stay in step with no handler. The `#card` slot lays out each
-deal, and the `#column-footer` slot adds a button to each stage.
+board and the data stay in step with no handler. Each `KanbanCard` lays out a
+deal, and each column's `#footer` slot adds a button to its stage.
+
+## Anatomy
+
+`Kanban` holds the items, the drag and the keyboard moves. It has one
+`KanbanColumn` per stage, in the order they appear. `KanbanCards` renders the
+column's items, one slot per item, and each `KanbanCard` draws the card box that
+can be clicked and moved. The board draws the columns, the counts, the card
+boxes and the dashed slot a lifted card leaves. You write everything inside the
+cards.
+
+```vue
+<Kanban
+  v-model:items="items"
+  group-by="status"
+  item-key="name"
+  @move="onMove"
+  @activate="open"
+>
+  <KanbanColumn
+    v-for="c in columns"
+    :key="c.value"
+    :value="c.value"
+    :label="c.label"
+    color="blue"
+  >
+    <KanbanCards v-slot="{ item, index }">
+      <KanbanCard :item="item"> …anything… </KanbanCard>
+    </KanbanCards>
+    <template #footer>
+      <Button variant="ghost" icon-left="lucide-plus" label="Add" />
+    </template>
+  </KanbanColumn>
+</Kanban>
+```
+
+A `KanbanColumn` with nothing inside renders `KanbanCards`, and `KanbanCards`
+with no slot renders a `KanbanCard` for each item.
 
 ## Examples
 
@@ -20,27 +57,51 @@ update `items`. This is the place to call the server and to refuse a move.
 
 <ComponentPreview name="Kanban-MoveEvent" />
 
-Without a `#card` slot, a card shows the item's `title` on up to two lines and
-its `subtitle` on one.
+Here each column is a bare `KanbanColumn`. A `KanbanCard` with nothing inside
+shows the item's `title` on up to two lines and its `subtitle` on one.
 
 ### Loading, first use and read only
 
 `loading` shows three skeleton cards in each column and hides the counts. With
-no items, each column shows its `#empty` slot, by default a quiet "No items".
-`disabled` turns off moving cards; they can still be clicked. With 240 cards in
-one column, only that column scrolls.
+no items, the columns stay and stay blank, so the stages still explain the board
+and each column's `#footer` is where the first card gets added. Give
+`KanbanCards` an `#empty` slot to put something in an empty column. `disabled`
+turns off moving cards; they can still be clicked. With 240 cards in one column,
+only that column scrolls.
 
 <ComponentPreview name="Kanban-States" />
+
+### Card layouts
+
+The board stays the same; what you put in `KanbanCard` decides what a record
+looks like.
+
+A support queue, like Helpdesk.
+
+<ComponentPreview name="Kanban-Helpdesk" />
+
+A sales pipeline, like CRM.
+
+<ComponentPreview name="Kanban-Crm" />
+
+A hiring pipeline, like Frappe HR.
+
+<ComponentPreview name="Kanban-Hiring" />
 
 ## Behavior
 
 ### Items and columns
 
-`columns` lists the stages in order. Each has a `value`, a `label`, and either a
-`color` for the dot or an `icon`. `items` is a flat array of plain objects. The
+Each `KanbanColumn` is a stage. It has a `value`, a `label`, and either a
+`color` for the dot or an `icon`. The columns run in the order they appear, and
+the arrow keys follow that order. `items` is a flat array of plain objects. The
 board puts each item in the column whose `value` equals the item's `group-by`
 field, compared with `===`. An item whose value matches no column is not shown.
 `item-key` names the field that holds each item's unique id, `name` by default.
+
+A column's `#header` slot replaces the dot, the label and the count, and gets
+the column's props and its items. Its `#footer` slot sits below the cards, and
+stays put while they scroll.
 
 The board never writes to the objects you pass. With `v-model:items`, a drop
 emits a new array in which the moved item is a copy with its `group-by` field
@@ -78,6 +139,13 @@ Left and right follow the reading direction, so they swap on a right-to-left
 page. A screen reader hears how to pick up a card, where a held card is ("Doing,
 position 2 of 5"), and where it was dropped.
 
+### What a card renders
+
+Put a `KanbanCard` for each item in the `KanbanCards` slot, and the content
+inside it. The card keeps its border, padding, hover, focus ring and the pointer
+and keyboard handlers. While a card is lifted, the copy under the pointer is
+drawn by the same slot, so it matches the card it came from.
+
 ### Clicking a card
 
 A click on a card fires `@activate` with the item, unless the click ends a drag
@@ -94,7 +162,7 @@ width and the board snaps from column to column.
 ### Styling
 
 The board sets `data-slot` on its parts: `kanban`, `kanban-column`,
-`kanban-column-header`, `kanban-column-count`, `kanban-card`, `kanban-empty`,
-`kanban-column-footer` and `kanban-drag-preview`. A held card has
-`data-dragging`, and `data-state="keyboard"` when it is held from the keyboard.
-The board has `data-disabled` when `disabled` is set.
+`kanban-column-header`, `kanban-column-count`, `kanban-cards`, `kanban-card`,
+`kanban-empty`, `kanban-column-footer` and `kanban-drag-preview`. A held card
+has `data-dragging`, and `data-state="keyboard"` when it is held from the
+keyboard. The board has `data-disabled` when `disabled` is set.

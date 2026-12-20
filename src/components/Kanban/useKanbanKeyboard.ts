@@ -1,11 +1,13 @@
 import { nextTick, onBeforeUnmount, type Ref } from 'vue'
+import type { KanbanColumnEntry } from './kanban-context'
 import type { KanbanDrag } from './useKanbanDrag'
-import type { KanbanColumn, KanbanItem } from './types'
+import type { KanbanItem } from './types'
 
 interface KeyboardOptions {
   root: Ref<HTMLElement | null>
   drag: KanbanDrag
-  columns: () => KanbanColumn[]
+  /** The columns in DOM order. */
+  columns: () => KanbanColumnEntry[]
   disabled: () => boolean
   activate: (item: KanbanItem) => void
 }
@@ -86,7 +88,7 @@ export function useKanbanKeyboard(options: KeyboardOptions) {
       if (next === null) return true
       const others = listAt(next).length
       drag.moveTo(
-        options.columns()[next].value,
+        options.columns()[next].props.value,
         Math.min(drag.state.index, others),
       )
       return true
@@ -118,7 +120,7 @@ export function useKanbanKeyboard(options: KeyboardOptions) {
 
   // The list shown in a column, which includes a held card where it now sits.
   function listAt(column: number) {
-    const value = options.columns()[column]?.value
+    const value = options.columns()[column]?.props.value
     return value === undefined ? [] : (drag.displayed.value.get(value) ?? [])
   }
 
@@ -144,7 +146,7 @@ export function useKanbanKeyboard(options: KeyboardOptions) {
   }
 
   function columnIndex(value: unknown) {
-    return options.columns().findIndex((c) => c.value === value)
+    return options.columns().findIndex((c) => c.props.value === value)
   }
 
   function focusLater(item: KanbanItem) {

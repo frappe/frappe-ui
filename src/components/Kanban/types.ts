@@ -6,20 +6,8 @@ export type KanbanItem = Record<string, any>
 /** A column's value, matched with `===` against each item's `groupBy` field. */
 export type KanbanColumnValue = string | number
 
-/** One stage on the board. */
-export interface KanbanColumn {
-  /** Matched against each item's `groupBy` field */
-  value: KanbanColumnValue
-  /** Shown in the column header */
-  label: string
-  /** Colour of the dot before the label. Without one, the dot is gray. */
-  color?: 'gray' | 'blue' | 'green' | 'amber' | 'red' | 'violet'
-  /** Shown instead of the dot: a `lucide-*` name or a component */
-  icon?: string | Component
-}
-
 /** A finished move, emitted with `move`. */
-export interface KanbanMove {
+export interface KanbanMoveEvent {
   /** The item as it was before the move */
   item: KanbanItem
   /** The column it came from */
@@ -31,8 +19,6 @@ export interface KanbanMove {
 }
 
 export interface KanbanProps {
-  /** The stages, in order */
-  columns: KanbanColumn[]
   /** Name of the item field that holds its column's `value` */
   groupBy: string
   /**
@@ -48,31 +34,36 @@ export interface KanbanProps {
 
 export interface KanbanEmits {
   /** A card was dropped somewhere new, by pointer or keyboard. Not emitted for a drop in the same place. */
-  move: [move: KanbanMove]
+  move: [move: KanbanMoveEvent]
   /** A card was clicked, or Enter was pressed on it */
   activate: [item: KanbanItem]
 }
 
-export interface KanbanCardSlotProps {
-  item: KanbanItem
-  column: KanbanColumn
-  /** The item's position in its column */
-  index: number
+/** One stage on the board. */
+export interface KanbanColumnProps {
+  /** Matched against each item's `groupBy` field */
+  value: KanbanColumnValue
+  /** Shown in the column header */
+  label: string
+  /** Colour of the dot before the label. Without one, the dot is gray. */
+  color?: 'gray' | 'blue' | 'green' | 'amber' | 'red' | 'violet'
+  /** Shown instead of the dot: a `lucide-*` name or a component */
+  icon?: string | Component
 }
 
 export interface KanbanColumnSlotProps {
-  column: KanbanColumn
+  column: KanbanColumnProps
   /** The column's items, in order */
   items: KanbanItem[]
 }
 
-export interface KanbanSlots {
-  /** The inside of a card. The board keeps the card's border, padding and focus ring. */
-  card?: (props: KanbanCardSlotProps) => any
-  /** Replaces a column's header: the dot or icon, the label and the count */
-  'column-header'?: (props: KanbanColumnSlotProps) => any
-  /** Below a column's cards, such as an add button */
-  'column-footer'?: (props: KanbanColumnSlotProps) => any
-  /** Shown in a column with no items */
-  empty?: (props: { column: KanbanColumn }) => any
+export interface KanbanCardsSlotProps {
+  item: KanbanItem
+  /** The item's position in its column */
+  index: number
+}
+
+export interface KanbanCardProps {
+  /** The record this card shows and moves */
+  item: KanbanItem
 }

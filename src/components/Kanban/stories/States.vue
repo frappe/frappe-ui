@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Button, Kanban, TabButtons } from 'frappe-ui'
-import type { KanbanColumn, KanbanItem } from 'frappe-ui'
+import { Button, Kanban, KanbanColumn, TabButtons } from 'frappe-ui'
+import type { KanbanColumnProps, KanbanItem } from 'frappe-ui'
 
-const columns: KanbanColumn[] = [
+const columns: KanbanColumnProps[] = [
   { value: 'Open', label: 'Open', color: 'blue' },
   { value: 'Waiting', label: 'Waiting on customer', color: 'amber' },
   { value: 'Resolved', label: 'Resolved', color: 'green' },
@@ -57,23 +57,27 @@ const items = computed(() => {
     <TabButtons v-model="state" :options="states" class="self-start" />
     <Kanban
       :items="items"
-      :columns="columns"
       group-by="status"
       item-key="name"
       :loading="state === 'loading'"
       :disabled="state === 'disabled'"
       class="min-h-0 flex-1"
     >
-      <template #empty="{ column }">
-        <div v-if="column.value === 'Open'" class="px-1 py-2">
-          <p class="text-base-medium text-ink-gray-8">No tickets yet</p>
-          <p class="mt-1 text-sm text-ink-gray-5">
-            New tickets from email and the portal land here.
-          </p>
-          <Button class="mt-3" variant="solid" label="New ticket" />
-        </div>
-        <p v-else class="px-1 py-2 text-base text-ink-gray-4">No tickets</p>
-      </template>
+      <KanbanColumn
+        v-for="column in columns"
+        :key="column.value"
+        v-bind="column"
+      >
+        <template #footer>
+          <Button
+            variant="ghost"
+            icon-left="lucide-plus"
+            label="Add ticket"
+            class="w-full justify-start"
+            :disabled="state === 'disabled'"
+          />
+        </template>
+      </KanbanColumn>
     </Kanban>
   </div>
 </template>

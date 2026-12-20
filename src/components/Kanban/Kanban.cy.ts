@@ -1,8 +1,16 @@
-import { h, ref } from 'vue'
+import { h, ref, type VNode } from 'vue'
 import Kanban from './Kanban.vue'
-import type { KanbanColumn, KanbanItem, KanbanMove } from './types'
+import KanbanCard from './KanbanCard.vue'
+import KanbanCards from './KanbanCards.vue'
+import KanbanColumn from './KanbanColumn.vue'
+import type {
+  KanbanColumnProps,
+  KanbanColumnSlotProps,
+  KanbanItem,
+  KanbanMoveEvent,
+} from './types'
 
-const columns: KanbanColumn[] = [
+const columns: KanbanColumnProps[] = [
   { value: 'todo', label: 'Todo', color: 'gray' },
   { value: 'doing', label: 'Doing', color: 'amber' },
   { value: 'done', label: 'Done', icon: 'lucide-check' },
@@ -16,18 +24,52 @@ function makeItems(): KanbanItem[] {
   ]
 }
 
+interface Parts {
+  /** The inside of each card */
+  card?: (props: { item: KanbanItem; index: number }) => VNode
+  header?: (props: KanbanColumnSlotProps) => VNode
+  footer?: (props: KanbanColumnSlotProps) => VNode
+  empty?: (column: KanbanColumnProps) => VNode
+}
+
+// One `KanbanColumn` per column, each with the parts asked for. Without a card
+// or empty part, the column renders its default cards.
+function renderColumns(list: KanbanColumnProps[], parts: Parts = {}) {
+  return list.map((column) =>
+    h(
+      KanbanColumn,
+      { key: column.value, ...column },
+      {
+        header: parts.header,
+        footer: parts.footer,
+        default:
+          parts.card || parts.empty
+            ? () =>
+                h(KanbanCards, null, {
+                  default: parts.card
+                    ? (p: { item: KanbanItem; index: number }) =>
+                        h(KanbanCard, { item: p.item }, () => parts.card!(p))
+                    : undefined,
+                  empty: parts.empty ? () => parts.empty!(column) : undefined,
+                })
+            : undefined,
+      },
+    ),
+  )
+}
+
 interface MountOptions {
   items?: KanbanItem[]
   vModel?: boolean
   loading?: boolean
   disabled?: boolean
-  slots?: Record<string, (props: any) => any>
+  parts?: Parts
 }
 
 // Mounts a board in a sized box and records what it emits.
 function mountBoard(options: MountOptions = {}) {
   const items = ref(options.items ?? makeItems())
-  const moves: KanbanMove[] = []
+  const moves: KanbanMoveEvent[] = []
   const activated: KanbanItem[] = []
   cy.mount({
     render: () =>
@@ -35,7 +77,6 @@ function mountBoard(options: MountOptions = {}) {
         h(
           Kanban,
           {
-            columns,
             groupBy: 'stage',
             itemKey: 'id',
             items: items.value,
@@ -44,10 +85,10 @@ function mountBoard(options: MountOptions = {}) {
             ...(options.vModel
               ? { 'onUpdate:items': (v: KanbanItem[]) => (items.value = v) }
               : {}),
-            onMove: (m: KanbanMove) => moves.push(m),
+            onMove: (m: KanbanMoveEvent) => moves.push(m),
             onActivate: (i: KanbanItem) => activated.push(i),
           },
-          options.slots,
+          () => renderColumns(columns, options.parts),
         ),
       ]),
   })
@@ -129,10 +170,7 @@ describe('<Kanban />', () => {
       'have.text',
       '0',
     )
-    cy.get(`${column('Done')} [data-slot="kanban-empty"]`).should(
-      'contain',
-      'No items',
-    )
+    cy.get(`${column('Done')} [data-slot="kanban-empty"]`).should('not.exist')
     cy.get(card('a'))
       .should('contain', 'Write the brief')
       .and('contain', 'Asha')
@@ -140,8 +178,9 @@ describe('<Kanban />', () => {
 
   it('puts a class passed to it on the board', () => {
     cy.mount(Kanban, {
-      props: { columns, groupBy: 'stage', items: [] },
+      props: { groupBy: 'stage', items: [] },
       attrs: { class: 'my-board' },
+      slots: { default: () => renderColumns(columns) },
     })
     cy.get('[data-slot="kanban"]').should('have.class', 'my-board')
   })
@@ -149,7 +188,7 @@ describe('<Kanban />', () => {
   it('shows the empty slot in every column when there are no items', () => {
     mountBoard({
       items: [],
-      slots: { empty: ({ column }) => h('p', `Nothing in ${column.label}`) },
+      parts: { empty: (column) => h('p', `Nothing in ${column.label}`) },
     })
     cy.get('[data-slot="kanban-empty"]').should('have.length', 3)
     cy.contains('Nothing in Doing').should('exist')
@@ -157,11 +196,11 @@ describe('<Kanban />', () => {
 
   it('renders the card, header and footer slots', () => {
     mountBoard({
-      slots: {
+      parts: {
         card: ({ item, index }) => h('b', `${index}:${item.title}`),
-        'column-header': ({ column, items }) =>
+        header: ({ column, items }) =>
           h('h4', `${column.label} (${items.length})`),
-        'column-footer': ({ column }) => h('button', `Add to ${column.label}`),
+        footer: ({ column }) => h('button', `Add to ${column.label}`),
       },
     })
     cy.get(card('b')).should('have.text', '1:Pick the venue')
@@ -249,6 +288,41 @@ describe('<Kanban />', () => {
     )
     cy.get('[data-slot="kanban-drag-preview"]').should('not.exist')
     cy.get(`${card('a')}[data-dragging]`).should('not.exist')
+  })
+
+  it('puts a pointer-held card back on Escape, in its column and place', () => {
+    const { moves } = mountBoard({ vModel: true })
+    cy.get(card('a')).then(($card) => {
+      const r = $card[0].getBoundingClientRect()
+      cy.wrap($card).trigger('pointerdown', {
+        pointerType: 'mouse',
+        button: 0,
+        clientX: r.left + 20,
+        clientY: r.top + 10,
+      })
+    })
+    cy.window().then(async (win) => {
+      const target = below('c')()
+      for (let i = 0; i < 4; i++) {
+        win.dispatchEvent(
+          new PointerEvent('pointermove', {
+            clientX: target.x,
+            clientY: target.y,
+          }),
+        )
+        await new Promise((r) => win.requestAnimationFrame(r))
+      }
+    })
+    expectKeys('Doing', ['c', 'a'])
+    cy.get('style[data-kanban-grabbing]').should('exist')
+    cy.window().then((win) =>
+      win.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })),
+    )
+    cy.get('[data-slot="kanban-drag-preview"]').should('not.exist')
+    expectKeys('Todo', ['a', 'b'])
+    expectKeys('Doing', ['c'])
+    cy.get('style[data-kanban-grabbing]').should('not.exist')
+    cy.then(() => expect(moves).to.have.length(0))
   })
 
   it('activates a card on click, and not after a drag', () => {
@@ -371,7 +445,7 @@ describe('<Kanban />', () => {
 
   it('fits five columns in 1200px and scrolls sideways past that', () => {
     cy.viewport(1440, 900)
-    const five = [
+    const five: KanbanColumnProps[] = [
       ...columns,
       { value: 'review', label: 'Review' },
       { value: 'shipped', label: 'Shipped' },
@@ -379,7 +453,7 @@ describe('<Kanban />', () => {
     cy.mount({
       render: () =>
         h('div', { style: 'height: 400px; width: 1160px' }, [
-          h(Kanban, { columns: five, groupBy: 'stage', items: [] }),
+          h(Kanban, { groupBy: 'stage', items: [] }, () => renderColumns(five)),
         ]),
     })
     cy.get('[data-slot="kanban"]').then(($b) =>
@@ -388,7 +462,7 @@ describe('<Kanban />', () => {
     cy.mount({
       render: () =>
         h('div', { style: 'height: 400px; width: 800px' }, [
-          h(Kanban, { columns: five, groupBy: 'stage', items: [] }),
+          h(Kanban, { groupBy: 'stage', items: [] }, () => renderColumns(five)),
         ]),
     })
     cy.get('[data-slot="kanban"]').then(($b) =>
@@ -401,7 +475,9 @@ describe('<Kanban />', () => {
     cy.mount({
       render: () =>
         h('div', { style: 'height: 500px; width: 360px' }, [
-          h(Kanban, { columns, groupBy: 'stage', items: [] }),
+          h(Kanban, { groupBy: 'stage', items: [] }, () =>
+            renderColumns(columns),
+          ),
         ]),
     })
     cy.get('[data-slot="kanban"]').should(
@@ -414,5 +490,93 @@ describe('<Kanban />', () => {
       .then(($c) =>
         expect($c[0].getBoundingClientRect().width).to.be.closeTo(306, 2),
       )
+  })
+
+  it('lifts a card on a touch held still for 250ms', () => {
+    const { moves } = mountBoard({ vModel: true })
+    cy.get(card('a')).then(($card) => {
+      const r = $card[0].getBoundingClientRect()
+      cy.wrap($card).trigger('pointerdown', {
+        pointerType: 'touch',
+        button: 0,
+        clientX: r.left + 20,
+        clientY: r.top + 10,
+      })
+    })
+    cy.get(card('a')).should('have.attr', 'data-pressed')
+    cy.get('[data-slot="kanban-drag-preview"]').should('exist')
+    cy.get(`${card('a')}[data-dragging]`).should('have.class', 'border-dashed')
+    cy.window().then((win) => win.dispatchEvent(new PointerEvent('pointerup')))
+    cy.get('[data-slot="kanban-drag-preview"]').should('not.exist')
+    expectKeys('Todo', ['a', 'b'])
+    cy.then(() => expect(moves).to.have.length(0))
+  })
+
+  it('lets a touch that moves scroll instead of lifting the card', () => {
+    mountBoard()
+    cy.get(card('a')).trigger('pointerdown', {
+      pointerType: 'touch',
+      button: 0,
+      clientX: 40,
+      clientY: 60,
+    })
+    cy.window().then((win) =>
+      win.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 40, clientY: 90 }),
+      ),
+    )
+    cy.wait(300)
+    cy.get('[data-slot="kanban-drag-preview"]').should('not.exist')
+    cy.get(card('a')).should('not.have.attr', 'data-pressed')
+  })
+
+  it('draws the lifted copy with the card slot', () => {
+    mountBoard({
+      parts: { card: ({ item }) => h('b', `Card ${item.title}`) },
+    })
+    cy.get(card('a')).trigger('pointerdown', {
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 40,
+      clientY: 60,
+    })
+    cy.window().then((win) =>
+      win.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: 60, clientY: 80 }),
+      ),
+    )
+    cy.get('[data-slot="kanban-drag-preview"] b').should(
+      'have.text',
+      'Card Write the brief',
+    )
+    cy.window().then((win) =>
+      win.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })),
+    )
+    cy.get('[data-slot="kanban-drag-preview"]').should('not.exist')
+  })
+
+  it('follows the columns in screen order after they are reordered', () => {
+    const order = ref(columns)
+    cy.mount({
+      render: () =>
+        h('div', { style: 'height: 480px; width: 900px' }, [
+          h(
+            Kanban,
+            { groupBy: 'stage', itemKey: 'id', items: makeItems() },
+            () => renderColumns(order.value),
+          ),
+        ]),
+    })
+    cy.get(card('c')).focus()
+    press('ArrowRight')
+    // Done, to the right of Doing, is empty, so focus stays.
+    cy.focused().should('have.attr', 'data-key', 'c')
+    cy.then(() => (order.value = [...columns].reverse()))
+    cy.get('[data-slot="kanban-column"]')
+      .first()
+      .should('have.attr', 'aria-label', 'Done')
+    cy.get(card('c')).focus()
+    press('ArrowRight')
+    cy.focused().should('have.attr', 'data-key', 'a')
   })
 })

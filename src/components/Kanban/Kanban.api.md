@@ -4,13 +4,7 @@
   import SlotsTable from '@/components/Docs/SlotsTable.vue'
   import EmitsTable from '@/components/Docs/EmitsTable.vue'
 
-  const propsData = [
-  {
-    name: 'columns',
-    description: 'The stages, in order',
-    required: true,
-    type: 'KanbanColumn[]'
-  },
+  const kanbanProps = [
   {
     name: 'groupBy',
     description: 'Name of the item field that holds its column\'s `value`',
@@ -46,30 +40,15 @@
   }
 ]
 
-  const slotsData = [
+  const kanbanSlots = [
   {
-    name: 'card',
-    description: 'The inside of a card. The board keeps the card\'s border, padding and focus ring.',
-    type: 'KanbanCardSlotProps'
-  },
-  {
-    name: 'column-header',
-    description: 'Replaces a column\'s header: the dot or icon, the label and the count',
-    type: 'KanbanColumnSlotProps'
-  },
-  {
-    name: 'column-footer',
-    description: 'Below a column\'s cards, such as an add button',
-    type: 'KanbanColumnSlotProps'
-  },
-  {
-    name: 'empty',
-    description: 'Shown in a column with no items',
-    type: '{ column: KanbanColumn; }'
+    name: 'default',
+    description: 'The board\'s columns: one `KanbanColumn` per stage, in order.',
+    type: 'any'
   }
 ]
 
-  const emitsData = [
+  const kanbanEmits = [
   {
     name: 'update:items',
     description: 'Fired when the items changes.',
@@ -78,7 +57,7 @@
   {
     name: 'move',
     description: 'A card was dropped somewhere new, by pointer or keyboard. Not emitted for a drop in the same place.',
-    type: '[move: KanbanMove]'
+    type: '[move: KanbanMoveEvent]'
   },
   {
     name: 'activate',
@@ -86,12 +65,105 @@
     type: '[item: KanbanItem]'
   }
 ]
+
+  const kanbanColumnProps = [
+  {
+    name: 'value',
+    description: 'Matched against each item\'s `groupBy` field',
+    required: true,
+    type: 'KanbanColumnValue'
+  },
+  {
+    name: 'label',
+    description: 'Shown in the column header',
+    required: true,
+    type: 'string'
+  },
+  {
+    name: 'color',
+    description: 'Colour of the dot before the label. Without one, the dot is gray.',
+    required: false,
+    type: '"gray" | "blue" | "green" | "amber" | "red" | "violet"'
+  },
+  {
+    name: 'icon',
+    description: 'Shown instead of the dot: a `lucide-*` name or a component',
+    required: false,
+    type: 'string | Component'
+  }
+]
+
+  const kanbanColumnSlots = [
+  {
+    name: 'header',
+    description: 'Replaces the header: the dot or icon, the label and the count',
+    type: 'KanbanColumnSlotProps'
+  },
+  {
+    name: 'default',
+    description: 'The column\'s content. Defaults to `KanbanCards`, which shows its cards.',
+    type: 'any'
+  },
+  {
+    name: 'footer',
+    description: 'Below the cards, such as an add button',
+    type: 'KanbanColumnSlotProps'
+  }
+]
+
+  const kanbanCardsSlots = [
+  {
+    name: 'default',
+    description: 'One card per item. Render a `KanbanCard` for it.',
+    type: 'KanbanCardsSlotProps'
+  },
+  {
+    name: 'empty',
+    description: 'Shown when the column has no items. Without it, the column stays blank.',
+    type: 'any'
+  }
+]
+
+  const kanbanCardProps = [
+  {
+    name: 'item',
+    description: 'The record this card shows and moves',
+    required: true,
+    type: 'KanbanItem'
+  }
+]
+
+  const kanbanCardSlots = [
+  {
+    name: 'default',
+    description: 'The card\'s content. Without it, the item\'s `title` and `subtitle`.',
+    type: 'any'
+  }
+]
 </script>
 
 ## API Reference
 
-<PropsTable name="Kanban" :data="propsData"/>
+### Kanban
 
-<SlotsTable :data="slotsData"/>
+<PropsTable name="Kanban" :data="kanbanProps"/>
 
-<EmitsTable :data="emitsData"/>
+<SlotsTable :data="kanbanSlots"/>
+
+<EmitsTable :data="kanbanEmits"/>
+
+### KanbanColumn
+
+<PropsTable folder="Kanban" name="KanbanColumn" :data="kanbanColumnProps"/>
+
+<SlotsTable :data="kanbanColumnSlots"/>
+
+### KanbanCards
+
+<SlotsTable :data="kanbanCardsSlots"/>
+
+### KanbanCard
+
+<PropsTable folder="Kanban" name="KanbanCard" :data="kanbanCardProps"/>
+
+<SlotsTable :data="kanbanCardSlots"/>
