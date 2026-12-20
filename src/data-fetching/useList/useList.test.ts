@@ -887,3 +887,46 @@ describe('useList concurrency', () => {
     expect(onError).toHaveBeenCalledOnce()
   })
 })
+
+describe('useList URL encoding for special characters in document names', () => {
+  it.each(['A#1', 'A?x=1', '100%25'])(
+    'encodes %s in row setValue and delete URLs',
+    async (docName) => {
+      const encoded = encodeURIComponent(docName)
+      const fetchSpy = vi.spyOn(global, 'fetch')
+
+      server.use(
+        http.put(url('/api/v2/document/Item/:name'), () =>
+          HttpResponse.json({ data: { name: docName, item_name: 'Updated' } }),
+        ),
+        http.delete(url('/api/v2/document/Item/:name'), () =>
+          HttpResponse.json({ data: 'ok' }),
+        ),
+      )
+
+      const items = useList<{ name: string; item_name: string }>({
+        baseUrl,
+        doctype: 'Item',
+        fields: ['name', 'item_name'],
+        immediate: false,
+        refetch: false,
+      })
+
+      await items.setValue.submit({ name: docName, item_name: 'Updated' })
+      await items.delete.submit({ name: docName })
+
+      expect(fetchSpy).toHaveBeenNthCalledWith(
+        1,
+        `${baseUrl}/api/v2/document/Item/${encoded}`,
+        expect.objectContaining({ method: 'PUT' }),
+      )
+      expect(fetchSpy).toHaveBeenNthCalledWith(
+        2,
+        `${baseUrl}/api/v2/document/Item/${encoded}`,
+        expect.objectContaining({ method: 'DELETE' }),
+      )
+
+      fetchSpy.mockRestore()
+    },
+  )
+})

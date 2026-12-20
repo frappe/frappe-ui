@@ -57,7 +57,8 @@ function useDelete(doctype: string, options: UseDoctypeOptions = {}) {
   type DeleteParams = { name: string }
 
   let action = useAction<DeleteResponse, DeleteParams>({
-    url: ({ name }) => `/api/v2/document/${doctype}/${name}`,
+    url: ({ name }) =>
+      `/api/v2/document/${doctype}/${encodeURIComponent(name)}`,
     method: 'DELETE',
     baseUrl,
     key: ({ name }) => name,
@@ -89,7 +90,7 @@ function useRunDocMethod(doctype: string, options: UseDoctypeOptions = {}) {
 
   let action = useAction<any, RunDocMethodParams>({
     url: ({ name, method }) =>
-      `/api/v2/document/${doctype}/${name}/method/${method}`,
+      `/api/v2/document/${doctype}/${encodeURIComponent(name)}/method/${method}`,
     method: 'POST',
     baseUrl,
     key: ({ name, method }) => `${name}/${method}`,
@@ -146,7 +147,8 @@ function useSetValue<T extends Record<string, any>>(
   type SetValueParams = { name: string } & { [K in keyof Partial<T>]: T[K] }
 
   let action = useAction<SetValueResponse, SetValueParams>({
-    url: ({ name }) => `/api/v2/document/${doctype}/${name}`,
+    url: ({ name }) =>
+      `/api/v2/document/${doctype}/${encodeURIComponent(name)}`,
     method: 'PUT',
     baseUrl,
     key: ({ name }) => name,

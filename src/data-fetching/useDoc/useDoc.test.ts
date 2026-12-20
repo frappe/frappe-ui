@@ -405,9 +405,9 @@ describe('useDoc concurrency', () => {
       immediate: false,
     })
 
-    await expect(
-      user.setValue.submit({ email: 'quick_fail' }),
-    ).rejects.toThrow('setValue user1 failed')
+    await expect(user.setValue.submit({ email: 'quick_fail' })).rejects.toThrow(
+      'setValue user1 failed',
+    )
     expect(user.setValue.error).toBeTruthy()
 
     // A retry must not sit at `loading: true` with the old error still set —
@@ -635,4 +635,93 @@ describe('useDoc setValue is optimistic', () => {
     expect(user.doc!.email).toBe(undefined)
     expect(rowEmail()).toBe('old@example.com')
   })
+})
+
+describe('useDoc URL encoding for special characters in document names', () => {
+  it.each(['A#1', 'A?x=1', '100%25', 'A/B'])(
+    'encodes %s in read, setValue, delete, and document method URLs',
+    async (docName) => {
+      const encoded = encodeURIComponent(docName)
+      const fetchSpy = vi.spyOn(global, 'fetch')
+      const seen: Array<{ method: string; pathname: string; search: string }> =
+        []
+
+      server.use(
+        http.get(url('/api/v2/document/Item/:name'), ({ request }) => {
+          const parsed = new URL(request.url)
+          seen.push({
+            method: 'GET',
+            pathname: parsed.pathname,
+            search: parsed.search,
+          })
+          return HttpResponse.json({
+            data: { name: docName, item_name: 'Widget' },
+          })
+        }),
+        http.put(url('/api/v2/document/Item/:name'), ({ request }) => {
+          const parsed = new URL(request.url)
+          seen.push({
+            method: 'PUT',
+            pathname: parsed.pathname,
+            search: parsed.search,
+          })
+          return HttpResponse.json({
+            data: { name: docName, item_name: 'Updated' },
+          })
+        }),
+        http.post(
+          url('/api/v2/document/Item/:name/method/recalc'),
+          ({ request }) => {
+            const parsed = new URL(request.url)
+            seen.push({
+              method: 'POST',
+              pathname: parsed.pathname,
+              search: parsed.search,
+            })
+            return HttpResponse.json({ data: { ok: true } })
+          },
+        ),
+        http.delete(url('/api/v2/document/Item/:name'), ({ request }) => {
+          const parsed = new URL(request.url)
+          seen.push({
+            method: 'DELETE',
+            pathname: parsed.pathname,
+            search: parsed.search,
+          })
+          return HttpResponse.json({ data: 'ok' })
+        }),
+      )
+
+      const item = useDoc<
+        { name: string; item_name: string },
+        { recalc: () => void }
+      >({
+        baseUrl,
+        doctype: 'Item',
+        name: docName,
+        methods: { recalc: 'recalc' },
+      })
+
+      await waitUntilValueChanges(() => item.doc)
+      expect(item.doc?.name).toBe(docName)
+
+      await item.setValue.submit({ item_name: 'Updated' })
+      expect(item.doc?.item_name).toBe('Updated')
+
+      await item.recalc.submit()
+      await item.delete.submit()
+      expect(docStore.getDoc('Item', docName).value).toBe(null)
+
+      const requestedUrls = fetchSpy.mock.calls.map(([input]) => String(input))
+      expect(requestedUrls).toEqual([
+        `${baseUrl}/api/v2/document/Item/${encoded}`,
+        `${baseUrl}/api/v2/document/Item/${encoded}`,
+        `${baseUrl}/api/v2/document/Item/${encoded}/method/recalc`,
+        `${baseUrl}/api/v2/document/Item/${encoded}`,
+      ])
+      expect(seen.every((s) => s.search === '')).toBe(true)
+
+      fetchSpy.mockRestore()
+    },
+  )
 })
