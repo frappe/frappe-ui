@@ -9,7 +9,8 @@ where work piles up.
 Here `v-model:items` writes the new array back when a card is dropped, so the
 board and the data stay in step with no handler. Each `KanbanCard` lays out a
 deal, and each column's `#header-actions` slot puts a menu and an add button in
-its header.
+its header. A `min-width` on each column keeps two in view at a time, so the
+deal details have room and the rest scroll in from the side.
 
 ## Anatomy
 
@@ -49,6 +50,15 @@ with no slot renders a `KanbanCard` for each item.
 
 ## Examples
 
+### Variants
+
+`variant` sets how columns are drawn. `ghost`, the default, gives columns no
+background: the column under the pointer, or under a held card, washes in from
+gray at its head. `subtle` fills every column in gray and does not wash. Cards,
+counts and the drop slot are the same in both.
+
+<ComponentPreview name="Kanban-Variants" />
+
 ### Save the move yourself
 
 Without `v-model`, pass `:items` and handle `@move`. It tells you which item
@@ -75,10 +85,6 @@ only that column scrolls.
 
 The board stays the same; what you put in `KanbanCard` decides what a record
 looks like.
-
-A support queue, like Helpdesk.
-
-<ComponentPreview name="Kanban-Helpdesk" />
 
 A sales pipeline, like CRM.
 
@@ -149,9 +155,13 @@ position 2 of 5"), and where it was dropped.
 ### What a card renders
 
 Put a `KanbanCard` for each item in the `KanbanCards` slot, and the content
-inside it. The card keeps its border, padding, hover, focus ring and the pointer
-and keyboard handlers. While a card is lifted, the copy under the pointer is
-drawn by the same slot, so it matches the card it came from.
+inside it. Without content, a card shows the item's `title` and `subtitle`. The
+slot decides the layout: the examples here give each card a head row, a rule
+across the card, then the details, and cancel the card's padding with `-m-3` so
+the rule reaches both edges. The card keeps its shadow, padding, hover, focus
+ring and the pointer and keyboard handlers. While a card is lifted, the copy
+under the pointer is drawn by the same slot, so it matches the card it came
+from.
 
 ### Clicking a card
 
@@ -169,9 +179,14 @@ width and the board snaps from column to column.
 
 ### Styling
 
+Cards sit on a soft shadow with no outline, and the shadow steps up on hover. In
+dark mode they take the second elevation, so they stay apart from a washed or
+gray column.
+
 The board sets `data-slot` on its parts: `kanban`, `kanban-column`,
 `kanban-column-header`, `kanban-column-count`, `kanban-column-actions`,
 `kanban-cards`, `kanban-card`, `kanban-empty`, `kanban-column-footer` and
 `kanban-drag-preview`. A held card has `data-dragging`, and
 `data-state="keyboard"` when it is held from the keyboard. The board has
-`data-disabled` when `disabled` is set.
+`data-disabled` when `disabled` is set. Each column has `data-variant`, and
+`data-over` while a held card is over it.

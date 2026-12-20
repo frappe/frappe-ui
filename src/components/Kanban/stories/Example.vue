@@ -77,6 +77,7 @@ function addDeal(stage: KanbanColumnValue) {
         v-for="column in columns"
         :key="column.value"
         v-bind="column"
+        style="min-width: 300px"
       >
         <template #header-actions>
           <Tooltip text="More">
@@ -101,7 +102,9 @@ function addDeal(stage: KanbanColumnValue) {
           <KanbanCard :item="item">
             <!-- Cancels the card's padding, so the head's rule spans it. -->
             <div class="-m-3 pb-3">
-              <div class="flex h-11 items-center gap-2 border-b px-3.5">
+              <div
+                class="flex h-11 items-center gap-2 border-b px-3.5 dark:border-outline-gray-2"
+              >
                 <img
                   :src="logo(item.org)"
                   alt=""
@@ -117,20 +120,32 @@ function addDeal(stage: KanbanColumnValue) {
                 class="mt-2.5 flex flex-col gap-3.5 px-4 text-base text-ink-gray-6"
               >
                 <div class="flex h-4 items-center gap-2">
-                  <Icon icon="lucide-calendar" class="size-4 shrink-0" />
+                  <Icon
+                    icon="lucide-calendar"
+                    class="size-4 shrink-0 text-ink-gray-5"
+                  />
                   <span class="min-w-0 truncate">{{ item.date }}</span>
                 </div>
                 <div class="flex h-4 items-center gap-2">
-                  <Icon icon="lucide-mail" class="size-4 shrink-0" />
+                  <Icon
+                    icon="lucide-mail"
+                    class="size-4 shrink-0 text-ink-gray-5"
+                  />
                   <span class="min-w-0 truncate">{{ item.email }}</span>
                 </div>
                 <div class="flex h-4 items-center gap-2">
-                  <Icon icon="lucide-user" class="size-4 shrink-0" />
+                  <Icon
+                    icon="lucide-user"
+                    class="size-4 shrink-0 text-ink-gray-5"
+                  />
                   <Avatar :label="item.owner" size="xs" class="shrink-0" />
                   <span class="min-w-0 truncate">{{ item.owner }}</span>
                 </div>
                 <div class="flex h-4 items-center gap-2">
-                  <Icon icon="lucide-phone" class="size-4 shrink-0" />
+                  <Icon
+                    icon="lucide-phone"
+                    class="size-4 shrink-0 text-ink-gray-5"
+                  />
                   <span class="min-w-0 truncate">{{ item.phone }}</span>
                 </div>
               </div>
