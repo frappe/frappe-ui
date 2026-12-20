@@ -1,14 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import {
-  Avatar,
-  Icon,
-  Kanban,
-  KanbanCard,
-  KanbanCards,
-  KanbanColumn,
-} from 'frappe-ui'
-import type { KanbanColumnProps, KanbanItem } from 'frappe-ui'
+import { Avatar, Icon } from 'frappe-ui'
+import { Kanban, KanbanCard, KanbanCards, KanbanColumn } from 'frappe-ui/kanban'
+import type { KanbanColumnProps, KanbanItem } from 'frappe-ui/kanban'
 
 const columns: KanbanColumnProps[] = [
   { value: 'Todo', label: 'Todo', color: 'gray' },

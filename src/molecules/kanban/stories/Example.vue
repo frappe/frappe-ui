@@ -1,20 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import {
-  Avatar,
-  Button,
-  Icon,
-  Kanban,
-  KanbanCard,
-  KanbanCards,
-  KanbanColumn,
-  Tooltip,
-} from 'frappe-ui'
+import { Avatar, Button, Icon, Tooltip } from 'frappe-ui'
+import { Kanban, KanbanCard, KanbanCards, KanbanColumn } from 'frappe-ui/kanban'
 import type {
   KanbanColumnProps,
   KanbanColumnValue,
   KanbanItem,
-} from 'frappe-ui'
+} from 'frappe-ui/kanban'
 
 const logos = import.meta.glob<string>('./assets/logo-*.png', {
   import: 'default',

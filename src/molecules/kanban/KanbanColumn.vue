@@ -81,8 +81,8 @@ import {
   shallowReactive,
   useTemplateRef,
 } from 'vue'
-import { Icon } from '../Icon'
-import { ScrollArea } from '../ScrollArea'
+import { Icon } from '../../components/Icon'
+import { ScrollArea } from '../../components/ScrollArea'
 import KanbanCards from './KanbanCards.vue'
 import {
   provideKanbanColumn,

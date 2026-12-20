@@ -57,11 +57,6 @@
 
   const kanbanEmits = [
   {
-    name: 'update:items',
-    description: 'Fired when the items changes.',
-    type: '[value: KanbanItem[]]'
-  },
-  {
     name: 'move',
     description: 'A card was dropped somewhere new, by pointer or keyboard. Not emitted for a drop in the same place.',
     type: '[move: KanbanMoveEvent]'
@@ -70,6 +65,11 @@
     name: 'activate',
     description: 'A card was clicked, or Enter was pressed on it',
     type: '[item: KanbanItem]'
+  },
+  {
+    name: 'update:items',
+    description: 'Fired when the items changes.',
+    type: '[value: KanbanItem[]]'
   }
 ]
 
@@ -158,7 +158,7 @@
 
 ### Kanban
 
-<PropsTable name="Kanban" :data="kanbanProps"/>
+<PropsTable folder="kanban" name="Kanban" :data="kanbanProps"/>
 
 <SlotsTable :data="kanbanSlots"/>
 
@@ -166,7 +166,7 @@
 
 ### KanbanColumn
 
-<PropsTable folder="Kanban" name="KanbanColumn" :data="kanbanColumnProps"/>
+<PropsTable folder="kanban" name="KanbanColumn" :data="kanbanColumnProps"/>
 
 <SlotsTable :data="kanbanColumnSlots"/>
 
@@ -176,6 +176,6 @@
 
 ### KanbanCard
 
-<PropsTable folder="Kanban" name="KanbanCard" :data="kanbanCardProps"/>
+<PropsTable folder="kanban" name="KanbanCard" :data="kanbanCardProps"/>
 
 <SlotsTable :data="kanbanCardSlots"/>

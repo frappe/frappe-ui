@@ -45,7 +45,7 @@
 
 <script setup lang="ts">
 import { computed, h, onBeforeUnmount, TransitionGroup, type VNode } from 'vue'
-import { Skeleton } from '../Skeleton'
+import { Skeleton } from '../../components/Skeleton'
 import KanbanCard from './KanbanCard.vue'
 import { useKanbanColumn, useKanbanContext } from './kanban-context'
 import type { KanbanCardsSlotProps, KanbanItem } from './types'

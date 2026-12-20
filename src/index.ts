@@ -96,7 +96,6 @@ export { default as ToastProvider } from './components/Toast/ToastProvider.vue'
 
 // Lists and collection views
 export * from './components/ItemListRow'
-export * from './components/Kanban'
 // ListView family moved to `frappe-ui/experimental` (#985, P14) — it stays
 // there, unstable, until `frappe-ui/list` reaches functional parity. See
 // v1-release/plan.md's ListView row.

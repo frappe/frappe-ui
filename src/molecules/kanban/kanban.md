@@ -1,8 +1,8 @@
 # Kanban
 
-A board with one column per stage, for moving records from stage to stage. Each
-column header shows how many records sit in that stage, so you see at a glance
-where work piles up.
+A board with one column per stage, for moving records from stage to stage, built
+from parts and imported from `frappe-ui/kanban`. Each column header shows how
+many records sit in that stage, so you see at a glance where work piles up.
 
 <ComponentPreview name="Kanban-Example" />
 
@@ -21,6 +21,10 @@ can be clicked and moved. The board draws the columns, the counts, the card
 boxes and the slot a lifted card leaves. You write everything inside the cards.
 
 ```vue
+<script setup>
+import { Kanban, KanbanColumn, KanbanCards, KanbanCard } from 'frappe-ui/kanban'
+</script>
+
 <Kanban
   v-model:items="items"
   group-by="status"
