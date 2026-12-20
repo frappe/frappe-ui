@@ -100,8 +100,8 @@ them the hover fill.
 
 ### Rows with space between
 
-`gap="sm"` leaves 4px between rows, so the open row and, on a phone, selected
-rows keep their own rounded fill.
+`gap="sm"` leaves 4px between rows instead of the default 2px, for lists
+where each row reads as its own card.
 
 <ComponentPreview name="List-Gap" />
 
@@ -182,12 +182,18 @@ apart.
 
 ### Space between rows
 
-`gap` is `none` by default: rows touch, separated by dividers. `gap="sm"` leaves
-4px between rows and centres the divider in that space. Every row's hover,
-active and selected fill is rounded at every width, so two filled rows never
-touch.
+Rows that can show a fill (clickable, selectable, active or `hoverable`) sit
+2px apart by default, so a hovered row never touches the open or a selected
+row next to it. Static rows stack edge to edge. The divider sits centred in
+the space and hides next to a filled row. Group labels and the header add no
+extra space.
 
-Virtual rows assume rows touch, so don't combine `gap` with `virtual`.
+- `gap="sm"` leaves 4px between every row and rounds every row's fill at
+  every width.
+- `gap="none"` stacks every row edge to edge, as static rows do.
+
+Virtual rows step by `rowHeight` plus the gap, so the scroll height stays
+exact.
 
 ### Row padding and gap
 

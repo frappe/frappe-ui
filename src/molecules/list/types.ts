@@ -82,10 +82,12 @@ export interface ListProps {
   rowHeight?: number
 
   /**
-   * Space between rows. `none` (the default) stacks rows edge to edge. `sm`
-   * leaves 4px between them, centres the divider in that space and rounds
-   * every row's hover, active and selected fill, so two filled rows never
-   * touch. Not for virtual rows, whose positions assume no gap.
+   * Space between rows. Unset, rows that can show a fill (clickable,
+   * selectable, active or `hoverable`) sit 2px apart so two rounded fills
+   * never touch, and static rows stack edge to edge. `sm` leaves 4px between
+   * every row and rounds them all. `none` stacks every row edge to edge. The
+   * divider sits centred in the space. Virtual rows step by `rowHeight` plus
+   * the gap.
    */
   gap?: ListGap
 }

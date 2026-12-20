@@ -70,6 +70,7 @@ const style = computed(() => {
   }
   if (props.selectable) vars['--_list-checkbox-width'] = '32px'
   if (props.rowHeight) vars['--_list-row-height'] = `${props.rowHeight}px`
+  if (props.gap === 'none') vars['--_list-row-gap'] = '0px'
   if (props.gap === 'sm') {
     vars['--_list-row-gap'] = '4px'
     vars['--_list-row-radius'] = '10px'

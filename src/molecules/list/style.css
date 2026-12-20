@@ -133,12 +133,21 @@
   width: 100%;
 }
 
-/* `gap="sm"`: 4px between rows, with the divider centred in that space, and
- * every row rounded at every width so a filled row never touches the next
- * one. A margin on the second row onward, so the list's own edges stay
- * flush. Zero specificity, so a consumer class wins. */
-:where([data-slot='list-row'] + [data-slot='list-row']) {
+/* Space between rows, as a margin on the second row onward so the list's own
+ * edges stay flush. Unset (the default), two rows that can both show a fill
+ * (interactive or hoverable) sit 2px apart so their rounded fills never
+ * touch, and static rows stack edge to edge. `gap="sm"` sets 4px between all
+ * rows and rounds every row; `gap="none"` sets 0. The divider sits centred
+ * in the space. One attribute of specificity: enough to beat preflight's
+ * `button { margin: 0 }` on clickable rows, low enough for a consumer class
+ * loaded later to win. */
+[data-slot='list-row']:where([data-slot='list-row'] + *) {
   margin-top: var(--_list-row-gap, 0px);
+}
+[data-slot='list-row']:where([data-interactive], [data-hoverable]):where(
+    :is([data-interactive], [data-hoverable])[data-slot='list-row'] + *
+  ) {
+  margin-top: var(--_list-row-gap, 2px);
 }
 :where([data-slot='list-row']) {
   border-radius: var(--_list-row-radius, 0px);
@@ -197,6 +206,14 @@
   inset-inline-end: 0;
   height: 0;
   pointer-events: none;
+}
+/* Centred in the default 2px between two rows that can show a fill. */
+:where(
+  [data-slot='list-row']:is([data-interactive], [data-hoverable])
+    + [data-slot='list-row']:is([data-interactive], [data-hoverable])
+    > [data-slot='list-divider']
+) {
+  top: calc(var(--_list-row-gap, 2px) / -2);
 }
 
 /* Between-ness is pure CSS: only a row following another row shows its

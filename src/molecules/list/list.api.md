@@ -31,7 +31,7 @@
   },
   {
     name: 'gap',
-    description: 'Space between rows. `none` (the default) stacks rows edge to edge. `sm`\nleaves 4px between them, centres the divider in that space and rounds\nevery row\'s hover, active and selected fill, so two filled rows never\ntouch. Not for virtual rows, whose positions assume no gap.',
+    description: 'Space between rows. Unset, rows that can show a fill (clickable,\nselectable, active or `hoverable`) sit 2px apart so two rounded fills\nnever touch, and static rows stack edge to edge. `sm` leaves 4px between\nevery row and rounds them all. `none` stacks every row edge to edge. The\ndivider sits centred in the space. Virtual rows step by `rowHeight` plus\nthe gap.',
     required: false,
     type: 'ListGap'
   },

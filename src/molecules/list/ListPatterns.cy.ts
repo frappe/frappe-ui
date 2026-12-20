@@ -117,10 +117,101 @@ describe('List gap', () => {
     cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'top', '-2px')
   })
 
-  it('keeps rows touching by default', () => {
+  it('keeps static rows touching by default', () => {
     cy.mount({ render: () => h(List, () => rows()) })
     cy.get('[data-slot=list-row]').eq(1).should('have.css', 'margin-top', '0px')
     cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'top', '0px')
+  })
+
+  for (const [kind, rowProps] of [
+    ['clickable', { onClick: () => {} }],
+    ['hoverable', { hoverable: true }],
+  ] as const) {
+    it(`puts 2px between ${kind} rows by default, divider centred`, () => {
+      cy.mount({ render: () => h(List, () => rows(rowProps)) })
+      cy.get('[data-slot=list-row]')
+        .eq(0)
+        .should('have.css', 'margin-top', '0px')
+      cy.get('[data-slot=list-row]')
+        .eq(1)
+        .should('have.css', 'margin-top', '2px')
+      cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'top', '-1px')
+    })
+  }
+
+  it('puts 2px between selectable rows by default', () => {
+    mountSelectable()
+    cy.get('[data-slot=list-row]').eq(1).should('have.css', 'margin-top', '2px')
+  })
+
+  it('keeps fillable rows flush with gap="none"', () => {
+    cy.mount({
+      render: () => h(List, { gap: 'none' }, () => rows({ hoverable: true })),
+    })
+    cy.get('[data-slot=list-row]').eq(1).should('have.css', 'margin-top', '0px')
+    cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'top', '0px')
+  })
+
+  it('adds no space next to a group label', () => {
+    cy.mount({
+      render: () =>
+        h(List, () => [
+          h(ListGroup, { label: 'One' }, () => rows({ hoverable: true })),
+          h(ListGroup, { label: 'Two' }, () => rows({ hoverable: true })),
+        ]),
+    })
+    cy.get('[data-slot=list-group]')
+      .eq(1)
+      .find('[data-slot=list-row]')
+      .eq(0)
+      .should('have.css', 'margin-top', '0px')
+      .then(($row) => {
+        const label = $row[0]
+          .closest('[data-slot=list-group]')!
+          .querySelector('[data-slot=list-group-header]')!
+        expect($row[0].getBoundingClientRect().top).to.equal(
+          label.getBoundingClientRect().bottom,
+        )
+      })
+  })
+
+  it('steps virtual rows by rowHeight plus the gap', () => {
+    const many = Array.from({ length: 1000 }, (_, i) => ({ name: String(i) }))
+    cy.mount({
+      render: () =>
+        h(
+          'div',
+          { style: 'height: 200px; overflow-y: auto', 'data-testid': 'vp' },
+          h(List, { rowHeight: 40 }, () =>
+            h(
+              ListRows,
+              { items: many, virtual: true },
+              {
+                default: ({ item }: { item: { name: string } }) =>
+                  h(ListRow, { value: item.name, hoverable: true }, () =>
+                    h(ListCell, () => `Row ${item.name}`),
+                  ),
+              },
+            ),
+          ),
+        ),
+    })
+    cy.get('[data-slot=list-row]').eq(1).should('have.css', 'margin-top', '2px')
+    cy.get('[data-testid=vp]').should(($vp) => {
+      expect($vp[0].scrollHeight).to.equal(1000 * 42 - 2)
+    })
+    cy.get('[data-testid=vp]').scrollTo(0, 500 * 42)
+    cy.get('[data-slot=list-row]')
+      .contains('Row 500')
+      .closest('[data-slot=list-row]')
+      .should(($row) => {
+        const vp = $row[0].closest('[data-testid=vp]')!
+        expect(
+          $row[0].getBoundingClientRect().top - vp.getBoundingClientRect().top,
+        ).to.be.closeTo(0, 0.5)
+      })
+    cy.get('[data-testid=vp]').scrollTo('bottom')
+    cy.get('[data-slot=list-row]').last().should('contain', 'Row 999')
   })
 
   it("does not reach a nested list's rows", () => {
