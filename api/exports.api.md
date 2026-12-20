@@ -704,7 +704,9 @@ const ListCell: unknown
 type ListColumns: string[] | ListColumnsByBreakpoint
 type ListColumnsByBreakpoint: ListColumnsByBreakpoint
 type ListDivider: "full" | "inset" | "none"
+type ListGap: "sm" | "none"
 const ListGroup: unknown
+type ListGroupProps: ListGroupProps
 const ListHeader: unknown
 const ListHeaderCell: unknown
 const ListHeaderCellSort: unknown
@@ -713,6 +715,8 @@ type ListProps: ListProps
 const ListRow: unknown
 type ListRowProps: ListRowProps
 const ListRows: unknown
+const ListSelectionBar: unknown
+type ListSelectionBarProps: ListSelectionBarProps
 type ListSortDirection: "asc" | "desc"
 ```
 
