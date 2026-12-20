@@ -70,6 +70,10 @@ const style = computed(() => {
   }
   if (props.selectable) vars['--_list-checkbox-width'] = '32px'
   if (props.rowHeight) vars['--_list-row-height'] = `${props.rowHeight}px`
+  if (props.gap === 'sm') {
+    vars['--_list-row-gap'] = '4px'
+    vars['--_list-row-radius'] = '10px'
+  }
   return vars
 })
 
@@ -144,6 +148,10 @@ function toggleSelection(value: string) {
     : [...selection.value, value]
 }
 
+function clearSelection() {
+  selection.value = []
+}
+
 function isActive(value: string) {
   return active.value === value
 }
@@ -189,6 +197,8 @@ provideListContext({
   hasHeader,
   isSelected,
   toggleSelection,
+  selectedCount: computed(() => selection.value.length),
+  clearSelection,
   activatable,
   isActive,
   activate,

@@ -16,6 +16,10 @@ export interface ListContext {
 
   isSelected: (value: string) => boolean
   toggleSelection: (value: string) => void
+  // Read by <ListSelectionBar>: how many values are selected, and a way to
+  // let go of all of them.
+  selectedCount: ComputedRef<number>
+  clearSelection: () => void
 
   // Header select-all. <ListRows> feeds the full selectable universe via
   // `setAllValues` — it holds the complete `items` array even when the rows are
@@ -42,4 +46,34 @@ export function provideListContext(context: ListContext) {
 
 export function useListContext() {
   return inject(listContextKey, null)
+}
+
+// What a collapsible <ListGroup> gives the rows inside it: each <ListRows>, and
+// each <ListRow> outside one, adds its row count so the header can show it.
+export interface ListGroupContext {
+  addRows: (count: () => number) => void
+}
+
+const listGroupContextKey: InjectionKey<ListGroupContext> = Symbol(
+  'frappe-ui:list-group',
+)
+
+export function provideListGroupContext(context: ListGroupContext) {
+  provide(listGroupContextKey, context)
+}
+
+export function useListGroupContext() {
+  return inject(listGroupContextKey, null)
+}
+
+// Set by <ListRows> so the rows it renders don't count themselves a second
+// time in their group.
+const listRowsKey: InjectionKey<true> = Symbol('frappe-ui:list-rows')
+
+export function provideInsideListRows() {
+  provide(listRowsKey, true)
+}
+
+export function useInsideListRows() {
+  return inject(listRowsKey, false)
 }

@@ -1,0 +1,422 @@
+import { h, ref } from 'vue'
+import Dropdown from '../../components/Dropdown/Dropdown.vue'
+import Button from '../../components/Button/Button.vue'
+import {
+  List,
+  ListCell,
+  ListGroup,
+  ListRow,
+  ListRows,
+  ListSelectionBar,
+} from './index'
+
+const items = [{ name: 'a' }, { name: 'b' }, { name: 'c' }]
+
+function rows(rowProps: Record<string, unknown> = {}) {
+  return h(ListRows, { items }, {
+    default: ({ item }: { item: { name: string } }) =>
+      h(ListRow, { value: item.name, ...rowProps }, () => [
+        h(ListCell, () => 'Lead'),
+        h(ListCell, () => `Row ${item.name}`),
+        h(ListCell, () => 'Trail'),
+      ]),
+  })
+}
+
+function mountSelectable(barProps: Record<string, unknown> = {}) {
+  const selection = ref<string[]>([])
+  cy.mount({
+    render: () =>
+      h(
+        List,
+        {
+          selectable: true,
+          selection: selection.value,
+          'onUpdate:selection': (next: string[]) => (selection.value = next),
+        },
+        () => [
+          rows(),
+          h(ListSelectionBar, barProps, {
+            actions: () => h(Button, { variant: 'ghost' }, () => 'Delete'),
+          }),
+        ],
+      ),
+  })
+  return selection
+}
+
+describe('ListSelectionBar', () => {
+  it('shows only while rows are selected, with the count and actions', () => {
+    const selection = mountSelectable()
+    cy.get('[role=toolbar]').should('not.exist')
+    cy.get('[data-slot=list-row]').eq(0).click()
+    cy.get('[role=toolbar]')
+      .should('be.visible')
+      .and('contain', '1 selected')
+      .and('contain', 'Delete')
+    // The bar floats over the last rows of a short list.
+    cy.get('[data-slot=list-row]').eq(1).click({ force: true })
+    cy.get('[role=toolbar]').should('contain', '2 selected')
+    cy.get('[role=toolbar] button[aria-label="Clear selection"]').click()
+    cy.get('[role=toolbar]').should('not.exist')
+    cy.then(() => expect(selection.value).to.deep.equal([]))
+  })
+
+  it('offers "Select all" only while fewer than `total` are selected', () => {
+    const onSelectAll = cy.spy().as('selectAll')
+    const selection = mountSelectable({ total: 3, onSelectAll })
+    cy.get('[data-slot=list-row]').eq(0).click()
+    cy.contains('[role=toolbar] button', 'Select all 3').click()
+    cy.get('@selectAll').should('have.been.calledOnce')
+    cy.then(() => (selection.value = ['a', 'b', 'c']))
+    cy.get('[role=toolbar]').should('contain', '3 selected')
+    cy.contains('[role=toolbar] button', 'Select all').should('not.exist')
+  })
+
+  it('has no "Select all" without `total`', () => {
+    mountSelectable()
+    cy.get('[data-slot=list-row]').eq(0).click()
+    cy.contains('[role=toolbar] button', 'Select all').should('not.exist')
+  })
+
+  it('clears the selection on Escape', () => {
+    const selection = mountSelectable()
+    cy.get('[data-slot=list-row]').eq(0).click()
+    cy.get('[data-slot=list-row]').eq(2).click({ force: true })
+    cy.get('[role=toolbar]').should('exist')
+    cy.get('[data-slot=list-row-checkbox]').eq(0).focus().type('{esc}')
+    cy.get('[role=toolbar]').should('not.exist')
+    cy.then(() => expect(selection.value).to.deep.equal([]))
+  })
+
+  it('spans the width with 12px insets on a phone', () => {
+    cy.viewport(375, 600)
+    mountSelectable()
+    cy.get('[data-slot=list-row]').eq(0).click()
+    cy.get('[role=toolbar]').should(($bar) => {
+      const bar = $bar[0].getBoundingClientRect()
+      const list = $bar[0].closest('[data-slot=list]')!.getBoundingClientRect()
+      expect(bar.left - list.left).to.be.closeTo(12, 0.5)
+      expect(list.right - bar.right).to.be.closeTo(12, 0.5)
+    })
+  })
+})
+
+describe('List gap', () => {
+  it('puts 4px between rows with the divider centred in it', () => {
+    cy.mount({ render: () => h(List, { gap: 'sm' }, () => rows()) })
+    cy.get('[data-slot=list-row]').eq(0).should('have.css', 'margin-top', '0px')
+    cy.get('[data-slot=list-row]').eq(1).should('have.css', 'margin-top', '4px')
+    cy.get('[data-slot=list-row]').eq(1).should('have.css', 'border-radius', '10px')
+    cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'top', '-2px')
+  })
+
+  it('keeps rows touching by default', () => {
+    cy.mount({ render: () => h(List, () => rows()) })
+    cy.get('[data-slot=list-row]').eq(1).should('have.css', 'margin-top', '0px')
+    cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'top', '0px')
+  })
+
+  it("does not reach a nested list's rows", () => {
+    cy.mount({
+      render: () =>
+        h(List, { gap: 'sm' }, () => [
+          h(ListRow, () => h(ListCell, () => h(List, () => rows()))),
+        ]),
+    })
+    cy.get('[data-slot=list] [data-slot=list] [data-slot=list-row]')
+      .eq(1)
+      .should('have.css', 'margin-top', '0px')
+  })
+})
+
+describe('ListRows empty slot', () => {
+  it('renders #empty only when there are no items', () => {
+    const list = ref<{ name: string }[]>([])
+    cy.mount({
+      render: () =>
+        h(List, () =>
+          h(
+            ListRows,
+            { items: list.value },
+            {
+              default: ({ item }: { item: { name: string } }) =>
+                h(ListRow, { value: item.name }, () => item.name),
+              empty: () => h('p', { 'data-testid': 'empty' }, 'No leads yet'),
+            },
+          ),
+        ),
+    })
+    cy.get('[data-testid=empty]').should('contain', 'No leads yet')
+    cy.then(() => (list.value = [{ name: 'x' }]))
+    cy.get('[data-testid=empty]').should('not.exist')
+    cy.get('[data-slot=list-row]').should('have.length', 1)
+  })
+})
+
+describe('ListCell reveal="hover"', () => {
+  function mountReveal() {
+    cy.mount({
+      render: () =>
+        h(List, () =>
+          ['1', '2'].map((id) =>
+            h(ListRow, { key: id, hoverable: true }, () => [
+              h(ListCell, () => 'Lead'),
+              h(ListCell, () =>
+                h('button', { class: 'absolute inset-0', 'aria-label': `Open ${id}` }),
+              ),
+              h(ListCell, { reveal: 'hover', 'data-testid': `reveal-${id}` }, () =>
+                h(
+                  Dropdown,
+                  { options: [{ label: 'Delete', onClick: () => {} }] },
+                  () => h(Button, { class: 'relative', label: `More ${id}`, icon: 'lucide-ellipsis' }),
+                ),
+              ),
+            ]),
+          ),
+        ),
+    })
+  }
+
+  it('hides the cell but keeps its space', () => {
+    mountReveal()
+    cy.get('[data-testid=reveal-1]')
+      .should('have.css', 'opacity', '0')
+      .and(($cell) => expect($cell[0].getBoundingClientRect().width).to.be.greaterThan(0))
+  })
+
+  it('shows it while the row is hovered', () => {
+    mountReveal()
+    pointer('mouseMoved', '[data-slot=list-row]:first')
+    cy.get('[data-testid=reveal-1]').should('have.css', 'opacity', '1')
+    cy.get('[data-testid=reveal-2]').should('have.css', 'opacity', '0')
+    pointerAt(0, 0)
+  })
+
+  it('shows it while keyboard focus is inside the row', () => {
+    mountReveal()
+    cy.get('button[aria-label="Open 2"]').focus()
+    cy.get('[data-testid=reveal-2]').should('have.css', 'opacity', '1')
+    cy.get('[data-testid=reveal-1]').should('have.css', 'opacity', '0')
+  })
+
+  it('stays shown while its menu is open', () => {
+    mountReveal()
+    cy.get('button[aria-label="More 1"]').click()
+    cy.get('[role=menu]').should('be.visible')
+    pointerAt(0, 0)
+    cy.get('[data-testid=reveal-1]').should('have.css', 'opacity', '1')
+  })
+
+  it('is always shown on a touch screen', () => {
+    setTouch(true)
+    mountReveal()
+    cy.get('[data-testid=reveal-1]').should('have.css', 'opacity', '1')
+    setTouch(false)
+  })
+})
+
+describe('ListRow hoverable', () => {
+  function mountRows(hoverable: boolean) {
+    cy.mount({
+      render: () =>
+        h(List, () =>
+          ['1', '2', '3'].map((id) =>
+            h(ListRow, { key: id, hoverable }, () => [
+              h(ListCell, () => 'Lead'),
+              h(ListCell, () => `Row ${id}`),
+              h(ListCell, () => 'Trail'),
+            ]),
+          ),
+        ),
+    })
+  }
+
+  it('gives a static row the hover fill, inset and divider hiding', () => {
+    // The hover fill starts at `sm`.
+    cy.viewport(1024, 600)
+    mountRows(true)
+    cy.get('[data-slot=list-row]').eq(1).should('match', 'div')
+    cy.get('[data-slot=list-row]')
+      .eq(1)
+      .should('not.have.attr', 'data-interactive')
+    cy.get('[data-slot=list-row]').eq(1).should('have.attr', 'data-hoverable')
+    cy.get('[data-slot=list-row]').eq(1).should('have.css', 'padding-inline-start', '12px')
+    pointer('mouseMoved', '[data-slot=list-row]:eq(1)')
+    cy.get('[data-slot=list-row]')
+      .eq(1)
+      .should('not.have.css', 'background-color', 'rgba(0, 0, 0, 0)')
+    cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'opacity', '0')
+    cy.get('[data-slot=list-divider]').eq(2).should('have.css', 'opacity', '0')
+    pointerAt(0, 0)
+  })
+
+  it('leaves a plain static row alone', () => {
+    mountRows(false)
+    pointer('mouseMoved', '[data-slot=list-row]:eq(1)')
+    cy.get('[data-slot=list-row]')
+      .eq(1)
+      .should('have.css', 'background-color', 'rgba(0, 0, 0, 0)')
+    cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'opacity', '1')
+    pointerAt(0, 0)
+  })
+})
+
+describe('ListGroup collapsible', () => {
+  function mountGroup() {
+    const open = ref(true)
+    cy.mount({
+      render: () =>
+        h(List, () =>
+          h(
+            ListGroup,
+            {
+              label: 'Open',
+              collapsible: true,
+              sticky: true,
+              open: open.value,
+              'onUpdate:open': (next: boolean) => (open.value = next),
+            },
+            () => rows(),
+          ),
+        ),
+    })
+    return open
+  }
+
+  it('shows a chevron and the row count, and starts open', () => {
+    mountGroup()
+    cy.get('[data-slot=list-group-header] button')
+      .should('have.attr', 'aria-expanded', 'true')
+      .and('contain', 'Open')
+    cy.get('[data-slot=list-group-count]').should('have.text', '3')
+    cy.get('[data-slot=list-group-chevron]').should('have.class', 'rotate-90')
+    cy.get('[data-slot=list-group-header]').should('have.class', 'sticky')
+  })
+
+  it('collapses and expands from the keyboard', () => {
+    const open = mountGroup()
+    cy.get('[data-slot=list-group-header] button').focus().type('{enter}')
+    cy.get('[data-slot=list-group-header] button').should(
+      'have.attr',
+      'aria-expanded',
+      'false',
+    )
+    cy.then(() => expect(open.value).to.equal(false))
+    cy.get('[data-slot=list-group-rows]').should('have.attr', 'inert')
+    cy.get('[data-slot=list-group-rows]').should(($rows) =>
+      expect($rows[0].getBoundingClientRect().height).to.equal(0),
+    )
+    cy.get('[data-slot=list-group-chevron]').should('not.have.class', 'rotate-90')
+    // The count stays while the rows are hidden.
+    cy.get('[data-slot=list-group-count]').should('have.text', '3')
+    cy.get('[data-slot=list-group-header] button').type(' ')
+    cy.get('[data-slot=list-group-header] button').should(
+      'have.attr',
+      'aria-expanded',
+      'true',
+    )
+    cy.get('[data-slot=list-group-rows]').should('not.have.attr', 'inert')
+    cy.get('[data-slot=list-group-rows]').should(($rows) =>
+      expect($rows[0].getBoundingClientRect().height).to.be.greaterThan(0),
+    )
+  })
+
+  it('counts rows passed as plain ListRow children', () => {
+    cy.mount({
+      render: () =>
+        h(List, () =>
+          h(ListGroup, { label: 'Static', collapsible: true }, () =>
+            ['1', '2'].map((id) => h(ListRow, { key: id }, () => id)),
+          ),
+        ),
+    })
+    cy.get('[data-slot=list-group-count]').should('have.text', '2')
+  })
+
+  it('has no toggle without `collapsible`', () => {
+    cy.mount({
+      render: () => h(List, () => h(ListGroup, { label: 'Plain' }, () => rows())),
+    })
+    cy.get('[data-slot=list-group-header] button').should('not.exist')
+    cy.get('[data-slot=list-group-count]').should('not.exist')
+  })
+})
+
+describe('List selected rows on a phone', () => {
+  function mountSelected() {
+    const selection = ref(['b'])
+    cy.mount({
+      render: () =>
+        h(
+          List,
+          {
+            selectable: true,
+            selection: selection.value,
+            'onUpdate:selection': (next: string[]) => (selection.value = next),
+          },
+          () => rows(),
+        ),
+    })
+  }
+
+  it('fills the selected row and hides the dividers around it below sm', () => {
+    cy.viewport(375, 600)
+    mountSelected()
+    cy.get('[data-slot=list-row][data-selected]')
+      .should('not.have.css', 'background-color', 'rgba(0, 0, 0, 0)')
+      .and('have.css', 'border-radius', '10px')
+    cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'opacity', '0')
+    cy.get('[data-slot=list-divider]').eq(2).should('have.css', 'opacity', '0')
+  })
+
+  it('shows only the checkbox from sm up', () => {
+    cy.viewport(1024, 600)
+    mountSelected()
+    cy.get('[data-slot=list-row][data-selected]').should(
+      'have.css',
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    )
+    cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'opacity', '1')
+    cy.get('[data-slot=list-divider]').eq(2).should('have.css', 'opacity', '1')
+  })
+})
+
+// `trigger('mouseover')` does not apply CSS `:hover`, so these helpers move
+// the real pointer through the Chrome DevTools Protocol (as Checkbox.cy.ts).
+type MouseEventType = 'mouseMoved'
+
+function pointer(type: MouseEventType, selector: string) {
+  cy.get(selector).then(($el) => {
+    const frame = window.top!.document.querySelector('iframe.aut-iframe')!
+    const frameRect = frame.getBoundingClientRect()
+    const scale = frameRect.width / frame.clientWidth
+    const rect = $el[0].getBoundingClientRect()
+    return dispatchPointer(
+      frameRect.left + (rect.left + rect.width / 4) * scale,
+      frameRect.top + (rect.top + rect.height / 2) * scale,
+    )
+  })
+}
+
+function pointerAt(x: number, y: number) {
+  cy.then(() => dispatchPointer(x, y))
+}
+
+function dispatchPointer(x: number, y: number) {
+  return Cypress.automation('remote:debugger:protocol', {
+    command: 'Input.dispatchMouseEvent',
+    params: { type: 'mouseMoved', x, y, button: 'none', clickCount: 0 },
+  })
+}
+
+// Touch emulation makes `(hover: none)` match.
+function setTouch(enabled: boolean) {
+  cy.then(() =>
+    Cypress.automation('remote:debugger:protocol', {
+      command: 'Emulation.setTouchEmulationEnabled',
+      params: enabled ? { enabled, maxTouchPoints: 1 } : { enabled },
+    }),
+  )
+}

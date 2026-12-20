@@ -1,5 +1,6 @@
 <template>
-  <template v-if="!virtualEnabled">
+  <slot v-if="!items.length" name="empty" />
+  <template v-else-if="!virtualEnabled">
     <template v-for="(item, index) in items" :key="getItemValue(item, index)">
       <slot
         :item="item"
@@ -25,7 +26,11 @@
 
 <script setup lang="ts" generic="T">
 import { computed, onBeforeUnmount, watch } from 'vue'
-import { useListContext } from './list-context'
+import {
+  provideInsideListRows,
+  useListContext,
+  useListGroupContext,
+} from './list-context'
 import { useVirtualRows } from './useVirtualRows'
 
 const props = defineProps<{
@@ -60,9 +65,14 @@ defineSlots<{
     selected: boolean
     active: boolean
   }) => unknown
+  /** Shown in place of the rows when `items` is empty. */
+  empty?: () => unknown
 }>()
 
 const context = useListContext()
+
+provideInsideListRows()
+useListGroupContext()?.addRows(() => props.items.length)
 
 const rowHeight = computed(() => context?.rowHeight.value)
 

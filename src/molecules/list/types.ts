@@ -1,6 +1,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 
 export type ListDivider = 'inset' | 'full' | 'none'
+export type ListGap = 'none' | 'sm'
 export type ListSortDirection = 'asc' | 'desc'
 
 /**
@@ -79,6 +80,14 @@ export interface ListProps {
    * height classes on the rows instead.
    */
   rowHeight?: number
+
+  /**
+   * Space between rows. `none` (the default) stacks rows edge to edge. `sm`
+   * leaves 4px between them, centres the divider in that space and rounds
+   * every row's hover, active and selected fill, so two filled rows never
+   * touch. Not for virtual rows, whose positions assume no gap.
+   */
+  gap?: ListGap
 }
 
 export interface ListRowProps {
@@ -99,6 +108,40 @@ export interface ListRowProps {
 
   /** Fired when the row is activated, unless selection mode claims the click. */
   onClick?: (event: MouseEvent) => void
+
+  /**
+   * Gives a static row the hover fill and content inset of a clickable row,
+   * and hides the dividers around it while it is hovered. For a row that
+   * stretches a button over itself so it can hold other buttons too.
+   */
+  hoverable?: boolean
+}
+
+export interface ListGroupProps {
+  /** Section label shown in the group header. Overridden by the #label slot. */
+  label?: string
+
+  /**
+   * Pin the group header to the top of the scroll container while its rows
+   * scroll under it. Off by default.
+   */
+  sticky?: boolean
+
+  /**
+   * Turns the label row into a toggle that shows or hides the group's rows,
+   * with a chevron and a count of the rows. Bind `v-model:open` to control
+   * it; groups start open.
+   */
+  collapsible?: boolean
+}
+
+export interface ListSelectionBarProps {
+  /**
+   * Every row the selection could cover, including rows not loaded yet. When
+   * set and fewer rows are selected, the bar shows a "Select all" button that
+   * emits `select-all`.
+   */
+  total?: number
 }
 
 export interface ListHeaderCellSortProps {

@@ -30,6 +30,12 @@
     type: 'number'
   },
   {
+    name: 'gap',
+    description: 'Space between rows. `none` (the default) stacks rows edge to edge. `sm`\nleaves 4px between them, centres the divider in that space and rounds\nevery row\'s hover, active and selected fill, so two filled rows never\ntouch. Not for virtual rows, whose positions assume no gap.',
+    required: false,
+    type: 'ListGap'
+  },
+  {
     name: 'selection',
     description: 'The checkbox-selected row values, when `selectable` reveals the checkbox\ncolumn. Two-way — toggling a row\'s checkbox updates this set.',
     required: false,
@@ -89,6 +95,12 @@
     description: 'Fired when the row is activated, unless selection mode claims the click.',
     required: false,
     type: '((event: MouseEvent) => void)'
+  },
+  {
+    name: 'hoverable',
+    description: 'Gives a static row the hover fill and content inset of a clickable row,\nand hides the dividers around it while it is hovered. For a row that\nstretches a button over itself so it can hold other buttons too.',
+    required: false,
+    type: 'boolean'
   }
 ]
 
@@ -97,6 +109,15 @@
     name: 'default',
     description: 'The row\'s cells — `<ListCell>` elements, or feed content directly.',
     type: 'any'
+  }
+]
+
+  const listCellProps = [
+  {
+    name: 'reveal',
+    description: '`hover` hides the cell\'s content until the row is hovered or holds\nkeyboard focus, keeping its space so nothing shifts. It stays visible\nwhile a menu opened from it is open, and always on touch screens.',
+    required: false,
+    type: '"hover"'
   }
 ]
 
@@ -207,6 +228,11 @@
     name: 'default',
     description: 'One render per item. `active` and `selected` are independent row states.',
     type: '{ item: T; index: number; value: string; selected: boolean; active: boolean; }'
+  },
+  {
+    name: 'empty',
+    description: 'Shown in place of the rows when `items` is empty.',
+    type: 'any'
   }
 ]
 
@@ -222,19 +248,65 @@
     description: 'Pin the group header to the top of the scroll container while its rows\nscroll under it. Off by default.',
     required: false,
     type: 'boolean'
+  },
+  {
+    name: 'collapsible',
+    description: 'Turns the label row into a toggle that shows or hides the group\'s rows,\nwith a chevron and a count of the rows. Bind `v-model:open` to control\nit; groups start open.',
+    required: false,
+    type: 'boolean'
+  },
+  {
+    name: 'open',
+    description: 'Whether a collapsible group shows its rows. Starts open.',
+    required: false,
+    type: 'boolean',
+    default: 'true'
   }
 ]
 
   const listGroupSlots = [
   {
     name: 'default',
-    description: 'The group\'s rows — `<ListRow>` elements.',
+    description: 'The group\'s rows — `<ListRows>` or `<ListRow>` elements.',
     type: 'any'
   },
   {
     name: 'label',
     description: 'Replaces the group label.',
     type: 'any'
+  }
+]
+
+  const listGroupEmits = [
+  {
+    name: 'update:open',
+    description: 'Fired when the open state changes.',
+    type: '[value: boolean]'
+  }
+]
+
+  const listSelectionBarProps = [
+  {
+    name: 'total',
+    description: 'Every row the selection could cover, including rows not loaded yet. When\nset and fewer rows are selected, the bar shows a "Select all" button that\nemits `select-all`.',
+    required: false,
+    type: 'number'
+  }
+]
+
+  const listSelectionBarSlots = [
+  {
+    name: 'actions',
+    description: 'Bulk actions for the selected rows, such as ghost `Button`s.',
+    type: 'any'
+  }
+]
+
+  const listSelectionBarEmits = [
+  {
+    name: 'select-all',
+    description: '"Select all" was clicked. Select every row, loaded or not.',
+    type: '[]'
   }
 ]
 </script>
@@ -256,6 +328,8 @@
 <SlotsTable :data="listRowSlots"/>
 
 ### ListCell
+
+<PropsTable folder="list" name="ListCell" :data="listCellProps"/>
 
 <SlotsTable :data="listCellSlots"/>
 
@@ -286,3 +360,13 @@
 <PropsTable folder="list" name="ListGroup" :data="listGroupProps"/>
 
 <SlotsTable :data="listGroupSlots"/>
+
+<EmitsTable :data="listGroupEmits"/>
+
+### ListSelectionBar
+
+<PropsTable folder="list" name="ListSelectionBar" :data="listSelectionBarProps"/>
+
+<SlotsTable :data="listSelectionBarSlots"/>
+
+<EmitsTable :data="listSelectionBarEmits"/>

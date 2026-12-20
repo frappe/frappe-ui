@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import postcss from 'postcss'
 import tailwind from 'tailwindcss'
-import { listScreens, listColumnRules } from './listColumns.js'
+import {
+  listScreens,
+  listColumnRules,
+  listSelectedRowRules,
+} from './listColumns.js'
 import preset from './preset.js'
 
 const PRESET_SCREENS = {
@@ -354,5 +358,23 @@ describe('the preset, built against an app config', () => {
       '--_list-columns: var(--_list-tier-band, ' +
         'var(--_list-tier-md, var(--_list-columns-base)))',
     )
+  })
+})
+
+describe('listSelectedRowRules', () => {
+  it("hides a selected row's dividers below the app's own sm", () => {
+    const rules = listSelectedRowRules({ ...PRESET_SCREENS, sm: '600px' })
+    const [query] = Object.keys(rules)
+    expect(query).toBe('@media not all and (min-width: 600px)')
+    const [selector] = Object.keys(rules[query])
+    expect(selector).toContain("[data-slot='list-row'][data-selected] [data-slot='list-divider']")
+    expect(selector).toContain(
+      "[data-slot='list-row'][data-selected] + [data-slot='list-row'] [data-slot='list-divider']",
+    )
+  })
+
+  it('emits nothing when sm is not a plain width', () => {
+    expect(listSelectedRowRules({ sm: { min: '640px', max: '767px' } })).toEqual({})
+    expect(listSelectedRowRules({ md: '768px' })).toEqual({})
   })
 })

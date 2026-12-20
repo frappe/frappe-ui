@@ -132,6 +132,31 @@ export function listColumnRules(screens) {
   return rules
 }
 
+/**
+ * Below the app's `sm`, a selected list row takes a fill (a class on the row,
+ * `max-sm:bg-surface-gray-2`), and the dividers on both sides of it hide so
+ * the fill reads as one rounded surface. The divider below a row belongs to
+ * the next row, which a class on the selected row cannot reach, so the rule
+ * lives here, under the same query as Tailwind's own `max-sm:` variant.
+ * Emits nothing when `sm` is not a plain width.
+ *
+ * The extra `[data-slot='list']` ancestor out-ranks the family's
+ * `list-row + list-row` divider rule, whatever order the stylesheets load in.
+ *
+ * @param {Record<string, unknown>} screens resolved `theme('screens')`
+ */
+export function listSelectedRowRules(screens) {
+  const sm = screens?.sm
+  if (typeof sm !== 'string') return {}
+  const row = "[data-slot='list'] [data-slot='list-row'][data-selected]"
+  return {
+    [`@media not all and (min-width: ${sm})`]: {
+      [`${row} [data-slot='list-divider'], ${row} + [data-slot='list-row'] [data-slot='list-divider']`]:
+        { opacity: '0' },
+    },
+  }
+}
+
 // The shapes `screens` accepts, flattened to the one Tailwind normalizes them
 // to: `{ name, values: [{ min, max, raw }] }`. Mirrors Tailwind's own
 // `normalizeScreens`, including naming an array entry after its own value.

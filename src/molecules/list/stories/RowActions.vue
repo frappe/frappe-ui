@@ -57,15 +57,11 @@ function toggleStar(id: string) {
     <!-- A row is one interactive element, so these rows stay static: the
          content cell stretches an "open" button over the row (rows are
          `position: relative`) and the star button layers above it with
-         `relative` — the overlay's sibling, so no stopPropagation. The
-         hover/active classes and list-row-px-3 restore the interactive look
-         and inset a static row doesn't get for free. -->
-    <List class="list-row-px-3" :row-height="48">
-      <ListRow
-        v-for="doc in documents"
-        :key="doc.id"
-        class="active:bg-surface-gray-2 sm:rounded-[10px] sm:hover:bg-surface-gray-1"
-      >
+         `relative` — the overlay's sibling, so no stopPropagation.
+         `hoverable` gives the static rows the hover fill and inset of a
+         clickable row. -->
+    <List :row-height="48">
+      <ListRow v-for="doc in documents" :key="doc.id" hoverable>
         <ListCell>
           <span
             :class="doc.icon"

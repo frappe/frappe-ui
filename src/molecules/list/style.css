@@ -32,6 +32,8 @@
   --_list-columns: var(--_list-columns-base);
   --_list-checkbox-width: initial;
   --_list-row-height: initial;
+  --_list-row-gap: initial;
+  --_list-row-radius: initial;
   /* The `columns` keys the rules above actually read — here, only `base`. The
    * preset overrides this with `base` plus every app screen it emitted a tier
    * for. A dev-only check in List.vue reads it back to catch a key that names
@@ -123,9 +125,20 @@
  * inset from the surface edge. Override via --list-row-padding-x. Width lives
  * here (not as a class) so a consumer class can narrow the hover surface when
  * a design calls for it. */
-:where([data-slot='list-row'][data-interactive]) {
+:where([data-slot='list-row'][data-interactive], [data-slot='list-row'][data-hoverable]) {
   --_list-row-pad: var(--list-row-padding-x, 0.75rem);
   width: 100%;
+}
+
+/* `gap="sm"`: 4px between rows, with the divider centred in that space, and
+ * every row rounded at every width so a filled row never touches the next
+ * one. A margin on the second row onward, so the list's own edges stay
+ * flush. Zero specificity, so a consumer class wins. */
+:where([data-slot='list-row'] + [data-slot='list-row']) {
+  margin-top: var(--_list-row-gap, 0px);
+}
+:where([data-slot='list-row']) {
+  border-radius: var(--_list-row-radius, 0px);
 }
 
 :where([data-slot='list-row-checkbox'], [data-slot='list-header-checkbox']) {
@@ -176,7 +189,7 @@
    * placement in an axis anchors to the padding box in that axis, so top: 0
    * is the row's own top edge. Anchoring to grid-row 1 would put the divider
    * below the row's padding-top, displacing it into padded rows. */
-  top: 0;
+  top: calc(var(--_list-row-gap, 0px) / -2);
   inset-inline-start: 0;
   inset-inline-end: 0;
   height: 0;
@@ -195,9 +208,14 @@
 }
 
 /* Hover hides both edges of the hovered row so the rounded hover surface
- * floats free. Gated on data-interactive so static rows keep dividers. */
+ * floats free. Gated on data-interactive and data-hoverable so plain static
+ * rows keep their dividers. */
 [data-slot='list-row'][data-interactive]:hover [data-slot='list-divider'],
 [data-slot='list-row'][data-interactive]:hover
+  + [data-slot='list-row']
+  [data-slot='list-divider'],
+[data-slot='list-row'][data-hoverable]:hover [data-slot='list-divider'],
+[data-slot='list-row'][data-hoverable]:hover
   + [data-slot='list-row']
   [data-slot='list-divider'] {
   opacity: 0;
@@ -211,4 +229,59 @@
   + [data-slot='list-row']
   [data-slot='list-divider'] {
   opacity: 0;
+}
+
+/* `<ListCell reveal="hover">`: invisible but still taking its space, so the
+ * row never shifts, until the row is hovered, holds keyboard focus, or a menu
+ * opened from the cell is still open. Always shown where there is no hover. */
+[data-slot='list-cell'][data-reveal='hover'] {
+  opacity: 0;
+  transition: opacity 100ms;
+}
+[data-slot='list-row']:hover [data-slot='list-cell'][data-reveal='hover'],
+[data-slot='list-row']:focus-visible [data-slot='list-cell'][data-reveal='hover'],
+[data-slot='list-row']:has(:focus-visible)
+  [data-slot='list-cell'][data-reveal='hover'],
+[data-slot='list-cell'][data-reveal='hover']:has([aria-expanded='true']) {
+  opacity: 1;
+}
+@media (hover: none) {
+  [data-slot='list-cell'][data-reveal='hover'] {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='list-cell'][data-reveal='hover'] {
+    transition: none;
+  }
+}
+
+/* A collapsible group's chevron hangs in the checkbox column when the list
+ * has one, so the label stays over the row text. Without one it sits before
+ * the label with a 4px gap. */
+:where([data-slot='list-group-chevron']) {
+  margin-inline-start: calc(-1 * var(--_list-checkbox-width, 0px));
+  margin-inline-end: max(0.25rem, calc(var(--_list-checkbox-width, 0px) - 1rem));
+  transition:
+    margin 200ms ease-out,
+    transform 150ms ease-out;
+}
+
+/* The rows of a collapsible group fold by animating one grid track between
+ * its content height and zero. */
+:where([data-slot='list-group-rows']) {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 150ms ease-out;
+}
+:where([data-slot='list-group-rows'][data-state='closed']) {
+  grid-template-rows: 0fr;
+}
+:where([data-slot='list-group-rows'] > *) {
+  min-height: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where([data-slot='list-group-rows'], [data-slot='list-group-chevron']) {
+    transition: none;
+  }
 }

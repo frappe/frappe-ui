@@ -4,17 +4,24 @@
     data-slot="list-row"
     :role="context?.hasHeader.value ? 'row' : 'listitem'"
     :data-interactive="interactive || undefined"
+    :data-hoverable="hoverable || undefined"
     :data-selected="selected || undefined"
     :data-state="active ? 'active' : 'inactive'"
     :aria-current="active || undefined"
     :type="tag === 'button' ? 'button' : undefined"
     :class="[
-      interactive && 'cursor-pointer select-none sm:rounded-[10px]',
+      interactive && 'cursor-pointer select-none',
+      (interactive || hoverable) && 'sm:rounded-[10px]',
       // Active is a persistent, stronger surface; suppress the hover/active
       // wash on it so pointing at the open row doesn't read as de-selecting it.
       active
         ? 'bg-surface-gray-3'
-        : interactive && 'active:bg-surface-gray-2 sm:hover:bg-surface-gray-1',
+        : (interactive || hoverable) &&
+          'active:bg-surface-gray-2 sm:hover:bg-surface-gray-1',
+      // A phone has no hover to show the checkbox column's state at a glance,
+      // so a selected row takes a fill there. From `sm` up the checkbox alone
+      // shows it. The dividers around it hide in the preset's media rule.
+      selected && !active && 'max-sm:rounded-5 max-sm:bg-surface-gray-2',
     ]"
   >
     <slot />
@@ -76,6 +83,7 @@ const NativeElement = defineComponent({
 const props = defineProps<{
   tag: 'a' | 'button' | 'div'
   value?: string
+  hoverable?: boolean
 }>()
 
 const context = useListContext()
