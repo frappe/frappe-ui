@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Icon } from 'frappe-ui'
+import { Button, Icon, Tooltip } from 'frappe-ui'
 import { Kanban, KanbanCard, KanbanCards, KanbanColumn } from 'frappe-ui/kanban'
 import type {
   KanbanColumnProps,
+  KanbanColumnValue,
   KanbanItem,
   KanbanMoveEvent,
 } from 'frappe-ui/kanban'
@@ -65,6 +66,20 @@ const candidates = ref<KanbanItem[]>([
   },
 ])
 
+let next = 8
+function addCandidate(status: KanbanColumnValue) {
+  candidates.value = [
+    ...candidates.value,
+    {
+      name: `C-${next++}`,
+      title: 'New candidate',
+      role: 'Open role',
+      applied: 'Dec 20',
+      status,
+    },
+  ]
+}
+
 const lastMove = ref('')
 
 // The board emits the move; the page decides what to keep. Here it updates
@@ -94,6 +109,17 @@ function onMove({ item, from, to, index }: KanbanMoveEvent) {
         :key="column.value"
         v-bind="column"
       >
+        <template #header-actions>
+          <Tooltip text="Add candidate">
+            <Button
+              variant="ghost"
+              size="xs"
+              icon="lucide-plus"
+              label="Add candidate"
+              @click="addCandidate(column.value)"
+            />
+          </Tooltip>
+        </template>
         <KanbanCards v-slot="{ item }">
           <KanbanCard :item="item">
             <!-- Cancels the card's padding, so the head's rule spans it. -->

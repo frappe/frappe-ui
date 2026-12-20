@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Avatar, Icon } from 'frappe-ui'
+import { Avatar, Button, Icon, Tooltip } from 'frappe-ui'
 import { Kanban, KanbanCard, KanbanCards, KanbanColumn } from 'frappe-ui/kanban'
-import type { KanbanColumnProps, KanbanItem } from 'frappe-ui/kanban'
+import type {
+  KanbanColumnProps,
+  KanbanColumnValue,
+  KanbanItem,
+} from 'frappe-ui/kanban'
 
 const columns: KanbanColumnProps[] = [
   { value: 'Todo', label: 'Todo', color: 'gray' },
@@ -15,6 +19,17 @@ const tasks = (): KanbanItem[] => [
   { name: 'T-2', title: 'Book the venue', due: 'Dec 18', overdue: true, assignee: 'Rahul Mehta', status: 'Todo' },
   { name: 'T-3', title: 'Send invites', due: 'Dec 16', assignee: 'Mei Lin', status: 'Done' },
 ]
+
+let next = 4
+function addTask(items: KanbanItem[], status: KanbanColumnValue) {
+  items.push({
+    name: `T-${next++}`,
+    title: 'New task',
+    due: 'Dec 24',
+    assignee: 'Asha Rao',
+    status,
+  })
+}
 
 const boards = [
   { variant: 'ghost', label: 'Ghost, the default', items: ref(tasks()) },
@@ -41,6 +56,17 @@ const boards = [
             :key="column.value"
             v-bind="column"
           >
+            <template #header-actions>
+              <Tooltip text="Add task">
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  icon="lucide-plus"
+                  label="Add task"
+                  @click="addTask(board.items.value, column.value)"
+                />
+              </Tooltip>
+            </template>
             <KanbanCards v-slot="{ item }">
               <KanbanCard :item="item">
                 <!-- Cancels the card's padding, so the head's rule spans it. -->

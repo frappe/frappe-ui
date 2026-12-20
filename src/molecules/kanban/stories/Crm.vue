@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Avatar, Button, Icon } from 'frappe-ui'
+import { Avatar, Button, Icon, Tooltip } from 'frappe-ui'
 import { Kanban, KanbanCard, KanbanCards, KanbanColumn } from 'frappe-ui/kanban'
 import type {
   KanbanColumnProps,
@@ -58,6 +58,17 @@ function addLead(stage: KanbanColumnValue) {
         :key="column.value"
         v-bind="column"
       >
+        <template #header-actions>
+          <Tooltip text="Add lead">
+            <Button
+              variant="ghost"
+              size="xs"
+              icon="lucide-plus"
+              label="Add lead"
+              @click="addLead(column.value)"
+            />
+          </Tooltip>
+        </template>
         <KanbanCards v-slot="{ item }">
           <KanbanCard :item="item">
             <!-- Cancels the card's padding, so the head's rule spans it. -->
@@ -111,15 +122,6 @@ function addLead(stage: KanbanColumnValue) {
             </div>
           </KanbanCard>
         </KanbanCards>
-        <template #footer>
-          <Button
-            variant="ghost"
-            icon-left="lucide-plus"
-            label="Add lead"
-            class="w-full justify-start"
-            @click="addLead(column.value)"
-          />
-        </template>
       </KanbanColumn>
     </Kanban>
   </div>

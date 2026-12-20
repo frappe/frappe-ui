@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Avatar, Button, Icon, Rating } from 'frappe-ui'
+import { Avatar, Button, Icon, Rating, Tooltip } from 'frappe-ui'
 import { Kanban, KanbanCard, KanbanCards, KanbanColumn } from 'frappe-ui/kanban'
 import type {
   KanbanColumnProps,
@@ -49,6 +49,17 @@ function addApplicant(status: KanbanColumnValue) {
         :key="column.value"
         v-bind="column"
       >
+        <template #header-actions>
+          <Tooltip text="Add applicant">
+            <Button
+              variant="ghost"
+              size="xs"
+              icon="lucide-plus"
+              label="Add applicant"
+              @click="addApplicant(column.value)"
+            />
+          </Tooltip>
+        </template>
         <KanbanCards v-slot="{ item }">
           <KanbanCard :item="item">
             <!-- Cancels the card's padding, so the head's rule spans it. -->
@@ -107,15 +118,6 @@ function addApplicant(status: KanbanColumnValue) {
             </div>
           </KanbanCard>
         </KanbanCards>
-        <template #footer>
-          <Button
-            variant="ghost"
-            icon-left="lucide-plus"
-            label="Add applicant"
-            class="w-full justify-start"
-            @click="addApplicant(column.value)"
-          />
-        </template>
       </KanbanColumn>
     </Kanban>
   </div>

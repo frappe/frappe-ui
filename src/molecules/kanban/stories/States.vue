@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Button, Icon, TabButtons } from 'frappe-ui'
+import { Button, Icon, TabButtons, Tooltip } from 'frappe-ui'
 import { Kanban, KanbanCard, KanbanCards, KanbanColumn } from 'frappe-ui/kanban'
 import type { KanbanColumnProps, KanbanItem } from 'frappe-ui/kanban'
 
@@ -100,6 +100,17 @@ const items = computed(() => {
         :key="column.value"
         v-bind="column"
       >
+        <template #header-actions>
+          <Tooltip text="Add ticket">
+            <Button
+              variant="ghost"
+              size="xs"
+              icon="lucide-plus"
+              label="Add ticket"
+              :disabled="state === 'disabled'"
+            />
+          </Tooltip>
+        </template>
         <KanbanCards v-slot="{ item }">
           <KanbanCard :item="item">
             <!-- Cancels the card's padding, so the head's rule spans it. -->
@@ -134,15 +145,6 @@ const items = computed(() => {
             </div>
           </KanbanCard>
         </KanbanCards>
-        <template #footer>
-          <Button
-            variant="ghost"
-            icon-left="lucide-plus"
-            label="Add ticket"
-            class="w-full justify-start"
-            :disabled="state === 'disabled'"
-          />
-        </template>
       </KanbanColumn>
     </Kanban>
   </div>
