@@ -655,4 +655,66 @@ describe('<Kanban />', () => {
       expect(dropped).to.contain('kanban-landed')
     })
   })
+
+  it('fills subtle columns in gray and leaves ghost columns bare', () => {
+    const mountVariant = (variant?: 'ghost' | 'subtle') =>
+      cy.mount({
+        render: () =>
+          h('div', { style: 'height: 400px; width: 900px' }, [
+            h(Kanban, { groupBy: 'stage', items: [], variant }, () =>
+              renderColumns(columns),
+            ),
+          ]),
+      })
+    const background = (callback: (color: string) => void) =>
+      cy
+        .get('[data-slot="kanban-column"]')
+        .first()
+        .then(($c) => callback(getComputedStyle($c[0]).backgroundColor))
+
+    mountVariant()
+    cy.get('[data-slot="kanban-column"]')
+      .first()
+      .should('have.attr', 'data-variant', 'ghost')
+    background((color) => expect(color).to.equal('rgba(0, 0, 0, 0)'))
+
+    mountVariant('subtle')
+    cy.get('[data-slot="kanban-column"]')
+      .first()
+      .should('have.attr', 'data-variant', 'subtle')
+      .and('have.class', 'bg-surface-gray-1')
+    background((color) => expect(color).not.to.equal('rgba(0, 0, 0, 0)'))
+  })
+
+  it('washes only the ghost column a held card is over', () => {
+    mountBoard()
+    cy.get(card('a')).trigger('pointerdown', {
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 40,
+      clientY: 60,
+    })
+    cy.window().then((win) => {
+      const r = document.querySelector(column('Doing'))!.getBoundingClientRect()
+      win.dispatchEvent(
+        new PointerEvent('pointermove', {
+          clientX: r.left + 40,
+          clientY: r.top + 120,
+        }),
+      )
+    })
+    cy.get(column('Doing')).should('have.attr', 'data-over')
+    cy.get(column('Todo')).should('not.have.attr', 'data-over')
+    // The wash fades in over 150ms.
+    cy.get(column('Doing')).should(($c) =>
+      expect(getComputedStyle($c[0], '::before').opacity).to.equal('1'),
+    )
+    cy.get(column('Todo')).should(($c) =>
+      expect(getComputedStyle($c[0], '::before').opacity).to.equal('0'),
+    )
+    cy.window().then((win) =>
+      win.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })),
+    )
+    cy.get('[data-slot="kanban-drag-preview"]').should('not.exist')
+  })
 })

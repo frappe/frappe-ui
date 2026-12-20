@@ -1,8 +1,10 @@
 <template>
   <div
     v-if="preview"
-    class="kanban-lift rounded-6 border bg-surface-elevation-1 p-3 shadow-lg transition-[transform,box-shadow] duration-[180ms] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none"
-    :class="ctx.lifted.settling ? 'shadow-none' : '-rotate-2 scale-[1.02]'"
+    class="kanban-lift rounded-6 bg-surface-elevation-1 p-3 transition-[transform,box-shadow] duration-[180ms] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none dark:bg-surface-elevation-2"
+    :class="
+      ctx.lifted.settling ? REST_SHADOW : '-rotate-2 scale-[1.02] shadow-lg'
+    "
   >
     <slot><KanbanCardBody :item="item" :item-key="ctx.itemKey()" /></slot>
   </div>
@@ -15,9 +17,9 @@
     :data-state="held ? ctx.drag.state.mode : undefined"
     tabindex="0"
     :aria-describedby="ctx.disabled() ? undefined : ctx.instructionsId"
-    class="shrink-0 rounded-6 border bg-surface-elevation-1 p-3 text-start [-webkit-touch-callout:none] outline-none transition-[border-color,box-shadow,transform] motion-reduce:transition-none hover:border-outline-gray-2 data-[pressed]:scale-[0.98] data-[pressed]:border-outline-gray-2 focus-visible:focus-ring"
+    class="shrink-0 rounded-6 bg-surface-elevation-1 p-3 text-start [-webkit-touch-callout:none] outline-none transition-[box-shadow,transform] motion-reduce:transition-none hover:shadow data-[pressed]:scale-[0.98] focus-visible:focus-ring dark:bg-surface-elevation-2"
     :class="[
-      held && 'border-outline-gray-3 shadow-lg',
+      held ? 'shadow-lg' : REST_SHADOW,
       (held || key === ctx.drag.landedKey.value) && 'kanban-landed',
       ctx.disabled() ? 'cursor-pointer' : 'cursor-grab',
     ]"
@@ -43,6 +45,12 @@ defineSlots<{
   /** The card's content. Without it, the item's `title` and `subtitle`. */
   default?: () => unknown
 }>()
+
+// A card at rest: a soft drop and a faint ring at 14%, no outline. The
+// library's `shadow-sm` rings at 20% with a highlight that reads as a line
+// under the card in light mode, so dark mode alone uses it.
+const REST_SHADOW =
+  'shadow-[0_1px_3px_rgba(0,0,0,0.14),0_0_1px_rgba(0,0,0,0.14)] dark:shadow-sm'
 
 const ctx = useKanbanContext()
 // Inside the drag preview, the card draws the copy under the pointer. The

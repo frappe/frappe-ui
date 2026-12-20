@@ -4,6 +4,7 @@ import type {
   KanbanCardsSlotProps,
   KanbanColumnProps,
   KanbanItem,
+  KanbanProps,
 } from './types'
 
 /** A column as the board knows it, registered by `KanbanColumn`. */
@@ -18,6 +19,7 @@ export interface KanbanColumnEntry {
 export interface KanbanContext {
   drag: KanbanDrag
   itemKey: () => string
+  variant: () => NonNullable<KanbanProps['variant']>
   /** Size of the card lifted by a pointer, which its slot keeps. */
   lifted: { width: number; height: number; settling: boolean }
   loading: () => boolean

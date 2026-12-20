@@ -5,4 +5,6 @@
 Kanban: a new board with one column per stage, built from parts: `Kanban`,
 `KanbanColumn`, `KanbanCards` and `KanbanCard`. Cards move between and within
 columns by pointer, touch or keyboard; each column shows its count, and `@move`
-(or `v-model:items`) reports where a card landed.
+(or `v-model:items`) reports where a card landed. `variant` draws the columns
+`ghost` (the default, washed on hover and while a card is over them) or `subtle`
+(gray).

@@ -34,6 +34,7 @@ import { useId } from '../../utils/useId'
 import type { KanbanEmits, KanbanItem, KanbanProps } from './types'
 
 const props = withDefaults(defineProps<KanbanProps>(), {
+  variant: 'ghost',
   itemKey: 'name',
   loading: false,
   disabled: false,
@@ -121,6 +122,7 @@ function onCardClick(event: MouseEvent, item: KanbanItem) {
 provideKanbanContext({
   drag,
   itemKey: () => props.itemKey,
+  variant: () => props.variant,
   lifted: pointer.size,
   loading: () => props.loading,
   disabled: () => props.disabled,

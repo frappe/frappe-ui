@@ -6,6 +6,13 @@
 
   const kanbanProps = [
   {
+    name: 'variant',
+    description: 'How columns are drawn. `ghost` has no background and washes the column\nunder the pointer or a held card; `subtle` fills every column in gray.',
+    required: false,
+    type: '"ghost" | "subtle"',
+    default: '"ghost"'
+  },
+  {
     name: 'groupBy',
     description: 'Name of the item field that holds its column\'s `value`',
     required: true,

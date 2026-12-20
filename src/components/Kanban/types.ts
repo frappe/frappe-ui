@@ -19,6 +19,12 @@ export interface KanbanMoveEvent {
 }
 
 export interface KanbanProps {
+  /**
+   * How columns are drawn. `ghost` has no background and washes the column
+   * under the pointer or a held card; `subtle` fills every column in gray.
+   * @default 'ghost'
+   */
+  variant?: 'ghost' | 'subtle'
   /** Name of the item field that holds its column's `value` */
   groupBy: string
   /**
