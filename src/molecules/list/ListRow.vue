@@ -18,7 +18,7 @@
     tag="a"
     :href="safeHref(href)"
     :value="value"
-      :hoverable="hoverable"
+    :hoverable="hoverable"
     @click="onClick"
   >
     <slot />
@@ -27,7 +27,7 @@
     v-else
     :tag="isInteractive() ? 'button' : 'div'"
     :value="value"
-      :hoverable="hoverable"
+    :hoverable="hoverable"
     @click="onClick"
   >
     <slot />

@@ -13,14 +13,18 @@ import {
 const items = [{ name: 'a' }, { name: 'b' }, { name: 'c' }]
 
 function rows(rowProps: Record<string, unknown> = {}) {
-  return h(ListRows, { items }, {
-    default: ({ item }: { item: { name: string } }) =>
-      h(ListRow, { value: item.name, ...rowProps }, () => [
-        h(ListCell, () => 'Lead'),
-        h(ListCell, () => `Row ${item.name}`),
-        h(ListCell, () => 'Trail'),
-      ]),
-  })
+  return h(
+    ListRows,
+    { items },
+    {
+      default: ({ item }: { item: { name: string } }) =>
+        h(ListRow, { value: item.name, ...rowProps }, () => [
+          h(ListCell, () => 'Lead'),
+          h(ListCell, () => `Row ${item.name}`),
+          h(ListCell, () => 'Trail'),
+        ]),
+    },
+  )
 }
 
 function mountSelectable(barProps: Record<string, unknown> = {}) {
@@ -107,7 +111,9 @@ describe('List gap', () => {
     cy.mount({ render: () => h(List, { gap: 'sm' }, () => rows()) })
     cy.get('[data-slot=list-row]').eq(0).should('have.css', 'margin-top', '0px')
     cy.get('[data-slot=list-row]').eq(1).should('have.css', 'margin-top', '4px')
-    cy.get('[data-slot=list-row]').eq(1).should('have.css', 'border-radius', '10px')
+    cy.get('[data-slot=list-row]')
+      .eq(1)
+      .should('have.css', 'border-radius', '10px')
     cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'top', '-2px')
   })
 
@@ -163,14 +169,25 @@ describe('ListCell reveal="hover"', () => {
             h(ListRow, { key: id, hoverable: true }, () => [
               h(ListCell, () => 'Lead'),
               h(ListCell, () =>
-                h('button', { class: 'absolute inset-0', 'aria-label': `Open ${id}` }),
+                h('button', {
+                  class: 'absolute inset-0',
+                  'aria-label': `Open ${id}`,
+                }),
               ),
-              h(ListCell, { reveal: 'hover', 'data-testid': `reveal-${id}` }, () =>
-                h(
-                  Dropdown,
-                  { options: [{ label: 'Delete', onClick: () => {} }] },
-                  () => h(Button, { class: 'relative', label: `More ${id}`, icon: 'lucide-ellipsis' }),
-                ),
+              h(
+                ListCell,
+                { reveal: 'hover', 'data-testid': `reveal-${id}` },
+                () =>
+                  h(
+                    Dropdown,
+                    { options: [{ label: 'Delete', onClick: () => {} }] },
+                    () =>
+                      h(Button, {
+                        class: 'relative',
+                        label: `More ${id}`,
+                        icon: 'lucide-ellipsis',
+                      }),
+                  ),
               ),
             ]),
           ),
@@ -182,7 +199,9 @@ describe('ListCell reveal="hover"', () => {
     mountReveal()
     cy.get('[data-testid=reveal-1]')
       .should('have.css', 'opacity', '0')
-      .and(($cell) => expect($cell[0].getBoundingClientRect().width).to.be.greaterThan(0))
+      .and(($cell) =>
+        expect($cell[0].getBoundingClientRect().width).to.be.greaterThan(0),
+      )
   })
 
   it('shows it while the row is hovered', () => {
@@ -241,7 +260,9 @@ describe('ListRow hoverable', () => {
       .eq(1)
       .should('not.have.attr', 'data-interactive')
     cy.get('[data-slot=list-row]').eq(1).should('have.attr', 'data-hoverable')
-    cy.get('[data-slot=list-row]').eq(1).should('have.css', 'padding-inline-start', '12px')
+    cy.get('[data-slot=list-row]')
+      .eq(1)
+      .should('have.css', 'padding-inline-start', '12px')
     pointer('mouseMoved', '[data-slot=list-row]:eq(1)')
     cy.get('[data-slot=list-row]')
       .eq(1)
@@ -307,7 +328,10 @@ describe('ListGroup collapsible', () => {
     cy.get('[data-slot=list-group-rows]').should(($rows) =>
       expect($rows[0].getBoundingClientRect().height).to.equal(0),
     )
-    cy.get('[data-slot=list-group-chevron]').should('not.have.class', 'rotate-90')
+    cy.get('[data-slot=list-group-chevron]').should(
+      'not.have.class',
+      'rotate-90',
+    )
     // The count stays while the rows are hidden.
     cy.get('[data-slot=list-group-count]').should('have.text', '3')
     cy.get('[data-slot=list-group-header] button').type(' ')
@@ -336,7 +360,8 @@ describe('ListGroup collapsible', () => {
 
   it('has no toggle without `collapsible`', () => {
     cy.mount({
-      render: () => h(List, () => h(ListGroup, { label: 'Plain' }, () => rows())),
+      render: () =>
+        h(List, () => h(ListGroup, { label: 'Plain' }, () => rows())),
     })
     cy.get('[data-slot=list-group-header] button').should('not.exist')
     cy.get('[data-slot=list-group-count]').should('not.exist')

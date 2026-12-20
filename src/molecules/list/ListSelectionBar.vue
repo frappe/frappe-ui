@@ -16,7 +16,7 @@
         <div
           role="toolbar"
           aria-label="Selected rows"
-          class="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-4 bg-surface-elevation-2 p-1 shadow-xl max-sm:w-full"
+          class="pointer-events-auto flex max-w-full items-center gap-1 rounded-4 bg-surface-elevation-2 p-1 shadow-xl max-sm:w-full"
         >
           <span
             class="shrink-0 px-2 text-base-medium tabular-nums text-ink-gray-8"
@@ -24,16 +24,24 @@
           >
             {{ count }} selected
           </span>
-          <Button
-            v-if="total !== undefined && count < total"
-            variant="ghost"
-            @click="emit('select-all')"
+          <!-- Only the middle scrolls when space runs out, so the count and
+               the clear button always stay in view. Its padding, cancelled
+               by the margin, leaves room for the buttons' focus rings. -->
+          <div
+            class="-m-1 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto p-1"
           >
-            Select all {{ total }}
-          </Button>
-          <slot name="actions" />
+            <Button
+              v-if="total !== undefined && count < total"
+              class="shrink-0"
+              variant="ghost"
+              @click="emit('select-all')"
+            >
+              Select all {{ total }}
+            </Button>
+            <slot name="actions" />
+          </div>
           <Button
-            class="max-sm:ml-auto"
+            class="shrink-0"
             variant="ghost"
             icon="lucide-x"
             label="Clear selection"

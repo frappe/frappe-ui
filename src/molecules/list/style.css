@@ -125,7 +125,10 @@
  * inset from the surface edge. Override via --list-row-padding-x. Width lives
  * here (not as a class) so a consumer class can narrow the hover surface when
  * a design calls for it. */
-:where([data-slot='list-row'][data-interactive], [data-slot='list-row'][data-hoverable]) {
+:where(
+  [data-slot='list-row'][data-interactive],
+  [data-slot='list-row'][data-hoverable]
+) {
   --_list-row-pad: var(--list-row-padding-x, 0.75rem);
   width: 100%;
 }
@@ -239,7 +242,8 @@
   transition: opacity 100ms;
 }
 [data-slot='list-row']:hover [data-slot='list-cell'][data-reveal='hover'],
-[data-slot='list-row']:focus-visible [data-slot='list-cell'][data-reveal='hover'],
+[data-slot='list-row']:focus-visible
+  [data-slot='list-cell'][data-reveal='hover'],
 [data-slot='list-row']:has(:focus-visible)
   [data-slot='list-cell'][data-reveal='hover'],
 [data-slot='list-cell'][data-reveal='hover']:has([aria-expanded='true']) {
@@ -261,7 +265,10 @@
  * the label with a 4px gap. */
 :where([data-slot='list-group-chevron']) {
   margin-inline-start: calc(-1 * var(--_list-checkbox-width, 0px));
-  margin-inline-end: max(0.25rem, calc(var(--_list-checkbox-width, 0px) - 1rem));
+  margin-inline-end: max(
+    0.25rem,
+    calc(var(--_list-checkbox-width, 0px) - 1rem)
+  );
   transition:
     margin 200ms ease-out,
     transform 150ms ease-out;
