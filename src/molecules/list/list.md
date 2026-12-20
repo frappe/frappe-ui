@@ -4,7 +4,7 @@ A list or table built from parts, imported from `frappe-ui/list`. It is not the
 config-driven `ListView` in `frappe-ui/experimental`, which is a separate
 component.
 
-<ComponentPreview name="List-Feed" />
+<ComponentPreview name="List-Notifications" />
 
 ## Anatomy
 
@@ -44,27 +44,15 @@ table patterns: sorting, bulk selection, badges, groups and controls in cells.
 
 ## Examples
 
-### Member table
-
-Explicit `columns` and a `ListHeader` turn the list into a table.
-`ListHeaderCellSort` makes a column sortable, and `v-model:active` highlights
-the row that was clicked last.
-
-<ComponentPreview name="List-Columns" />
-
-### Documents with a star button
-
-Each row opens its document on click and has a star button. A row cannot be a
-link or button and also hold buttons, so the rows stay static and a stretched
-button covers each one.
-
-<ComponentPreview name="List-RowActions" />
+For a table with sorting, a checkbox column and bulk actions, see the
+[Leads](./table#leads) example on the Table page.
 
 ### Sites with thumbnails
 
-A large thumbnail leads each row. Rows open their site and also hold a ⋯ menu,
-so they use the stretched button above, and `hoverable` gives the static rows
-their hover fill.
+A large thumbnail leads each row. Each row opens its site and also holds a ⋯
+menu. A row cannot be a link or button and also hold buttons, so the rows stay
+static, a stretched button covers each one, and `hoverable` gives them the
+hover fill. See [Clickable rows with buttons](#clickable-rows-with-buttons).
 
 <ComponentPreview name="List-Sites" />
 
@@ -84,13 +72,6 @@ today, amber for tomorrow and green for later. The ⋯ menu shows on hover with
 
 <ComponentPreview name="List-Tasks" />
 
-### Notifications
-
-The avatar moves to the top of the row when a comment or a course card sits
-under the message. Rows with only a message stay on one line.
-
-<ComponentPreview name="List-Notifications" />
-
 ### Events
 
 Each row holds its own RSVP buttons, so the rows are static. `hoverable` gives
@@ -101,21 +82,22 @@ them the hover fill.
 ### Rows with space between
 
 `gap="sm"` leaves 4px between rows instead of the default 2px, for lists
-where each row reads as its own card.
+where each row reads as its own card. Click a row to open it, which
+`v-model:active` tracks, or press Select to pick several.
 
 <ComponentPreview name="List-Gap" />
 
 ### Table on a phone
 
-`columns` keyed by breakpoint gives the table two columns on a phone and three
-from `md` up. Resize the window to see it switch.
+`columns` keyed by breakpoint gives the table two columns on a phone, three from
+`md` up and four from `lg` up. Resize the window to see it switch.
 
 <ComponentPreview name="List-Responsive" />
 
 ### A thousand tasks
 
 `virtual` on `ListRows` mounts only the rows near the visible part of the scroll
-area.
+area. The rows are the same as in the tasks example, at a fixed `rowHeight`.
 
 <ComponentPreview name="List-Virtual" csr="true" />
 
@@ -157,7 +139,7 @@ button first, the other controls after it. The controls are its siblings, not
 its children, so their clicks never reach it and you do not need
 `stopPropagation`. Give the stretched button `type="button"` so it does not
 submit a surrounding form, and the row's corner radius so its focus outline
-follows the row's corners.
+follows the row's corners. The sites example works this way.
 
 A static row has no hover surface or content inset of its own. Pass `hoverable`
 to give it the same hover fill, inset and rounded corners as a clickable row.

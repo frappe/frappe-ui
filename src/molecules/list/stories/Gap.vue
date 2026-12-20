@@ -2,35 +2,45 @@
 import { ref } from 'vue'
 import { Avatar, Button } from 'frappe-ui'
 import { List, ListRow, ListCell, ListRows } from 'frappe-ui/list'
+import face4 from './assets/face-4.png'
+import face5 from './assets/face-5.png'
+import face7 from './assets/face-7.png'
+import face9 from './assets/face-9.png'
+import face11 from './assets/face-11.png'
 
 const threads = [
   {
     name: '1',
-    from: 'Rosa Diaz',
+    from: 'Jenny Wilson',
+    face: face9,
     subject: 'Weekly sync notes',
     time: '9:24 AM',
   },
   {
     name: '2',
-    from: 'Jake Peralta',
+    from: 'Mariana Rodriguez',
+    face: face5,
     subject: 'New onboarding mockups',
     time: '8:02 AM',
   },
   {
     name: '3',
-    from: 'Amy Santiago',
+    from: 'Sophie Chen',
+    face: face11,
     subject: 'Q3 hiring plan',
     time: 'Yesterday',
   },
   {
     name: '4',
-    from: 'Terry Jeffords',
+    from: 'David Lee',
+    face: face7,
     subject: 'Search incident review',
     time: 'Mon',
   },
   {
     name: '5',
-    from: 'Raymond Holt',
+    from: 'Liam Brown',
+    face: face4,
     subject: 'Docs sprint retrospective',
     time: 'Sun',
   },
@@ -48,8 +58,8 @@ const selection = ref<string[]>(['3', '4'])
         {{ selectable ? 'Done' : 'Select' }}
       </Button>
     </div>
-    <!-- 4px between rows: the open row and, on a phone, selected rows keep
-         their own rounded fill. -->
+    <!-- 4px between rows instead of the default 2px. Click a row to open
+         it (v-model:active); Select switches row clicks to selection. -->
     <List
       v-model:active="openId"
       v-model:selection="selection"
@@ -59,7 +69,7 @@ const selection = ref<string[]>(['3', '4'])
       <ListRows :items="threads" v-slot="{ item, value }">
         <ListRow :value="value" class="py-2.5">
           <ListCell>
-            <Avatar :label="item.from" size="lg" />
+            <Avatar :image="item.face" :label="item.from" size="lg" />
           </ListCell>
           <ListCell class="gap-2">
             <span class="shrink-0 text-base-medium text-ink-gray-8">{{
