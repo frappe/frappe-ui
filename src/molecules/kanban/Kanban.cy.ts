@@ -454,30 +454,40 @@ describe('<Kanban />', () => {
     )
   })
 
-  it('fits five columns in 1200px and scrolls sideways past that', () => {
+  it('fits four 280px columns in 1160px and scrolls sideways past that', () => {
     cy.viewport(1440, 900)
-    const five: KanbanColumnProps[] = [
+    const four: KanbanColumnProps[] = [
       ...columns,
       { value: 'review', label: 'Review' },
-      { value: 'shipped', label: 'Shipped' },
     ]
-    cy.mount({
-      render: () =>
-        h('div', { style: 'height: 400px; width: 1160px' }, [
-          h(Kanban, { groupBy: 'stage', items: [] }, () => renderColumns(five)),
-        ]),
-    })
+    const mountIn = (list: KanbanColumnProps[], columnClass?: string) =>
+      cy.mount({
+        render: () =>
+          h('div', { style: 'height: 400px; width: 1160px' }, [
+            h(Kanban, { groupBy: 'stage', items: [] }, () =>
+              list.map((c) => h(KanbanColumn, { ...c, class: columnClass })),
+            ),
+          ]),
+      })
+    mountIn(four)
     cy.get('[data-slot="kanban"]').then(($b) =>
       expect($b[0].scrollWidth).to.equal($b[0].clientWidth),
     )
-    cy.mount({
-      render: () =>
-        h('div', { style: 'height: 400px; width: 800px' }, [
-          h(Kanban, { groupBy: 'stage', items: [] }, () => renderColumns(five)),
-        ]),
-    })
+    const five = [...four, { value: 'shipped', label: 'Shipped' }]
+    mountIn(five)
     cy.get('[data-slot="kanban"]').then(($b) =>
       expect($b[0].scrollWidth).to.be.greaterThan($b[0].clientWidth),
+    )
+    cy.get('[data-slot="kanban-column"]')
+      .first()
+      .should('have.css', 'min-width', '280px')
+    // An app narrows the columns with a class on KanbanColumn.
+    mountIn(five, 'min-w-52')
+    cy.get('[data-slot="kanban-column"]')
+      .first()
+      .should('have.css', 'min-width', '208px')
+    cy.get('[data-slot="kanban"]').then(($b) =>
+      expect($b[0].scrollWidth).to.equal($b[0].clientWidth),
     )
   })
 

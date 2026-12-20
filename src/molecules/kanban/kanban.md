@@ -9,8 +9,8 @@ many records sit in that stage, so you see at a glance where work piles up.
 Here `v-model:items` writes the new array back when a card is dropped, so the
 board and the data stay in step with no handler. Each `KanbanCard` lays out a
 deal, and each column's `#header-actions` slot puts a menu and an add button in
-its header. A `min-width` on each column keeps two in view at a time, so the
-deal details have room and the rest scroll in from the side.
+its header. Five stages don't fit the frame, so the board shows two at a time
+and the rest scroll in from the side.
 
 ## Anatomy
 
@@ -78,7 +78,7 @@ shows the item's `title` on up to two lines and its `subtitle` on one.
 
 `loading` shows three skeleton cards in each column and hides the counts. With
 no items, the columns stay and stay blank, so the stages still explain the board
-and each column's `#footer` is where the first card gets added. Give
+and each column's add button is where the first card gets added. Give
 `KanbanCards` an `#empty` slot to put something in an empty column. `disabled`
 turns off moving cards; they can still be clicked. With 240 cards in one column,
 only that column scrolls.
@@ -175,11 +175,13 @@ or lands on a button or link inside the card. `disabled` does not stop it.
 ### Layout
 
 The board fills its parent's height, so give the parent one. Columns share the
-width equally, between 13rem and 20rem each, so five columns fit a 1440px screen
-next to a 240px sidebar. More columns scroll sideways. Each column scrolls on
-its own, and its header stays put. Scrolled down, a column's top edge fades over
-24px instead of cutting the cards flat. On a phone, each column takes 85% of the
-width and the board snaps from column to column.
+width equally, between 17.5rem (280px) and 20rem each, so four columns fit a
+1440px screen next to a 240px sidebar. More columns scroll sideways instead of
+squeezing the cards. To fit more, put a class on each column, such as
+`<KanbanColumn class="min-w-52">`: it always beats the default. Each column
+scrolls on its own, and its header stays put. Scrolled down, a column's top edge
+fades over 24px instead of cutting the cards flat. On a phone, each column takes
+85% of the width and the board snaps from column to column.
 
 ### Styling
 

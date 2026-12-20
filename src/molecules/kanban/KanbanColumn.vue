@@ -5,7 +5,7 @@
     :data-variant="ctx.variant()"
     :data-over="over ? '' : undefined"
     :aria-label="label"
-    class="relative isolate flex min-h-0 min-w-[13rem] max-w-[20rem] flex-1 basis-0 flex-col rounded-6 max-sm:min-w-0 max-sm:max-w-none max-sm:shrink-0 max-sm:basis-[85%] max-sm:snap-center"
+    class="relative isolate flex min-h-0 max-w-[20rem] flex-1 basis-0 flex-col rounded-6 max-sm:min-w-0 max-sm:max-w-none max-sm:shrink-0 max-sm:basis-[85%] max-sm:snap-center"
     :class="
       ctx.variant() === 'subtle' &&
       'bg-surface-gray-1 dark:border dark:bg-transparent'
@@ -139,6 +139,14 @@ const dotClasses: Record<NonNullable<KanbanColumnProps['color']>, string> = {
   violet: 'bg-surface-violet-7',
 }
 </script>
+
+<style>
+/* The default column width, at zero specificity so a min-width class on
+   KanbanColumn always wins, wherever Tailwind orders it. */
+:where([data-slot='kanban-column']) {
+  min-width: 17.5rem;
+}
+</style>
 
 <style scoped>
 /* Ghost columns wash in under the pointer, or under a held card: gray-1 at

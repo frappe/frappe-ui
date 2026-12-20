@@ -69,7 +69,6 @@ function addDeal(stage: KanbanColumnValue) {
         v-for="column in columns"
         :key="column.value"
         v-bind="column"
-        style="min-width: 300px"
       >
         <template #header-actions>
           <Tooltip text="More">
