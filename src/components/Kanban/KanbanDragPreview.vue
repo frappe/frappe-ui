@@ -9,7 +9,8 @@
       data-slot="kanban-drag-preview"
       class="pointer-events-none fixed z-[1000] will-change-transform"
       :class="
-        ctx.lifted.settling && 'transition-transform duration-150 ease-out'
+        ctx.lifted.settling &&
+        'transition-transform duration-[220ms] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none'
       "
       :style="{ top: 0, left: 0, width: `${ctx.lifted.width}px` }"
     >

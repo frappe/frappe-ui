@@ -8,7 +8,8 @@ where work piles up.
 
 Here `v-model:items` writes the new array back when a card is dropped, so the
 board and the data stay in step with no handler. Each `KanbanCard` lays out a
-deal, and each column's `#footer` slot adds a button to its stage.
+deal, and each column's `#header-actions` slot puts a menu and an add button in
+its header.
 
 ## Anatomy
 
@@ -16,8 +17,7 @@ deal, and each column's `#footer` slot adds a button to its stage.
 `KanbanColumn` per stage, in the order they appear. `KanbanCards` renders the
 column's items, one slot per item, and each `KanbanCard` draws the card box that
 can be clicked and moved. The board draws the columns, the counts, the card
-boxes and the dashed slot a lifted card leaves. You write everything inside the
-cards.
+boxes and the slot a lifted card leaves. You write everything inside the cards.
 
 ```vue
 <Kanban
@@ -99,9 +99,10 @@ board puts each item in the column whose `value` equals the item's `group-by`
 field, compared with `===`. An item whose value matches no column is not shown.
 `item-key` names the field that holds each item's unique id, `name` by default.
 
-A column's `#header` slot replaces the dot, the label and the count, and gets
-the column's props and its items. Its `#footer` slot sits below the cards, and
-stays put while they scroll.
+A column's `#header-actions` slot puts controls at the end of the default
+header, such as a menu or an add button. `#header` replaces the whole header:
+the dot, the label, the count and the actions. Both get the column's props and
+its items. `#footer` sits below the cards and stays put while they scroll.
 
 The board never writes to the objects you pass. With `v-model:items`, a drop
 emits a new array in which the moved item is a copy with its `group-by` field
@@ -114,9 +115,15 @@ array to put a card back.
 
 A mouse lifts a card after it moves 4px. A touch lifts it after a 250ms hold, so
 a swipe still scrolls the board. While a card is lifted, a tilted copy follows
-the pointer and a dashed slot shows where it will land. Near the edges, the
-board and the column under the pointer scroll. Escape puts the card back. A
-press on a button or link inside a card does not start a drag.
+the pointer and a gray slot shows where it will land, with the cards around it
+sliding aside. On release the copy glides into the slot. Near the edges, the
+board and the column under the pointer scroll. Escape glides the card back. A
+press on a button or link inside a card does not start a drag, and no text gets
+selected while one is lifted.
+
+A card that arrives by a data change, such as a "Move to" menu or an item added
+to `items`, fades in. A card put down by a drag does not, as its glide already
+brought it. With reduced motion, all of this is instant.
 
 `@move` fires once, on a drop somewhere new. `index` is the card's position in
 the column it landed in, counted after the move. A drop in the same place emits
@@ -156,13 +163,15 @@ or lands on a button or link inside the card. `disabled` does not stop it.
 The board fills its parent's height, so give the parent one. Columns share the
 width equally, between 13rem and 20rem each, so five columns fit a 1440px screen
 next to a 240px sidebar. More columns scroll sideways. Each column scrolls on
-its own, and its header stays put. On a phone, each column takes 85% of the
+its own, and its header stays put. Scrolled down, a column's top edge fades over
+24px instead of cutting the cards flat. On a phone, each column takes 85% of the
 width and the board snaps from column to column.
 
 ### Styling
 
 The board sets `data-slot` on its parts: `kanban`, `kanban-column`,
-`kanban-column-header`, `kanban-column-count`, `kanban-cards`, `kanban-card`,
-`kanban-empty`, `kanban-column-footer` and `kanban-drag-preview`. A held card
-has `data-dragging`, and `data-state="keyboard"` when it is held from the
-keyboard. The board has `data-disabled` when `disabled` is set.
+`kanban-column-header`, `kanban-column-count`, `kanban-column-actions`,
+`kanban-cards`, `kanban-card`, `kanban-empty`, `kanban-column-footer` and
+`kanban-drag-preview`. A held card has `data-dragging`, and
+`data-state="keyboard"` when it is held from the keyboard. The board has
+`data-disabled` when `disabled` is set.

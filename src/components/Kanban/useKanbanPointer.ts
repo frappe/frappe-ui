@@ -12,8 +12,11 @@ const MOUSE_THRESHOLD_PX = 4
 /** Width of the edge zones that scroll the board and the columns. */
 const EDGE_PX = 48
 const MAX_SCROLL_STEP_PX = 14
+// A card leaving its list stays in the DOM, hidden, for a frame or two.
+const LIVE_CARD = '[data-slot="kanban-card"]:not(.kanban-leave-active)'
+const LIVE_SLOT = '[data-dragging]:not(.kanban-leave-active)'
 /** How long the lifted card takes to glide onto its slot on release. */
-const SETTLE_MS = 150
+const SETTLE_MS = 220
 
 interface PointerOptions {
   root: Ref<HTMLElement | null>
@@ -135,7 +138,7 @@ export function useKanbanPointer(options: PointerOptions) {
       if (pointer.x < rect.left || pointer.x > rect.right) continue
       overColumn = el
       const cards = el.querySelectorAll<HTMLElement>(
-        '[data-slot="kanban-card"]:not([data-dragging])',
+        `${LIVE_CARD}:not([data-dragging])`,
       )
       drag.moveTo(props.value, indexAt(cards, pointer.y))
       return
@@ -163,7 +166,7 @@ export function useKanbanPointer(options: PointerOptions) {
     if (!drag.state.item || size.settling) return
     cancelAnimationFrame(rafId)
     removeListeners()
-    const slot = options.root.value?.querySelector('[data-dragging]')
+    const slot = options.root.value?.querySelector(LIVE_SLOT)
     const ghost = options.ghost.value
     if (!slot || !ghost || prefersReducedMotion()) return finish()
     const rect = slot.getBoundingClientRect()
@@ -193,8 +196,7 @@ export function useKanbanPointer(options: PointerOptions) {
     size.settling = true
     drag.moveTo(drag.state.from!, drag.state.fromIndex)
     nextTick(() => {
-      const slot =
-        options.root.value?.querySelector<HTMLElement>('[data-dragging]')
+      const slot = options.root.value?.querySelector<HTMLElement>(LIVE_SLOT)
       if (slot && ghost) {
         const rect = slot.getBoundingClientRect()
         // The slot may still be sliding into place: aim for where it ends.
@@ -238,12 +240,13 @@ export function useKanbanPointer(options: PointerOptions) {
   }
 
   // While a card is lifted the whole page shows a grabbing hand, over cards
-  // and buttons too, which set their own cursors.
+  // and buttons too, which set their own cursors, and no text gets selected.
   function showGrabbing() {
     if (cursorStyle) return
     cursorStyle = document.createElement('style')
     cursorStyle.dataset.kanbanGrabbing = ''
-    cursorStyle.textContent = 'html, html * { cursor: grabbing !important; }'
+    cursorStyle.textContent =
+      'html, html * { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; }'
     document.head.appendChild(cursorStyle)
   }
 

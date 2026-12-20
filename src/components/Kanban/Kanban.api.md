@@ -100,6 +100,11 @@
     type: 'KanbanColumnSlotProps'
   },
   {
+    name: 'header-actions',
+    description: 'Controls at the end of the default header, such as an add button',
+    type: 'KanbanColumnSlotProps'
+  },
+  {
     name: 'default',
     description: 'The column\'s content. Defaults to `KanbanCards`, which shows its cards.',
     type: 'any'

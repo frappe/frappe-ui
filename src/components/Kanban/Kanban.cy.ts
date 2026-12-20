@@ -28,6 +28,7 @@ interface Parts {
   /** The inside of each card */
   card?: (props: { item: KanbanItem; index: number }) => VNode
   header?: (props: KanbanColumnSlotProps) => VNode
+  headerActions?: (props: KanbanColumnSlotProps) => VNode
   footer?: (props: KanbanColumnSlotProps) => VNode
   empty?: (column: KanbanColumnProps) => VNode
 }
@@ -41,6 +42,7 @@ function renderColumns(list: KanbanColumnProps[], parts: Parts = {}) {
       { key: column.value, ...column },
       {
         header: parts.header,
+        'header-actions': parts.headerActions,
         footer: parts.footer,
         default:
           parts.card || parts.empty
@@ -71,31 +73,38 @@ function mountBoard(options: MountOptions = {}) {
   const items = ref(options.items ?? makeItems())
   const moves: KanbanMoveEvent[] = []
   const activated: KanbanItem[] = []
-  cy.mount({
-    render: () =>
-      h('div', { style: 'height: 480px; width: 900px' }, [
-        h(
-          Kanban,
-          {
-            groupBy: 'stage',
-            itemKey: 'id',
-            items: items.value,
-            loading: options.loading,
-            disabled: options.disabled,
-            ...(options.vModel
-              ? { 'onUpdate:items': (v: KanbanItem[]) => (items.value = v) }
-              : {}),
-            onMove: (m: KanbanMoveEvent) => moves.push(m),
-            onActivate: (i: KanbanItem) => activated.push(i),
-          },
-          () => renderColumns(columns, options.parts),
-        ),
-      ]),
-  })
+  cy.mount(
+    {
+      render: () =>
+        h('div', { style: 'height: 480px; width: 900px' }, [
+          h(
+            Kanban,
+            {
+              groupBy: 'stage',
+              itemKey: 'id',
+              items: items.value,
+              loading: options.loading,
+              disabled: options.disabled,
+              ...(options.vModel
+                ? { 'onUpdate:items': (v: KanbanItem[]) => (items.value = v) }
+                : {}),
+              onMove: (m: KanbanMoveEvent) => moves.push(m),
+              onActivate: (i: KanbanItem) => activated.push(i),
+            },
+            () => renderColumns(columns, options.parts),
+          ),
+        ]),
+    },
+    // Test utils stub transitions by default; the board's slides and fades
+    // are part of what is tested.
+    { global: { stubs: { 'transition-group': false } } },
+  )
   return { items, moves, activated }
 }
 
-const card = (key: string) => `[data-slot="kanban-card"][data-key="${key}"]`
+// A card leaving its list stays hidden in the DOM for a frame or two.
+const card = (key: string) =>
+  `[data-slot="kanban-card"][data-key="${key}"]:not(.kanban-leave-active)`
 const column = (label: string) =>
   `[data-slot="kanban-column"][aria-label="${label}"]`
 
@@ -103,7 +112,7 @@ const column = (label: string) =>
 function expectKeys(label: string, keys: string[]) {
   cy.get(column(label)).should(($column) => {
     const cards = $column[0].querySelectorAll<HTMLElement>(
-      '[data-slot="kanban-card"]',
+      '[data-slot="kanban-card"]:not(.kanban-leave-active)',
     )
     expect(Array.from(cards, (el) => el.dataset.key)).to.deep.equal(keys)
   })
@@ -263,7 +272,7 @@ describe('<Kanban />', () => {
     cy.then(() => expect(items[0].stage).to.equal('todo'))
   })
 
-  it('shows a dashed slot in place while a card is lifted', () => {
+  it('shows a plain slot in place while a card is lifted', () => {
     mountBoard()
     cy.get(card('a')).trigger('pointerdown', {
       pointerType: 'mouse',
@@ -277,7 +286,7 @@ describe('<Kanban />', () => {
       ),
     )
     cy.get(`${card('a')}[data-dragging]`)
-      .should('have.class', 'border-dashed')
+      .should('have.class', 'bg-surface-gray-2')
       .and('be.empty')
     cy.get('[data-slot="kanban-drag-preview"]').should(
       'contain',
@@ -314,7 +323,9 @@ describe('<Kanban />', () => {
       }
     })
     expectKeys('Doing', ['c', 'a'])
-    cy.get('style[data-kanban-grabbing]').should('exist')
+    cy.get('style[data-kanban-grabbing]')
+      .should('exist')
+      .and('contain.text', 'user-select: none')
     cy.window().then((win) =>
       win.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })),
     )
@@ -505,7 +516,10 @@ describe('<Kanban />', () => {
     })
     cy.get(card('a')).should('have.attr', 'data-pressed')
     cy.get('[data-slot="kanban-drag-preview"]').should('exist')
-    cy.get(`${card('a')}[data-dragging]`).should('have.class', 'border-dashed')
+    cy.get(`${card('a')}[data-dragging]`).should(
+      'have.class',
+      'bg-surface-gray-2',
+    )
     cy.window().then((win) => win.dispatchEvent(new PointerEvent('pointerup')))
     cy.get('[data-slot="kanban-drag-preview"]').should('not.exist')
     expectKeys('Todo', ['a', 'b'])
@@ -578,5 +592,67 @@ describe('<Kanban />', () => {
     cy.get(card('c')).focus()
     press('ArrowRight')
     cy.focused().should('have.attr', 'data-key', 'a')
+  })
+
+  it('puts header actions beside the default header', () => {
+    mountBoard({
+      parts: {
+        headerActions: ({ column, items }) =>
+          h('button', `Add to ${column.label} (${items.length})`),
+      },
+    })
+    cy.get(`${column('Todo')} [data-slot="kanban-column-header"]`)
+      .should('contain', 'Todo')
+      .find('[data-slot="kanban-column-actions"] button')
+      .should('have.text', 'Add to Todo (2)')
+    cy.get(`${column('Todo')} [data-slot="kanban-column-count"]`).should(
+      'have.text',
+      '2',
+    )
+  })
+
+  it('fades a column top edge only once it is scrolled', () => {
+    const many = Array.from({ length: 40 }, (_, i) => ({
+      id: `m${i}`,
+      title: `Task ${i + 1}`,
+      stage: 'todo',
+    }))
+    mountBoard({ items: many })
+    const viewport = `${column('Todo')} [data-slot="scroll-area-viewport"]`
+    cy.get(viewport).should('have.css', 'mask-image', 'none')
+    cy.get(viewport).scrollTo(0, 200)
+    cy.get(viewport)
+      .should('have.css', 'mask-image')
+      .and('contain', 'linear-gradient')
+    cy.get(viewport).scrollTo(0, 0)
+    cy.get(viewport).should('have.css', 'mask-image', 'none')
+  })
+
+  it('fades in a card added by data, and not one put down by a drag', () => {
+    const { items } = mountBoard({ vModel: true })
+    const inserted: string[] = []
+    cy.get('[data-slot="kanban"]').then(($board) => {
+      new MutationObserver((records) => {
+        for (const record of records)
+          for (const node of record.addedNodes)
+            if (node instanceof HTMLElement && node.tabIndex === 0)
+              inserted.push(`${node.dataset.key} ${node.className}`)
+      }).observe($board[0], { subtree: true, childList: true })
+    })
+    cy.then(() => {
+      items.value = [...items.value, { id: 'n', title: 'New', stage: 'todo' }]
+    })
+    cy.get(card('n')).should('exist')
+    cy.then(() => {
+      const added = inserted.find((entry) => entry.startsWith('n '))!
+      expect(added).to.contain('kanban-enter-from')
+      expect(added).not.to.contain('kanban-landed')
+    })
+    dragTo('a', below('c'))
+    expectKeys('Doing', ['c', 'a'])
+    cy.then(() => {
+      const dropped = inserted.filter((entry) => entry.startsWith('a ')).at(-1)
+      expect(dropped).to.contain('kanban-landed')
+    })
   })
 })

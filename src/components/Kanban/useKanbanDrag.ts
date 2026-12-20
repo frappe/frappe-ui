@@ -1,8 +1,11 @@
-import { computed, shallowReactive, type Ref } from 'vue'
+import { computed, ref, shallowReactive, type Ref } from 'vue'
 import type { KanbanColumnEntry } from './kanban-context'
 import type { KanbanColumnValue, KanbanItem, KanbanMoveEvent } from './types'
 
 export type DragMode = 'pointer' | 'keyboard'
+
+/** How long a put-down card is marked as landed, past its first frame. */
+const LANDED_MS = 50
 
 interface DragOptions {
   items: Ref<KanbanItem[]>
@@ -32,6 +35,9 @@ export function useKanbanDrag(options: DragOptions) {
 
   const keyOf = (item: KanbanItem) => item[options.itemKey()]
   const dragKey = computed(() => (state.item ? keyOf(state.item) : null))
+  // The card that has just been put down takes its place without the fade a
+  // card arriving by a data change gets: its own glide already brought it.
+  const landedKey = ref<unknown>(null)
 
   // Grouped by value alone, so a column's cards render before it registers.
   const groups = computed(() => {
@@ -107,6 +113,8 @@ export function useKanbanDrag(options: DragOptions) {
   }
 
   function reset() {
+    landedKey.value = dragKey.value
+    window.setTimeout(() => (landedKey.value = null), LANDED_MS)
     Object.assign(state, {
       item: null,
       mode: null,
@@ -136,6 +144,7 @@ export function useKanbanDrag(options: DragOptions) {
   return {
     state,
     dragKey,
+    landedKey,
     displayed,
     keyOf,
     start,

@@ -8,8 +8,9 @@
       <Skeleton v-for="n in 3" :key="n" class="h-[4.5rem] rounded-6" />
     </div>
     <template v-else>
-      <!-- Only the -move class is styled: cards slide to their new places
-           when the drop slot moves, and none fade in or out. -->
+      <!-- Cards slide to their new places when the drop slot moves. A card
+           that arrives by a data change fades in; one put down by a drag
+           does not, as its glide already brought it. -->
       <TransitionGroup
         name="kanban"
         tag="div"
@@ -18,7 +19,7 @@
         class="flex flex-col gap-2"
       >
         <template v-for="(item, index) in items" :key="ctx.drag.keyOf(item)">
-          <!-- A card lifted by a pointer leaves a dashed slot; the copy under
+          <!-- A card lifted by a pointer leaves a plain slot; the copy under
                the pointer carries its content. -->
           <div
             v-if="isPlaceholder(item)"
@@ -27,7 +28,7 @@
             :data-key="ctx.drag.keyOf(item)"
             data-dragging=""
             data-state="pointer"
-            class="shrink-0 rounded-6 border-2 border-dashed border-outline-gray-2 bg-surface-gray-2"
+            class="shrink-0 rounded-6 bg-surface-gray-2"
             :style="{ height: `${ctx.lifted.height}px` }"
           />
           <slot v-else :item="item" :index="index">
@@ -74,13 +75,36 @@ const isPlaceholder = (item: KanbanItem) =>
 </script>
 
 <style scoped>
-/* FLIP: the cards around the drop slot slide to their new places. The cards
-   are rendered by the slot, so the rule reaches past this component's scope. */
-:deep(.kanban-move) {
-  transition: transform 0.2s ease;
+/* The cards are rendered by the slot, so these rules reach past this
+   component's scope. A card leaving goes at once, so the ones behind it
+   slide rather than jump. */
+:deep(.kanban-move),
+:deep(.kanban-enter-active) {
+  transition:
+    transform 220ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+:deep(.kanban-enter-from) {
+  opacity: 0;
+}
+:deep(.kanban-enter-from:not([data-dragging])) {
+  transform: scale(0.97);
+}
+:deep(.kanban-leave-active) {
+  position: absolute;
+  visibility: hidden;
+  transition: none !important;
+}
+:deep(.kanban-enter-active.kanban-landed) {
+  transition: none;
+}
+:deep(.kanban-enter-from.kanban-landed) {
+  opacity: 1;
+  transform: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  :deep(.kanban-move) {
+  :deep(.kanban-move),
+  :deep(.kanban-enter-active) {
     transition: none;
   }
 }

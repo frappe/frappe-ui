@@ -154,7 +154,8 @@ export function useKanbanKeyboard(options: KeyboardOptions) {
   }
 
   function focusCard(key: unknown) {
-    const selector = `[data-slot="kanban-card"][data-key="${CSS.escape(String(key))}"]`
+    // A card that just moved columns briefly has a hidden leaving copy too.
+    const selector = `[data-slot="kanban-card"][data-key="${CSS.escape(String(key))}"]:not(.kanban-leave-active)`
     const card = options.root.value?.querySelector<HTMLElement>(selector)
     card?.focus()
     card?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })

@@ -31,10 +31,24 @@
         >
           {{ items.length }}
         </span>
+        <div
+          v-if="$slots['header-actions']"
+          data-slot="kanban-column-actions"
+          class="ms-auto flex shrink-0 items-center gap-1"
+        >
+          <slot name="header-actions" :column="props" :items="items" />
+        </div>
       </header>
     </slot>
 
-    <ScrollArea class="min-h-0 flex-1">
+    <!-- Scrolled down, the list's top edge fades instead of cutting the
+         cards flat. A mask, so it needs no colour of its own. -->
+    <ScrollArea
+      ref="scroller"
+      class="min-h-0 flex-1"
+      :viewport-class="scrolled ? fadeTop : undefined"
+      @scroll.capture.passive="onScroll"
+    >
       <div class="px-2 pb-2" :class="{ 'pt-2': $slots.header }">
         <slot><KanbanCards /></slot>
       </div>
@@ -55,6 +69,7 @@ import {
   computed,
   onBeforeUnmount,
   onMounted,
+  ref,
   shallowReactive,
   useTemplateRef,
 } from 'vue'
@@ -73,6 +88,8 @@ const props = defineProps<KanbanColumnProps>()
 defineSlots<{
   /** Replaces the header: the dot or icon, the label and the count */
   header?: (props: KanbanColumnSlotProps) => unknown
+  /** Controls at the end of the default header, such as an add button */
+  'header-actions'?: (props: KanbanColumnSlotProps) => unknown
   /** The column's content. Defaults to `KanbanCards`, which shows its cards. */
   default?: () => unknown
   /** Below the cards, such as an add button */
@@ -88,6 +105,18 @@ onBeforeUnmount(ctx.registerColumn(entry))
 onMounted(() => (entry.el = el.value))
 
 const items = computed(() => ctx.itemsIn(props.value))
+
+const scroller = useTemplateRef('scroller')
+const scrolled = ref(false)
+const fadeTop =
+  '[mask-image:linear-gradient(to_bottom,transparent,#000_24px)] [-webkit-mask-image:linear-gradient(to_bottom,transparent,#000_24px)]'
+
+function onScroll(event: Event) {
+  // Capture also sees scrolls inside cards; only the list's own counts.
+  const viewport = scroller.value?.viewportElement
+  if (viewport && event.target === viewport)
+    scrolled.value = viewport.scrollTop > 0
+}
 
 const dotClasses: Record<NonNullable<KanbanColumnProps['color']>, string> = {
   gray: 'bg-surface-gray-5',
