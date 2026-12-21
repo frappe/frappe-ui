@@ -225,6 +225,35 @@ describe('ListJoin', () => {
     expect(outline(editor)).toEqual(['ol(a|c|d)', 'p(x)'])
   })
 
+  it('keeps the merge at the edit when an app refuses one further away', () => {
+    // Suite's Writer refuses follow-up changes away from the user's own edit.
+    const KeepLast = Extension.create({
+      name: 'keepLast',
+      addProseMirrorPlugins: () => [
+        new Plugin({
+          filterTransaction: (tr) =>
+            tr.doc.child(tr.doc.childCount - 2).textContent === 'last',
+        }),
+      ],
+    })
+    const content =
+      '<ol><li><p>one</p><ul><li><p>sub</p></li></ul></li></ol><ul><li><p>red</p></li><li><p>blue</p><ol><li><p>in</p></li></ol></li></ul><ol><li><p>last</p></li></ol><p>end</p>'
+    const results = [[StarterKit], [StarterKit, KeepLast]].map((extensions) => {
+      const editor = makeEditor({ extensions, content })
+      setCursorIn(editor, 'sub', 0)
+      const from = editor.state.selection.from
+      setCursorIn(editor, 'blue', 0)
+      const to = editor.state.selection.from
+      editor.commands.setTextSelection({ from, to })
+      pressKey(editor, 'Enter')
+      return outline(editor)
+    })
+    expect(results).toEqual([
+      ['ol(one|blue|in|last)', 'p(end)'],
+      ['ol(one|blue|in)', 'ol(last)', 'p(end)'],
+    ])
+  })
+
   it('merges a list that a range edit splits', () => {
     const editor = editorWith(
       '<ul><li><p>x</p><ol><li><p>a</p></li><li><p>b</p></li><li><p>c</p></li></ol></li></ul>',

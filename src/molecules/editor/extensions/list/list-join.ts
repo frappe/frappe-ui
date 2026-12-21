@@ -106,11 +106,17 @@ function changedRanges(mapping: Mapping): { from: number; to: number }[] {
   return ranges
 }
 
-/** The boundaries in `newDoc` where these transactions brought lists together. */
+/**
+ * The boundaries in `newDoc` where these transactions brought lists together.
+ * - `at-edit`: the edit touched the boundary.
+ * - `new-pair`: the edit is elsewhere, but it turned one list into the kind of
+ *   the other. Deleting from a numbered list into a bullet list does that.
+ */
 function editedPositions(
   transactions: readonly Transaction[],
   oldDoc: ProseMirrorNode,
   newDoc: ProseMirrorNode,
+  where: 'at-edit' | 'new-pair',
 ): number[] {
   const { schema } = newDoc.type
   const positions = joinablePositions(newDoc, schema)
@@ -130,12 +136,12 @@ function editedPositions(
     // Content that arrives with two adjacent lists in it keeps them.
     if (ranges.some(({ from, to }) => from <= start && to >= end)) return false
 
-    if (ranges.some(({ from, to }) => from <= pos + 1 && to >= pos - 1)) {
-      return true
-    }
-    // An edit can also turn one list into the other's kind without touching the
-    // boundary: deleting from a numbered list into a bullet list does that. So
-    // join a pair that was not a pair before.
+    const touched = ranges.some(
+      ({ from, to }) => from <= pos + 1 && to >= pos - 1,
+    )
+    if (where === 'at-edit') return touched
+    if (touched) return false
+
     const old = oldDoc.resolve(toOldDoc.map(pos))
     return !(
       old.nodeBefore &&
@@ -162,6 +168,35 @@ declare module '@tiptap/core' {
       joinAdjacentLists: () => ReturnType
     }
   }
+}
+
+function joinPlugin(name: string, where: 'at-edit' | 'new-pair'): Plugin {
+  return new Plugin({
+    key: new PluginKey(name),
+    appendTransaction: (transactions, oldState, newState) => {
+      if (!transactions.some((transaction) => transaction.docChanged)) {
+        return null
+      }
+      // A remote peer's edit arrives as a local transaction. That peer runs
+      // this same plugin, and its join replicates on its own — joining here
+      // as well means two peers moving the same nodes concurrently, which
+      // is a duplicate-content shape rather than a converging one.
+      if (isRemoteChange(transactions, newState)) return null
+      if (transactions.some(isPasteOrHistory)) return null
+
+      const positions = editedPositions(
+        transactions,
+        oldState.doc,
+        newState.doc,
+        where,
+      )
+      if (positions.length === 0) return null
+
+      const tr = newState.tr
+      for (const pos of positions) tr.join(pos)
+      return tr
+    },
+  })
 }
 
 /**
@@ -196,32 +231,12 @@ export const ListJoin = Extension.create({
   },
 
   addProseMirrorPlugins() {
+    // Two plugins, so the joins arrive as two transactions. An app may refuse
+    // changes away from the user's edit (`filterTransaction`), and that must not
+    // take the join at the edit with it.
     return [
-      new Plugin({
-        key: new PluginKey('listJoin'),
-        appendTransaction: (transactions, oldState, newState) => {
-          if (!transactions.some((transaction) => transaction.docChanged)) {
-            return null
-          }
-          // A remote peer's edit arrives as a local transaction. That peer runs
-          // this same plugin, and its join replicates on its own — joining here
-          // as well means two peers moving the same nodes concurrently, which
-          // is a duplicate-content shape rather than a converging one.
-          if (isRemoteChange(transactions, newState)) return null
-          if (transactions.some(isPasteOrHistory)) return null
-
-          const positions = editedPositions(
-            transactions,
-            oldState.doc,
-            newState.doc,
-          )
-          if (positions.length === 0) return null
-
-          const tr = newState.tr
-          for (const pos of positions) tr.join(pos)
-          return tr
-        },
-      }),
+      joinPlugin('listJoin', 'at-edit'),
+      joinPlugin('listJoinNewPair', 'new-pair'),
     ]
   },
 })
