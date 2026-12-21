@@ -186,9 +186,15 @@ The error that [`useCall`](../data-fetching/use-call.md),
 set on `.error`, and `submit()` and `execute()` reject with it. It is an `Error`
 with `title`, `type`, `exception` and `indicator` from the server's response.
 
+`message` starts with the exception type, for example
+`"OverlapError: Employee has already applied for leave"`. `messages` holds only
+the server messages, for example
+`["Employee has already applied for leave"]`. Show `messages` to a user.
+`messages` is empty when the server sent only a traceback.
+
 ```vue
 <script setup>
-import { FrappeResponseError, useCall } from 'frappe-ui'
+import { FrappeResponseError, toast, useCall } from 'frappe-ui'
 
 const rename = useCall({
   url: '/api/method/frappe.client.rename_doc',
@@ -196,7 +202,7 @@ const rename = useCall({
   immediate: false,
   onError(error) {
     if (error instanceof FrappeResponseError) {
-      console.log(error.title, error.type)
+      toast.error(error.messages.join('\n') || error.message)
     }
   },
 })

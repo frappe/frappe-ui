@@ -156,11 +156,11 @@ try {
 The error class depends on the API that sent the request. All three are plain
 `Error` objects with extra fields:
 
-| API                                                                  | Error                                                              | Kind      | Extra fields                                        |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------ | --------- | --------------------------------------------------- |
-| `useCall`, `useDoc`, `useList`, `useDoctype`, `useNewDoc`            | [`FrappeResponseError`](../other/utilities.md#frapperesponseerror) | class     | `title`, `type`, `exception`, `indicator`           |
-| `call`, `frappeRequest`, `createResource` and the other v1 resources | [`FrappeResourceError`](../other/utilities.md#frapperequesterror)  | type only | `messages`, `exc_type`, `exc`, `status`, `response` |
-| `upload`, `useFileUpload`, `FileUploadHandler`                       | [`UploadError`](../other/utilities.md#uploaderror)                 | class     | `kind`, `status`, `messages`, `response`            |
+| API                                                                  | Error                                                              | Kind      | Extra fields                                          |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------ | --------- | ----------------------------------------------------- |
+| `useCall`, `useDoc`, `useList`, `useDoctype`, `useNewDoc`            | [`FrappeResponseError`](../other/utilities.md#frapperesponseerror) | class     | `title`, `type`, `exception`, `indicator`, `messages` |
+| `call`, `frappeRequest`, `createResource` and the other v1 resources | [`FrappeResourceError`](../other/utilities.md#frapperequesterror)  | type only | `messages`, `exc_type`, `exc`, `status`, `response`   |
+| `upload`, `useFileUpload`, `FileUploadHandler`                       | [`UploadError`](../other/utilities.md#uploaderror)                 | class     | `kind`, `status`, `messages`, `response`              |
 
 `FrappeResponseError` and `UploadError` are classes, so `instanceof` works:
 
