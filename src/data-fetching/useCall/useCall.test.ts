@@ -4,7 +4,7 @@
 
 import { ref } from 'vue'
 import { http, HttpResponse } from 'msw'
-import { useCall } from '../index'
+import { FrappeResponseError, useCall } from '../index'
 import { useIsolatedCall } from '../useIsolatedCall'
 import { url, waitUntilValueChanges } from '../../mocks/utils'
 import { server } from '../../mocks/node'
@@ -106,6 +106,38 @@ describe('useCall', () => {
     )
     expect(errorCall.data).toBe(null)
     expect(onError).toHaveBeenCalledWith(errorCall.error)
+  })
+
+  it('keeps the server message without the exception type in messages', async () => {
+    const errorCall = useCall({
+      url: url('/api/v2/method/error'),
+      immediate: false,
+    })
+
+    await errorCall.fetch()
+
+    expect(errorCall.error).toBeInstanceOf(FrappeResponseError)
+    expect(errorCall.error.messages).toEqual(['Internal Server Error occurred'])
+  })
+
+  it('leaves messages empty when the server sends only a traceback', async () => {
+    server.use(
+      http.get(url('/api/v2/method/traceback'), () => {
+        return HttpResponse.json(
+          { errors: [{ type: 'ZeroDivisionError', exception: 'Traceback …' }] },
+          { status: 500 },
+        )
+      }),
+    )
+    const errorCall = useCall({
+      url: url('/api/v2/method/traceback'),
+      immediate: false,
+    })
+
+    await errorCall.fetch()
+
+    expect(errorCall.error.message).toEqual('ZeroDivisionError (Traceback)')
+    expect(errorCall.error.messages).toEqual([])
   })
 
   it('handles POST requests with params', async () => {

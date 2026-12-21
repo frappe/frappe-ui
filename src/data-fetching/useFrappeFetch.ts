@@ -13,6 +13,11 @@ export class FrappeResponseError extends Error {
   type: string
   exception?: string
   indicator?: string
+  /**
+   * The server messages, without the exception type that `message` starts
+   * with. Empty when the server sent no message.
+   */
+  messages: string[]
 
   constructor(
     message: string,
@@ -21,6 +26,7 @@ export class FrappeResponseError extends Error {
       type: string
       exception?: string
       indicator?: string
+      messages?: string[]
     },
   ) {
     super(message)
@@ -29,6 +35,7 @@ export class FrappeResponseError extends Error {
     this.type = options.type
     this.exception = options.exception
     this.indicator = options.indicator
+    this.messages = options.messages ?? []
 
     // Maintains proper stack trace for where our error was thrown (only available on V8)
     const captureStackTrace = (
@@ -200,8 +207,8 @@ export const useFrappeFetch = createFetch({
         }
 
         let errorResponse = JSON.parse(ctx.data)
-        let errors: Array<FrappeError> | undefined = errorResponse.errors
-        let error = errors?.[0] // assuming only one error for now
+        let errors: Array<FrappeError> = errorResponse.errors ?? []
+        let error = errors[0] // assuming only one error for now
         if (!error) {
           return ctx
         }
@@ -218,6 +225,7 @@ export const useFrappeFetch = createFetch({
             type: error.type,
             exception: error.exception,
             indicator: error.indicator,
+            messages: errors.map((e) => e.message).filter(Boolean),
           },
         )
 
