@@ -3,7 +3,10 @@
  * the caption as text:
  *
  *     <p><img data-caption="Orders"></p>
- *     <figure><img data-caption="Orders"><br><figcaption>Orders</figcaption></figure>
+ *     <figure>
+ *       <img data-caption="Orders"><br>
+ *       <figcaption data-type="image-caption">Orders</figcaption>
+ *     </figure>
  *
  * Only an image alone in its paragraph is saved this way. HTML does not allow a
  * figure inside a paragraph, so any other image would have to split the text
@@ -23,7 +26,10 @@ class FigureSerializer extends DOMSerializer {
   ) {
     const result = super.serializeFragment(fragment, options, target)
     // Nested calls pass a target. Only the outermost call sees the paragraph.
-    if (!target) result.querySelectorAll('img[data-caption]').forEach(addFigure)
+    if (!target) {
+      // An image that is still uploading has no `src`, and does not open again.
+      result.querySelectorAll('img[src][data-caption]').forEach(addFigure)
+    }
     return result
   }
 }
@@ -59,6 +65,7 @@ function addFigure(image: Element) {
   // Browsers and mail clients indent a figure by 40px by default.
   figure.style.margin = FIGURE_MARGIN[align] ?? FIGURE_MARGIN.left
   const caption = image.ownerDocument.createElement('figcaption')
+  caption.dataset.type = 'image-caption'
   caption.textContent = image.getAttribute('data-caption')
   // The `<br>` keeps the caption on its own line in mail clients that drop
   // `<figure>`.
@@ -74,93 +81,38 @@ function isOnlyContent(element: Element): boolean {
 }
 
 function isBlankText(node: ChildNode): boolean {
-  return node instanceof Text && !/[^ \t\r\n\f]/.test(node.data)
+  return node.nodeType === 3 && !/[^ \t\r\n\f]/.test(node.textContent ?? '')
 }
 
 /**
  * Skips the parts of a saved figure that the image's `caption` already holds.
- * A figure without `data-caption` comes from somewhere else, and loads as an
- * image with a paragraph below it.
+ * `data-type` marks a caption that the editor wrote. A figure from anywhere else
+ * loads as an image with a paragraph below it.
  */
 export const figureParseRules = [
   {
-    tag: 'figcaption',
+    tag: 'figure > figcaption[data-type="image-caption"]',
     priority: 60,
     ignore: true,
     getAttrs: (element: HTMLElement) =>
-      isSavedCaption(element) ? null : false,
+      repeatsImageCaption(element) ? null : false,
   },
   {
-    tag: 'figure > br',
+    tag: 'figure > br:has(+ figcaption[data-type="image-caption"])',
     priority: 60,
     ignore: true,
     getAttrs: (element: HTMLElement) =>
-      isSavedCaption(element.nextElementSibling) ? null : false,
+      repeatsImageCaption(element.nextElementSibling!) ? null : false,
   },
 ]
 
-function isSavedCaption(element: Element | null): boolean {
-  const figure = element?.closest('figure')
-  const parts = figure && imageAndCaption(figure)
-  if (!parts || parts.caption !== element) return false
-  const saved = parts.image.getAttribute('data-caption')
-  return !!saved && sameText(saved, element.textContent ?? '')
-}
-
-/**
- * The image and plain-text caption of `figure`, or `null` when it holds more.
- * An image's `caption` is a string, so it cannot hold a link or bold text.
- */
-function imageAndCaption(
-  figure: Element,
-): { image: Element; caption: Element } | null {
-  const media = figure.querySelectorAll('img, video, iframe, table, pre')
-  const captions = figure.querySelectorAll('figcaption')
-  if (media.length !== 1 || captions.length !== 1) return null
-  const image = media[0]
-  const caption = captions[0]
-  if (figure.querySelector('figure') || !image.matches('img[src]')) return null
-  return caption.childElementCount === 0 ? { image, caption } : null
-}
-
-function sameText(a: string, b: string): boolean {
-  const normalize = (text: string) => text.replace(/\s+/g, ' ').trim()
-  return normalize(a) === normalize(b)
-}
-
-/**
- * Whether the schema's image node has a caption. An app can leave images out,
- * or use its own image node, and then a caption must stay visible text.
- */
-export function imagesHoldCaptions(schema: Schema): boolean {
-  return schema.nodes.image?.spec.attrs?.caption !== undefined
-}
-
-/**
- * Prepares pasted HTML: moves the caption of every figure in `root` into its
- * image's `data-caption`, when the image can hold it. The `<figure>` stays, so
- * that the parser still sees a block, with only the image and its marks inside.
- */
-export function reduceFigures(root: HTMLElement) {
-  root.querySelectorAll('figure').forEach((figure) => {
-    const parts = imageAndCaption(figure)
-    if (!parts) return
-    const { image, caption } = parts
-    if (!image.getAttribute('data-caption') && !caption.hasAttribute('style')) {
-      image.setAttribute('data-caption', caption.textContent?.trim() ?? '')
-    }
-    if (!isSavedCaption(caption)) return
-    if (caption.previousElementSibling?.matches('br')) {
-      caption.previousElementSibling.remove()
-    }
-    caption.remove()
-    // Indentation in the source, which a paste would keep as line breaks.
-    let node = image
-    while (node !== figure) {
-      node = node.parentElement!
-      Array.from(node.childNodes)
-        .filter(isBlankText)
-        .forEach((c) => c.remove())
-    }
-  })
+/** False when another tool changed the text, which must then stay visible. */
+function repeatsImageCaption(caption: Element): boolean {
+  const image = caption.parentElement!.querySelector('img[src]')
+  // Browsers and sanitizers can rewrite spaces, such as to `&nbsp;`.
+  const normalize = (text?: string | null) => text?.replace(/\s+/g, ' ').trim()
+  return (
+    normalize(image?.getAttribute('data-caption')) ===
+    normalize(caption.textContent)
+  )
 }

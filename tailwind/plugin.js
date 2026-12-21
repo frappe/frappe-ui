@@ -408,10 +408,11 @@ export default plugin(
               'figure:has(img[data-caption]) > figcaption': {
                 display: 'table-caption',
                 captionSide: 'bottom',
-                // Padding, because typography resets the margin of a figure's children.
+                // Each prose size sets its own margin and font size.
+                marginTop: '0 !important',
                 paddingTop: '8px',
                 textAlign: 'center',
-                fontSize: '13px',
+                fontSize: '13px !important',
               },
             },
           },
