@@ -25,14 +25,16 @@ Lines of different widths read as text.
 
 ### Size and shape
 
-`Skeleton` takes no props. Set its size and shape with classes or inline
-styles on the element, such as `class="h-5 w-48"` for a line of text or
-`class="size-10 rounded-full"` for an avatar.
+`Skeleton` takes no props. Set its size and shape with classes or inline styles
+on the element, such as `class="h-5 w-48"` for a line of text or
+`class="size-10 rounded-full"` for an avatar. The corners are lightly rounded by
+default, and any radius class, such as `rounded-full` or `rounded-none`,
+replaces that.
 
 ## Accessibility
 
-Each block has `aria-hidden="true"`, so screen readers skip it. To announce
-the loading state, mark the region that is loading with `aria-busy="true"` or
-add a visually hidden status message.
+Each block has `aria-hidden="true"`, so screen readers skip it. To announce the
+loading state, mark the region that is loading with `aria-busy="true"` or add a
+visually hidden status message.
 
 <!-- @include: ./Skeleton.api.md -->

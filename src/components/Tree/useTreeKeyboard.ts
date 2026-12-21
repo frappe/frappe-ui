@@ -18,9 +18,10 @@ interface KeyboardOptions {
   focusedKey: Ref<TreeKey | null>
   labelOf: (node: TreeNode) => string
   focus: (key: TreeKey) => void
+  itemEl: (key: TreeKey) => HTMLElement | undefined
   expand: (node: TreeNode) => void
   collapse: (node: TreeNode) => void
-  toggle: (node: TreeNode) => void
+  press: (node: TreeNode) => void
 }
 
 /**
@@ -28,7 +29,7 @@ interface KeyboardOptions {
  * Tree View pattern (P12). Operates on the flattened list of visible rows.
  */
 export function useTreeKeyboard(options: KeyboardOptions) {
-  const { flat, focusedKey, focus, expand, collapse, toggle } = options
+  const { flat, focusedKey, focus, expand, collapse, press } = options
 
   let typeahead = ''
   let typeaheadTimer: ReturnType<typeof setTimeout> | null = null
@@ -105,8 +106,13 @@ export function useTreeKeyboard(options: KeyboardOptions) {
         break
       case 'Enter':
       case ' ':
+        // Keydown bubbles here from controls inside a row (a button in
+        // #item-suffix, an input in #item-label), while `focusedKey` still
+        // names the last focused row. Only a keydown on that row's own
+        // treeitem acts; anything else keeps its own Enter/Space.
+        if (e.target !== options.itemEl(current.key)) return
         e.preventDefault()
-        toggle(current.node)
+        press(current.node)
         break
       default:
         if (e.key.length === 1) {

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { findOverlappingEventsCount, paintedEventHeight } from './calendarUtils'
+import {
+  colorMap,
+  findOverlappingEventsCount,
+  paintedEventHeight,
+} from './calendarUtils'
 import type { CalendarEvent } from './types'
 
 /** The grid's default: 50px an hour. */
@@ -162,4 +166,17 @@ describe('findOverlappingEventsCount', () => {
       ).map((event) => event.id),
     ).toEqual(['a', 'b'])
   })
+})
+
+describe('colorMap', () => {
+  /*
+   * The bar is the calendar's own colour, the one its dot is drawn in
+   * wherever the calendar is listed, so a pill can be told by its calendar.
+   */
+  it.each(Object.entries(colorMap))(
+    'draws the %s bar in its own colour',
+    (_, c) => {
+      expect(c.border).toBe(c.color)
+    },
+  )
 })

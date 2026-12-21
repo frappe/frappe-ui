@@ -90,6 +90,11 @@
     type: '[value: TreeKey[]]'
   },
   {
+    name: 'activate',
+    description: 'Fired when a leaf row is clicked, or Enter or Space is pressed on it.',
+    type: '[node: TreeNode]'
+  },
+  {
     name: 'drag-start',
     description: 'Fired when a drag is picked up.',
     type: '[node: TreeNode]'

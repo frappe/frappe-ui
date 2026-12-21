@@ -25,7 +25,7 @@
         ctx.hasItemSlot.value ? '' : 'hover:bg-surface-gray-2',
       ]"
       :draggable="ctx.draggable.value && !ctx.disabled.value"
-      @click="onRowClick"
+      @click="ctx.press(node)"
       @dragstart="ctx.onDragStart($event, node, parent)"
       @dragend="ctx.onDragEnd()"
       @dragover.prevent="ctx.onDragOver($event, node)"
@@ -158,11 +158,6 @@ const slotProps = computed(() => ({
   ...itemSlotProps.value,
   toggle: () => ctx.toggle(props.node),
 }))
-
-function onRowClick() {
-  if (ctx.disabled.value) return
-  ctx.toggle(props.node)
-}
 
 watch(
   el,

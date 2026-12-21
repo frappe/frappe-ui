@@ -56,6 +56,7 @@ export function createListResource(options, vm) {
     list: createResource(
       {
         url: options.url || defaultListUrl,
+        resourceFetcher: options.resourceFetcher,
         makeParams() {
           return {
             doctype: out.doctype,
@@ -92,6 +93,7 @@ export function createListResource(options, vm) {
     fetchOne: createResource(
       {
         url: options.url || defaultListUrl,
+        resourceFetcher: options.resourceFetcher,
         makeParams(name) {
           return {
             doctype: out.doctype,
@@ -114,6 +116,7 @@ export function createListResource(options, vm) {
     insert: createResource(
       {
         url: defaultDocInsertUrl,
+        resourceFetcher: options.resourceFetcher,
         makeParams(values) {
           return {
             doc: {
@@ -133,6 +136,7 @@ export function createListResource(options, vm) {
     setValue: createResource(
       {
         url: defaultDocUpdateUrl,
+        resourceFetcher: options.resourceFetcher,
         makeParams(options) {
           let { name, ...values } = options
           return {
@@ -152,6 +156,7 @@ export function createListResource(options, vm) {
     delete: createResource(
       {
         url: defaultDocDeleteUrl,
+        resourceFetcher: options.resourceFetcher,
         makeParams(name) {
           return {
             doctype: out.doctype,
@@ -169,6 +174,7 @@ export function createListResource(options, vm) {
     runDocMethod: createResource(
       {
         url: defaultRunDocMethodUrl,
+        resourceFetcher: options.resourceFetcher,
         makeParams({ method, name, ...values }) {
           return {
             dt: out.doctype,
