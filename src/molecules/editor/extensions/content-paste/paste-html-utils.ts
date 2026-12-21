@@ -83,6 +83,6 @@ export function collectImageNodes(
 function parseInert(html: string): HTMLElement {
   const { body } = new globalThis.DOMParser().parseFromString(html, 'text/html')
   const root = body.ownerDocument.createElement('div')
-  root.append(...Array.from(body.childNodes))
+  while (body.firstChild) root.append(body.firstChild)
   return root
 }
