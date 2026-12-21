@@ -1,5 +1,5 @@
 import { formatValue } from './format'
-import type { NumberCardConfig } from './types'
+import type { NumberCardConfig, NumberCardProps } from './types'
 
 /** Which way the number moved. Independent of whether that is good. */
 export type DeltaDirection = 'up' | 'down' | 'flat'
@@ -7,8 +7,9 @@ export type DeltaDirection = 'up' | 'down' | 'flat'
 /** Whether the move is good news. Green, red, or neither. */
 export type DeltaTone = 'positive' | 'negative' | 'neutral'
 
-type DeltaConfig = Pick<
-  NumberCardConfig,
+/** The props a delta prints from, as `NumberCard` takes them. */
+export type DeltaConfig = Pick<
+  NumberCardProps,
   'delta' | 'deltaPrefix' | 'deltaSuffix' | 'deltaFormat' | 'negativeIsBetter'
 >
 
@@ -51,11 +52,12 @@ export function formatCardValue(
 
 /**
  * The delta, unsigned: the arrow beside it already carries the direction, so a
- * `-3.1%` next to a down arrow would say it twice.
+ * `-3.1%` next to a down arrow would say it twice. Prints `config.delta` unless
+ * another delta is passed, which is how a delta is checked against zero.
  */
 export function formatCardDelta(
   config: DeltaConfig,
-  delta: number | null | undefined,
+  delta: number | null | undefined = config.delta,
 ): string {
   if (!isPresent(delta)) return ''
   const magnitude = Math.abs(delta)

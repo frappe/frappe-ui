@@ -12,7 +12,14 @@ export type CalendarTimeFormat = '12h' | '24h'
 export interface CalendarColor {
   color: string
   border: string
+  /** The outline of an event not settled yet: not answered, a draft. */
+  line: string
+  /** An event's title. */
+  title: string
+  /** An event's time and other words under the title. */
   subtext: string
+  /** The words under a declined event's title. */
+  muted: string
   bg: string
   bgActive: string
 }
@@ -44,11 +51,17 @@ export interface CalendarEvent {
   /** Saved but not sent: drawn as a dashed outline instead of a filled pill. */
   isDraft?: boolean
   /**
-   * The viewer said no. The title is struck through, and in the Week and Day
-   * views the event claims no room: overlapping events lay out as if it were
-   * not there and it sits full width beneath them.
+   * The viewer said no, or the event was called off. Drawn with no fill — a
+   * grey outline on the page's own ground, the title struck through — and in
+   * the Week and Day views the event claims no room: overlapping events lay
+   * out as if it were not there and it sits full width beneath them.
    */
   isDeclined?: boolean
+  /**
+   * Asked, not yet answered. An outline in the event's colour with no fill:
+   * a fill says the time is taken, and nobody has said so yet.
+   */
+  isUnanswered?: boolean
   startTime?: number
   endTime?: number
   hallNumber?: number
@@ -109,7 +122,11 @@ export interface CalendarRowBar {
 }
 
 export interface CalendarConfig {
-  /** Hour (0-23) the Week and Day views scroll to on mount. */
+  /**
+   * Hour (0-23) the Week and Day views open at when today is not among their
+   * days. With today among them they open an hour or two above the current
+   * time.
+   */
   scrollToHour: number
 
   /** Views removed from the view switcher in the default header. */
@@ -148,8 +165,24 @@ export interface CalendarConfig {
    */
   weekends: string[]
 
+  /**
+   * The weekday a week opens with in the Week, Month and Agenda views:
+   * 0 for Sunday to 6 for Saturday.
+   */
+  weekStart: number
+
   /** Removes the outer grid border. */
   noBorder?: boolean
+
+  /**
+   * In the day and week views, draws the box round the hours alone, its top
+   * edge pinned while they scroll, and leaves the hour labels and the all-day
+   * row outside it, as the month leaves its weekday names above its box.
+   */
+  labelsOutsideBox?: boolean
+
+  /** In the day and week views, leaves out the all-day row when nothing in view is all-day. */
+  hideEmptyAllDay?: boolean
 }
 
 export interface CalendarCellClickData {

@@ -118,4 +118,9 @@ describe('formatCardDelta', () => {
   it('prints nothing for a missing delta', () => {
     expect(formatCardDelta({ deltaSuffix: '%' }, null)).toBe('')
   })
+
+  it('prints the delta the config holds when none is passed', () => {
+    expect(formatCardDelta({ delta: -257 })).toBe('257')
+    expect(formatCardDelta({ delta: null })).toBe('')
+  })
 })

@@ -4,6 +4,13 @@ import { daySegments, isAllDayLike } from '../eventSpan'
 import type { CalendarEvent, GroupedCalendarEvents } from '../types'
 
 export const activeEvent = ref<string | number>('')
+/**
+ * The event under the pointer. An event that runs past a week or a day is
+ * drawn as one piece per row or column, and `:hover` lights only the piece
+ * the pointer is on, so the rest read as other events. Every piece of the
+ * event matches this instead, as every piece matches `activeEvent`.
+ */
+export const hoveredEvent = ref<string | number>('')
 
 /**
  * Splits events between the time grid and the all-day row.

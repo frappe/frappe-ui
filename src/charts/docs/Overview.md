@@ -220,8 +220,9 @@ It has three limits:
 
 ## Utilities
 
-The subpath also exports three helpers. Built-in charts use them internally.
-Call them yourself when you draw your own plot.
+The subpath also exports these helpers. Built-in charts use them internally.
+Call them yourself when you draw your own plot or show a reading outside a
+chart.
 
 ### `useChartTokens`
 
@@ -275,3 +276,8 @@ a reserved key, so a group that is really named "Others" does not clash with
 it. Use
 `seriesConfig[OTHERS_KEY]` to rename or recolor it like any other series. Its
 label is "Others" unless you set a `label`.
+
+### `deltaDirection`, `deltaTone` and `formatCardDelta`
+
+How `NumberCard` reads and prints its change, for a change shown outside a
+card. See [A change outside the card](/docs/charts/numbercard#a-change-outside-the-card).

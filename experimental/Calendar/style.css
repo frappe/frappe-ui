@@ -13,6 +13,17 @@
   unicode-bidi: plaintext;
   font-size: 12px;
   font-weight: 400;
+  color: var(--ink-gray-7);
+}
+/* Outside the box (`labelsOutsideBox`) an hour is set against the box rather
+   than the gutter's start: right-aligned a step before it, so "9 am" and
+   "10 am" end on one line, and lifted by half its own line, so it is centred on
+   its rule at whatever size it is drawn. */
+.calendar-labels-outside [data-time-attr]::before {
+  inset-inline-start: auto;
+  inset-inline-end: calc(100% + 0.5rem);
+  top: -0.5lh;
+  white-space: nowrap;
 }
 /* "All day" is one more label in that column and reads as one: the same type,
    spelled here beside the hours rather than in the template, so the two cannot
@@ -34,19 +45,43 @@
    own — see `cuts` in CalendarWeekDayEvent — not a shadow on the pill: a shadow
    falls on whatever is beside the pill, the grid included, and cannot be told
    to stop at the other event's edge. */
-.event .event-subtitle {
-  color: var(--subtext);
+/* The calendar's colour is in the words as well as the fill: the title a step
+   darker than the time under it, both in the calendar's own ink. There is no
+   bar down the edge any more — it said a second time what the fill said. */
+.event :is(.event-title, .calendar-row-title) {
+  color: var(--title);
 }
-.event .event-border {
-  background-color: var(--border);
+.event :is(.event-subtitle, .calendar-row-time) {
+  color: var(--subtext);
 }
 /* A draft: saved, but nothing sent. An outline in the event's colour rather
    than a fill, so it reads as not yet real — on its own white ground, not on
    the grid showing through it. */
 .event.event-draft {
   background-color: var(--surface-base);
-  outline: 1px dashed var(--border);
+  outline: 1px dashed var(--line);
   outline-offset: -1px;
+}
+/* Asked, not answered: the same outline, solid. A fill says the time is taken,
+   and nobody has said so yet. */
+.event.event-unanswered {
+  background-color: var(--surface-base);
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+}
+/* Declined or called off: no fill and a grey outline, so it stops reading as
+   time taken, while its words, a step lighter, still say which calendar it was
+   in. */
+.event.event-declined {
+  background-color: var(--surface-base);
+  outline: 1px solid var(--outline-gray-2);
+  outline-offset: -1px;
+}
+.event.event-declined :is(.event-title, .calendar-row-title) {
+  color: var(--subtext);
+}
+.event.event-declined :is(.event-subtitle, .calendar-row-time) {
+  color: var(--muted);
 }
 /* Every hover behind `(hover: hover)`, the way the utilities are: a phone has no
    pointer to take away, so it leaves :hover on whatever was last tapped. A
@@ -56,12 +91,27 @@
 @media (hover: hover) {
   /* Pointed at: one step deeper in the event's own colour. The palette's own
      hover step was the same as its rest, so hovering an event changed nothing —
-     the pill a reader was about to click looked like every pill they were not. */
-  .event:hover {
+     the pill a reader was about to click looked like every pill they were not.
+     `.hovered` is every other piece of the same event: one that runs into
+     another week or day is drawn as a piece in each, and lighting only the one
+     under the pointer made the others look like separate events. */
+  .event:hover,
+  .event.hovered {
     background-color: var(--bg-active);
   }
-  .event.event-draft:hover {
-    background-color: var(--surface-base);
+  /* A draft or an invite has no fill to deepen, so it takes the first step
+     of its colour, the fill a settled event has at rest; the open state is
+     the next step up, so hover and open read as one colour. A decline's
+     outline is grey, and so are both its steps. */
+  .event.event-draft:hover,
+  .event.event-draft.hovered,
+  .event.event-unanswered:hover,
+  .event.event-unanswered.hovered {
+    background-color: var(--bg);
+  }
+  .event.event-declined:hover,
+  .event.event-declined.hovered {
+    background-color: var(--surface-gray-1);
   }
 }
 /* Open: the event whose panel or popover is showing — a shade past the one
@@ -75,14 +125,22 @@
    on, having just opened it — went back to its white ground and looked like
    the one draft that was not open. */
 .event.active,
-.event.active:hover {
+.event.active:hover,
+.event.active.hovered {
   background-color: color-mix(in srgb, var(--border) 10%, var(--bg-active));
 }
-/* Behind you: the event fades whole. Not the open one: the event the reader
-   has chosen is not behind them. */
-.event.past:not(.active) {
-  opacity: 0.5;
+.event:is(.event-draft, .event-unanswered).active,
+.event:is(.event-draft, .event-unanswered).active:hover,
+.event:is(.event-draft, .event-unanswered).active.hovered {
+  background-color: var(--bg-active);
 }
+.event.event-declined.active,
+.event.event-declined.active:hover,
+.event.event-declined.active.hovered {
+  background-color: var(--surface-gray-2);
+}
+/* An event behind the reader keeps its colour: the now line and the date
+   already say it is over, and a faded week read as a week of declines. */
 
 /* ── Listed events: the Agenda's rows ─────────────────────────────────────── */
 
@@ -90,8 +148,7 @@
    card of faded rows reads as the live one. Its ink alone, for the reason the
    rows fade their contents: the band's wash and the rules closing it are the
    card's structure, and structure that changes weight with the date makes the
-   card look creased. The rows carry their own fading, so dimming the day as a
-   whole would apply it twice and take them past legible. */
+   card look creased. The rows keep their colour — see `.event` above. */
 .calendar-day-header.past > * {
   opacity: 0.55;
 }
@@ -118,4 +175,15 @@
    a consumer fills the slot for every row and has nothing to say on some. */
 .event.narrow .calendar-row-description::before {
   content: '· ';
+}
+
+/* A line that runs out of room fades over the last 6px of its box rather than
+   stopping at an ellipsis, which in a phone's column cost one of the four
+   letters there was room for. Put on a box that spans the pill, so the fade
+   falls at the pill's edge and a title that ends short of it is untouched. */
+.event-fade {
+  mask-image: linear-gradient(to right, #000 calc(100% - 6px), transparent);
+}
+.event-fade:dir(rtl) {
+  mask-image: linear-gradient(to left, #000 calc(100% - 6px), transparent);
 }

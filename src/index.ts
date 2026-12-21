@@ -155,6 +155,11 @@ export {
   shellScrollContainer,
   useShellScrolled,
 } from './composables/useShellScrolled'
+export {
+  useLongPress,
+  type UseLongPressOptions,
+  type UseLongPressReturn,
+} from './composables/useLongPress'
 // `useSheetDrag` is not exported (SHELL-Q7). `BottomSheet` is the only caller,
 // its thresholds are fixed constants, and no app used it. It can come back when
 // a second surface needs it.

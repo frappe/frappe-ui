@@ -1,4 +1,4 @@
-import { onMounted, type Ref } from 'vue'
+import { onMounted, watch, type Ref } from 'vue'
 import { twelveHoursFormat, twentyFourHoursFormat } from '../calendarUtils'
 import type { CalendarConfig } from '../types'
 
@@ -6,10 +6,16 @@ import type { CalendarConfig } from '../types'
  * What the Day and Week views share about their hours: the row labels in the
  * format the grid is read in, the row's height, the time a click on a row asks
  * for, and the scroll to the hour the grid opens on.
+ *
+ * `dates` are the days the grid is drawing. `toNow` is a count the calendar
+ * bumps when the reader asks to move — Today, or a step back or forward — and
+ * a bump that lands on days with today among them brings now back into view.
  */
 export function useHourGrid(
   config: CalendarConfig,
   grid: Ref<HTMLElement | null>,
+  dates: () => (Date | null | undefined)[],
+  toNow: () => number,
 ) {
   const hourHeight = config.hourHeight
   const minuteHeight = hourHeight / 60
@@ -43,6 +49,12 @@ export function useHourGrid(
    */
   const LAST_START = 23 * 60 + 30
 
+  /** Room above the top hour line for its label, which is set across it. */
+  const LABEL_ROOM = 10
+
+  /** Whole hours shown above the current one when the grid opens on today. */
+  const HOURS_ABOVE_NOW = 1
+
   function slotTime(e: MouseEvent, hour: number): string {
     const row = e.currentTarget as HTMLElement | null
     const fraction = row
@@ -62,10 +74,40 @@ export function useHourGrid(
     return `${((startHour + 11) % 12) + 1}:30 ${startHour < 12 ? 'am' : 'pm'}`
   }
 
+  /**
+   * Puts this hour's line at the top of the grid, its label still in view.
+   * Set, not added to: the grid may already be scrolled, and the hour is a
+   * place on it rather than a distance from wherever it was.
+   */
+  function scrollToLine(hour: number) {
+    grid.value?.scrollTo({ top: Math.max(hour * hourHeight - LABEL_ROOM, 0) })
+  }
+
+  function showsToday() {
+    const today = new Date().toDateString()
+    return dates().some((d) => !!d && d.toDateString() === today)
+  }
+
+  /** The line an hour or two above now, so the marker shows what led to it. */
+  function lineAboveNow() {
+    return Math.max(new Date().getHours() - HOURS_ABOVE_NOW, 0)
+  }
+
+  // Opens on now when today is among the days, and on `scrollToHour` when it
+  // is not: a week ahead opens on its morning, not on this afternoon's hour.
   onMounted(() => {
-    const scrollToHour = config.scrollToHour || new Date().getHours()
-    grid.value?.scrollBy(0, scrollToHour * 60 * minuteHeight - 10)
+    scrollToLine(showsToday() ? lineAboveNow() : config.scrollToHour)
   })
+
+  // Any other move keeps the scroll, so the hours a reader was looking at stay
+  // put from one week to the next.
+  watch(
+    toNow,
+    () => {
+      if (showsToday()) scrollToLine(lineAboveNow())
+    },
+    { flush: 'post' },
+  )
 
   return { hourHeight, minuteHeight, timeArray, slotTime }
 }

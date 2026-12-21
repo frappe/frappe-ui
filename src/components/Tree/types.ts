@@ -116,6 +116,7 @@ export interface TreeContext {
 
   isExpanded: (node: TreeNode) => boolean
   toggle: (node: TreeNode) => void
+  press: (node: TreeNode) => void
   focus: (key: TreeKey) => void
 
   registerItem: (key: TreeKey, el: HTMLElement) => void

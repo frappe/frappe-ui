@@ -33,6 +33,17 @@ export type {
 // theme flip is the bug the composable exists to prevent.
 export { paletteColors, useChartTokens, type ChartTokens } from './tokens'
 
+// How `NumberCard` reads and prints its delta, for a change shown outside the
+// card, such as in a table cell, so it takes the card's arrow, color and text.
+export {
+  deltaDirection,
+  deltaTone,
+  formatCardDelta,
+  type DeltaConfig,
+  type DeltaDirection,
+  type DeltaTone,
+} from './numberCardFormat'
+
 // Identity of the bucket `maxSeries` and `maxSlices` collapse their tail into,
 // so a caller can style it without hardcoding the reserved key.
 export { OTHERS_KEY } from './utils'

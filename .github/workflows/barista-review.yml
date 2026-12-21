@@ -75,6 +75,7 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           # History so barista can inspect recent commits near changed files.
           fetch-depth: 200
+          persist-credentials: false
 
       - name: Setup Barista
         id: setup
