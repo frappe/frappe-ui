@@ -397,7 +397,8 @@ export default plugin(
                 display: 'none',
               },
               figcaption: {
-                marginTop: '8px',
+                // Padding, because typography resets the margin of a figure's children.
+                paddingTop: '8px',
                 textAlign: 'center',
                 fontSize: '13px',
                 color: 'var(--ink-gray-6)',
