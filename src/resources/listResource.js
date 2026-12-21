@@ -34,6 +34,25 @@ export function createListResource(options, vm) {
   let defaultRunDocMethodUrl =
     getConfig('defaultRunDocMethodUrl') || 'run_doc_method'
 
+  // The query of each request, as text, because apps can change `out.filters`
+  // in place while the request is running.
+  let queries = new WeakMap()
+  let lastFullLoad = { callId: 0, query: null }
+  let isReplaced = false
+
+  // Decides if a late answer is out of date. A full load is, when a newer full
+  // load was answered first. A "load more" page is only when that newer load
+  // used another query: after a plain reload, the page still belongs in the list.
+  function onListAnswer(params, callId) {
+    let query = queries.get(params)
+    isReplaced =
+      callId < lastFullLoad.callId &&
+      (!params.start || query !== lastFullLoad.query)
+    if (!isReplaced && !params.start) {
+      lastFullLoad = { callId, query }
+    }
+  }
+
   let out = reactive({
     doctype: options.doctype,
     fields: options.fields,
@@ -58,7 +77,7 @@ export function createListResource(options, vm) {
         url: options.url || defaultListUrl,
         resourceFetcher: options.resourceFetcher,
         makeParams() {
-          return {
+          let params = {
             doctype: out.doctype,
             fields: out.fields,
             filters: out.filters,
@@ -72,8 +91,17 @@ export function createListResource(options, vm) {
             parent: out.parent,
             debug: out.debug,
           }
+          let { start, limit, limit_start, limit_page_length, ...query } =
+            params
+          queries.set(params, JSON.stringify(query))
+          return params
         },
+        _onAnswer: onListAnswer,
         onSuccess(data) {
+          if (isReplaced) {
+            options.onSuccess?.call(vm, out.data)
+            return
+          }
           out.hasPreviousPage = !!out.start
           out.hasNextPage = data.length < out.pageLength ? false : true
           let pagedData

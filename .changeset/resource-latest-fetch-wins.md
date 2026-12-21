@@ -2,4 +2,4 @@
 'frappe-ui': patch
 ---
 
-createResource: when calls overlap, only the newest one sets `data`, `error`, `loading` and the cache, so a slow earlier response no longer replaces a newer result. Every call still runs `onSuccess`/`onError` and resolves or rejects with its own response, as before.
+createResource, createListResource: when calls overlap, an answer that arrives after the answer to a newer call no longer replaces the newer data, error or cache. Nothing changes when answers arrive in order, and every call still runs its own `onSuccess`/`onError` and resolves or rejects with its own answer.

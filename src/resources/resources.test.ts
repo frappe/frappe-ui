@@ -71,20 +71,40 @@ describe('createResource overlapping fetches', () => {
     expect(onSuccess.mock.calls).toEqual([[{ txt: 'ab' }], [{ txt: 'a' }]])
   })
 
-  it('stays loading until the newest fetch resolves', async () => {
+  it('shows every answer when they arrive in order', async () => {
     const resource = createResource({
       url: 'search',
-      resourceFetcher: delayedFetcher([10, 50]),
+      resourceFetcher: delayedFetcher([10, 30]),
     })
 
     const older = resource.fetch({ txt: 'a' })
     const newer = resource.fetch({ txt: 'ab' })
-    await older
-    expect(resource.loading).toBe(true)
+    expect(await older).toEqual({ txt: 'a' })
+    // The older answer shows until the newer one arrives.
+    expect(resource.data).toEqual({ txt: 'a' })
 
-    await newer
-    expect(resource.loading).toBe(false)
+    expect(await newer).toEqual({ txt: 'ab' })
     expect(resource.data).toEqual({ txt: 'ab' })
+  })
+
+  it('keeps an earlier answer when the newest fetch fails after it', async () => {
+    let calls = 0
+    const resource = createResource({
+      url: 'search',
+      resourceFetcher: () =>
+        new Promise((resolve, reject) =>
+          calls++ === 0
+            ? setTimeout(() => resolve('older'), 10)
+            : setTimeout(() => reject(new Error('newest failed')), 30),
+        ),
+    })
+
+    const older = resource.fetch()
+    const newer = resource.fetch()
+    await older
+    expect(resource.data).toBe('older')
+    await expect(newer).rejects.toThrow('newest failed')
+    expect(resource.error.message).toBe('newest failed')
   })
 
   it('reports an older failed submit without overwriting the newer state', async () => {
