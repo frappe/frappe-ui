@@ -66,6 +66,20 @@ describe('formatCardValue', () => {
     expect(formatCardValue({ suffix: ' MRR' }, 1200)).toBe('1,200 MRR')
   })
 
+  it('puts one space before a suffix that is a word', () => {
+    expect(formatCardValue({ suffix: 'days' }, 8)).toBe('8 days')
+    expect(formatCardValue({ suffix: 'kWh' }, 1200)).toBe('1,200 kWh')
+    expect(formatCardValue({ suffix: ' days' }, 8)).toBe('8 days')
+  })
+
+  it('keeps a symbol or a one-letter suffix against the number', () => {
+    expect(formatCardValue({ suffix: '%' }, 42)).toBe('42%')
+    expect(formatCardValue({ suffix: '°C' }, 21)).toBe('21°C')
+    expect(formatCardValue({ suffix: '/mo' }, 40)).toBe('40/mo')
+    expect(formatCardValue({ suffix: 'x' }, 3)).toBe('3x')
+    expect(formatCardValue({ suffix: 'k' }, 12)).toBe('12k')
+  })
+
   it('groups and keeps up to two decimals with no format', () => {
     expect(formatCardValue({}, 12345)).toBe('12,345')
     expect(formatCardValue({}, 1234.567)).toBe('1,234.57')
@@ -100,6 +114,11 @@ describe('formatCardDelta', () => {
   it('drops the sign, which the arrow already carries', () => {
     expect(formatCardDelta({ deltaSuffix: '%' }, -3.1)).toBe('3.1%')
     expect(formatCardDelta({ deltaSuffix: '%' }, 6.4)).toBe('6.4%')
+  })
+
+  it('puts one space before a deltaSuffix that is a word', () => {
+    expect(formatCardDelta({ deltaSuffix: 'pts' }, -4)).toBe('4 pts')
+    expect(formatCardDelta({ deltaSuffix: ' pts' }, 4)).toBe('4 pts')
   })
 
   it('shortens a large delta', () => {

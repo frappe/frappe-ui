@@ -47,7 +47,7 @@ export function formatCardValue(
   if (typeof value === 'string') return value
   if (!isPresent(value)) return ''
   const formatted = config.format ? config.format(value) : formatValue(value)
-  return `${config.prefix ?? ''}${formatted}${config.suffix ?? ''}`
+  return `${config.prefix ?? ''}${formatted}${spacedSuffix(config.suffix)}`
 }
 
 /**
@@ -64,7 +64,17 @@ export function formatCardDelta(
   const formatted = config.deltaFormat
     ? config.deltaFormat(magnitude)
     : formatValue(magnitude, undefined, true)
-  return `${config.deltaPrefix ?? ''}${formatted}${config.deltaSuffix ?? ''}`
+  return `${config.deltaPrefix ?? ''}${formatted}${spacedSuffix(config.deltaSuffix)}`
+}
+
+/**
+ * A word after a number takes a space: `8 days`, `1,200 kWh`. A symbol or one
+ * letter stays against the number: `42%`, `21°C`, `40/mo`, `3x`, `12k`. A
+ * suffix that already starts with a space is printed as given.
+ */
+function spacedSuffix(suffix: string | undefined): string {
+  if (!suffix) return ''
+  return /^\p{L}{2}/u.test(suffix) ? ` ${suffix}` : suffix
 }
 
 function isPresent(value: number | null | undefined): value is number {

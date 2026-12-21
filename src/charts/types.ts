@@ -538,6 +538,7 @@ export type NumberCardConfig = {
   /** Null renders the empty state; a KPI with no number is not a zero. */
   value: number | null
   prefix?: string
+  /** Printed after the number. A word gets a space before it (`8 days`); a symbol or one letter does not (`42%`, `3x`). */
   suffix?: string
   /** What the reading is measured against, printed as a muted ` / target` in the value's own formatting. */
   target?: number | string
@@ -545,7 +546,7 @@ export type NumberCardConfig = {
   delta?: number | null
   /** Unit printed before the delta, e.g. `'$'`. */
   deltaPrefix?: string
-  /** Unit printed after the delta, e.g. `'%'`. */
+  /** Unit printed after the delta, e.g. `'%'`. A word gets a space before it (`4 pts`). */
   deltaSuffix?: string
   /** What the delta is measured against, e.g. `'vs last month'`. */
   deltaCaption?: string
@@ -1323,7 +1324,7 @@ export type NumberCardProps = Omit<ChartBaseProps, 'subtitle'> &
     color?: string
     /** Printed before the number, e.g. a currency sign. */
     prefix?: string
-    /** Printed after the number, e.g. a unit. */
+    /** Printed after the number, e.g. a unit. A word gets a space before it (`8 days`); a symbol or one letter does not (`42%`, `3x`). */
     suffix?: string
     /** What the reading is measured against, printed as a muted ` / target` in the value's own formatting. */
     target?: number | string
@@ -1331,7 +1332,7 @@ export type NumberCardProps = Omit<ChartBaseProps, 'subtitle'> &
     delta?: number | null
     /** Unit printed before the delta, e.g. `'$'`. */
     deltaPrefix?: string
-    /** Unit printed after the delta, e.g. `'%'`. */
+    /** Unit printed after the delta, e.g. `'%'`. A word gets a space before it (`4 pts`). */
     deltaSuffix?: string
     /** What the delta is measured against, e.g. `'vs last month'`. */
     deltaCaption?: string

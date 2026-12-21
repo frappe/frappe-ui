@@ -49,7 +49,7 @@
   },
   {
     name: 'suffix',
-    description: 'Printed after the number, e.g. a unit.',
+    description: 'Printed after the number, e.g. a unit. A word gets a space before it (`8 days`); a symbol or one letter does not (`42%`, `3x`).',
     required: false,
     type: 'string'
   },
@@ -73,7 +73,7 @@
   },
   {
     name: 'deltaSuffix',
-    description: 'Unit printed after the delta, e.g. `\'%\'`.',
+    description: 'Unit printed after the delta, e.g. `\'%\'`. A word gets a space before it (`4 pts`).',
     required: false,
     type: 'string'
   },
