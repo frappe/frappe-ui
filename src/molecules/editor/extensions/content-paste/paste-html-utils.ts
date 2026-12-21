@@ -34,8 +34,8 @@ export function htmlContainsImage(html: string): boolean {
  * so pasted code/pre content survives.
  */
 export function parseHtmlToSlice(html: string, schema: Schema): Slice {
-  const body = parseInert(normalizeFontSizePtToPx(html))
-  return DOMParser.fromSchema(schema).parseSlice(body, {
+  const root = parseInert(normalizeFontSizePtToPx(html))
+  return DOMParser.fromSchema(schema).parseSlice(root, {
     preserveWhitespace: true,
   })
 }
@@ -72,10 +72,17 @@ export function collectImageNodes(
 }
 
 /**
- * The `<body>` of `html` parsed by the browser's `DOMParser`. That document
- * has no browsing context: it runs no scripts or event handlers and loads no
- * images, so untrusted markup is safe to query and walk.
+ * The contents of `html` in a `<div>`, parsed by the browser's `DOMParser`.
+ * That document has no browsing context: it runs no scripts or event handlers
+ * and loads no images, so untrusted markup is safe to query and walk.
+ *
+ * ProseMirror does not treat `<body>` as a block, so it would turn a line break
+ * between two blocks into an empty paragraph. The `<div>` belongs to the same
+ * document and stays inert.
  */
 function parseInert(html: string): HTMLElement {
-  return new globalThis.DOMParser().parseFromString(html, 'text/html').body
+  const { body } = new globalThis.DOMParser().parseFromString(html, 'text/html')
+  const root = body.ownerDocument.createElement('div')
+  while (body.firstChild) root.append(body.firstChild)
+  return root
 }

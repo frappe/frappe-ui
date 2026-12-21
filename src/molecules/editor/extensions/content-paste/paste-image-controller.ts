@@ -53,7 +53,7 @@ export async function processHTMLImages(
 
   // Capture the insertion range so we only scan the freshly-pasted region.
   const { from } = view.state.selection
-  view.dispatch(view.state.tr.replaceSelection(slice))
+  view.dispatch(view.state.tr.replaceSelection(slice).setMeta('paste', true))
   const insertedFrom = from
   const insertedTo = Math.min(
     view.state.selection.to,
