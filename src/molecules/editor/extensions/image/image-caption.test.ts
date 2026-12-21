@@ -9,11 +9,13 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest'
 import { Editor } from '@tiptap/core'
+import { parseHtmlToSlice } from '../content-paste/paste-html-utils'
 
 let CommentKit: any
+let RichTextKit: any
 
 beforeEach(async () => {
-  ;({ CommentKit } = await import('../../kits'))
+  ;({ CommentKit, RichTextKit } = await import('../../kits'))
 })
 
 function nodeAttrs(
@@ -148,6 +150,216 @@ describe('image caption attribute', () => {
         expect(attrs?.align).toBe('right')
       },
     )
+  })
+})
+
+/** The saved HTML with the image reduced to its `src`, to show the structure. */
+function structure(html: string): string {
+  return html
+    .replace(/<img src="([^"]*)"[^>]*>/g, '<img $1>')
+    .replace(/<figure style="[^"]*">/g, '<figure>')
+    .replace(/ (rel|target|class|data-columns|style)="[^"]*"/g, '')
+}
+
+const FIGURE =
+  '<figure><img /a.png><br><figcaption data-type="image-caption">Orders</figcaption></figure>'
+const LINKED_FIGURE = FIGURE.replace(
+  '<img /a.png>',
+  '<a href="https://x.io"><img /a.png></a>',
+)
+const IMAGE = '<img src="/a.png" data-caption="Orders">'
+
+describe('image caption in the HTML output', () => {
+  it('saves a captioned image as a figure, with the caption escaped', () => {
+    withEditor(
+      '<p><img src="/files/cat.png" data-caption="Step <1> & done"></p>',
+      (editor) => {
+        expect(editor.getHTML()).toBe(
+          '<figure style="margin: 16px 0px;">' +
+            '<img src="/files/cat.png" data-caption="Step <1> &amp; done" loading="false" data-align="left">' +
+            '<br><figcaption data-type="image-caption">Step &lt;1&gt; &amp; done</figcaption></figure>',
+        )
+      },
+    )
+  })
+
+  it.each([
+    ['in a link', `<p><a href="https://x.io">${IMAGE}</a></p>`, LINKED_FIGURE],
+    [
+      'in a list',
+      `<ul><li><p>${IMAGE}</p></li></ul>`,
+      `<ul><li>${FIGURE}</li></ul><p></p>`,
+    ],
+    [
+      'in a quote',
+      `<blockquote><p>${IMAGE}</p></blockquote>`,
+      `<blockquote>${FIGURE}</blockquote><p></p>`,
+    ],
+    ['after another', `<p>${IMAGE}</p><p>${IMAGE}</p>`, FIGURE + FIGURE],
+  ])('saves a figure for an image alone %s', (_, html, expected) => {
+    withEditor(html, (editor) => {
+      const saved = editor.getHTML()
+      expect(structure(saved)).toBe(expected)
+      withEditor(saved, (reloaded) => {
+        expect(reloaded.getJSON()).toEqual(editor.getJSON())
+      })
+    })
+  })
+
+  // A figure would split the text around these, and an older post would look
+  // different after an edit. They are saved as they always were.
+  it.each([
+    ['in a sentence', `<p>See ${IMAGE} here.</p>`],
+    ['after a line break', `<p>See<br>${IMAGE}</p>`],
+    ['next to another image', `<p>${IMAGE}${IMAGE}</p>`],
+    ['in a link with text', `<p><a href="https://x.io">See ${IMAGE}</a></p>`],
+    ['in a heading', `<h2>${IMAGE}</h2>`],
+    ['in a gallery', `<div data-type="image-group">${IMAGE}${IMAGE}</div>`],
+  ])('saves no figure for an image %s', (_, html) => {
+    withEditor(html, (editor) => {
+      const saved = editor.getHTML()
+      expect(saved).not.toContain('<figure')
+      withEditor(saved, (reloaded) => {
+        expect(reloaded.getJSON()).toEqual(editor.getJSON())
+        expect(imageAttrs(reloaded)?.caption).toBe('Orders')
+      })
+    })
+  })
+
+  it('saves no figure for an image in an aligned paragraph', () => {
+    const html = `<p style="text-align: center">${IMAGE}</p>`
+    const editor = new Editor({ extensions: [RichTextKit], content: html })
+    expect(structure(editor.getHTML())).toBe('<p><img /a.png></p>')
+    expect(editor.getHTML()).toContain('text-align: center')
+    editor.destroy()
+  })
+
+  it('reads its own output back as the same image, with no stray text', () => {
+    withEditor(
+      '<p>Before</p><p><img src="/files/cat.png" alt="A cat" title="Cat" width="320" height="200" data-align="right" data-float="left" data-caption="Our cat"></p><p>after</p>',
+      (editor) => {
+        withEditor(editor.getHTML(), (reloaded) => {
+          expect(reloaded.getJSON()).toEqual(editor.getJSON())
+          expect(imageAttrs(reloaded)).toMatchObject({
+            caption: 'Our cat',
+            src: '/files/cat.png',
+            alt: 'A cat',
+            title: 'Cat',
+            width: 320,
+            height: 200,
+            align: 'right',
+            float: 'left',
+          })
+        })
+      },
+    )
+  })
+
+  it('leaves an image without a caption as a plain img in its paragraph', () => {
+    withEditor('<p>See <img src="/a.png"> ok</p>', (editor) => {
+      expect(structure(editor.getHTML())).toBe('<p>See <img /a.png> ok</p>')
+    })
+  })
+
+  it('copies and pastes a captioned image as one image', () => {
+    withEditor(`<p>Hi</p><p>${IMAGE}</p>`, (editor) => {
+      editor.commands.selectAll()
+      const { dom } = editor.view.serializeForClipboard(
+        editor.state.selection.content(),
+      )
+      withEditor('<p></p>', (target) => {
+        target.view.pasteHTML(
+          dom.innerHTML,
+          new Event('paste') as ClipboardEvent,
+        )
+        // A paste makes the image URL absolute.
+        const pasted = target.getHTML().replace(location.origin, '')
+        expect(structure(pasted)).toContain(FIGURE)
+        expect(target.state.doc.textContent).toBe('Hi')
+      })
+    })
+  })
+})
+
+describe('opening and pasting a figure', () => {
+  const pasteInto = (editor: Editor, html: string) => {
+    editor.commands.clearContent()
+    const slice = parseHtmlToSlice(html, editor.schema)
+    editor.view.dispatch(editor.state.tr.replaceSelection(slice))
+  }
+
+  // Browsers add inline styles to HTML copied from a page, and leave out the
+  // hidden `<br>`.
+  it('pastes a figure copied from a page as one image', () => {
+    withEditor('<p></p>', (editor) => {
+      pasteInto(
+        editor,
+        `<figure style="font-size: 14px">${IMAGE}<figcaption data-type="image-caption" style="font-weight: 420">Orders</figcaption></figure>`,
+      )
+      expect(structure(editor.getHTML())).toBe(FIGURE)
+    })
+  })
+
+  // Only a caption the editor wrote is folded into the image. In every other
+  // figure the caption is text, and may have its own formatting.
+  it.each([
+    [
+      'from another tool',
+      '<figure><img src="/a.png"><figcaption>Orders</figcaption></figure>',
+      '<p><img /a.png></p><p>Orders</p>',
+    ],
+    [
+      'with a formatted caption',
+      '<figure style="font-weight: bold"><img src="/a.png"><figcaption>Orders</figcaption></figure>',
+      '<p><strong><img /a.png></strong></p><p><strong>Orders</strong></p>',
+    ],
+    [
+      'with data-caption and a caption from another tool',
+      `<figure>${IMAGE}<br><figcaption style="font-weight: bold">Orders</figcaption></figure>`,
+      '<p><img /a.png><br></p><p><strong>Orders</strong></p>',
+    ],
+    [
+      'with text around the image',
+      '<figure>One <img src="/a.png">two<br>three<figcaption>Orders</figcaption></figure>',
+      '<p>One <img /a.png>two<br>three</p><p>Orders</p>',
+    ],
+    [
+      'with a saved caption that another tool changed',
+      `<figure>${IMAGE}<figcaption data-type="image-caption">Different</figcaption></figure>`,
+      `${FIGURE}<p>Different</p>`,
+    ],
+  ])('keeps everything in a figure %s', (_, html, expected) => {
+    withEditor(html, (editor) => {
+      expect(structure(editor.getHTML())).toBe(expected)
+      pasteInto(editor, html)
+      expect(structure(editor.getHTML())).toBe(expected)
+    })
+  })
+
+  it('keeps a saved caption as text in an editor without images', () => {
+    const editor = new Editor({
+      extensions: [CommentKit.configure({ image: false })],
+      content: `<figure>${IMAGE}<br><figcaption data-type="image-caption">Orders</figcaption></figure>`,
+    })
+    expect(editor.getText().trim()).toBe('Orders')
+    editor.destroy()
+  })
+
+  it('saves no figure for an image that is still uploading', () => {
+    withEditor('<p></p>', (editor) => {
+      editor.commands.setContent({
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [
+              { type: 'image', attrs: { src: null, caption: 'Draft' } },
+            ],
+          },
+        ],
+      })
+      expect(editor.getHTML()).not.toContain('<figcaption')
+    })
   })
 })
 

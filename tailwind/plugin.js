@@ -387,6 +387,33 @@ export default plugin(
                 marginLeft: 'auto',
                 marginRight: 'auto',
               },
+              // A captioned image from the editor. As a table, the figure is as wide
+              // as its image, so the caption wraps and centers under it.
+              'figure:has(img[data-caption])': {
+                display: 'table',
+                maxWidth: '100%',
+                '--tw-prose-captions': 'var(--ink-gray-6)',
+              },
+              // Typography resets the margin of a figure's children only, and a
+              // linked image is one level deeper. Important, because each prose
+              // size sets the image margin again.
+              'figure:has(img[data-caption]) img': {
+                marginTop: '0 !important',
+                marginBottom: '0 !important',
+              },
+              // For mail clients that drop `<figure>`.
+              'figure:has(img[data-caption]) > br': {
+                display: 'none',
+              },
+              'figure:has(img[data-caption]) > figcaption': {
+                display: 'table-caption',
+                captionSide: 'bottom',
+                // Each prose size sets its own margin and font size.
+                marginTop: '0 !important',
+                paddingTop: '8px',
+                textAlign: 'center',
+                fontSize: '13px !important',
+              },
             },
           },
           sm: {
