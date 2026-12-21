@@ -209,8 +209,8 @@ describe('image caption in the HTML output', () => {
     ],
     [
       'in a gallery',
-      `<div data-type="image-group">${IMAGE}<img src="/b.png"></div>`,
-      `<div data-type="image-group">${FIGURE}<img /b.png></div><p></p>`,
+      `<div data-type="image-group">${IMAGE}<img src="/b.png">${IMAGE}</div>`,
+      `<div data-type="image-group">${FIGURE}<img /b.png>${FIGURE}</div><p></p>`,
     ],
   ])('writes valid HTML for a captioned image %s', (_, html, expected) => {
     withEditor(html, (editor) => {
@@ -242,6 +242,18 @@ describe('image caption in the HTML output', () => {
         })
       },
     )
+  })
+
+  it('keeps the anchor of a heading that a figure splits', () => {
+    const heading = (html: string) => `<h2 id="chart">${html}</h2>`
+    withEditor(heading(`${IMAGE}Sales`), (editor) => {
+      expect(editor.getHTML()).toMatch(/<\/figure><h2 id="chart"[^>]*>Sales/)
+    })
+    withEditor(heading(`Sales ${IMAGE} by month`), (editor) => {
+      const saved = editor.getHTML()
+      expect(saved).toMatch(/^<h2 id="chart"[^>]*>Sales<\/h2><figure/)
+      expect(saved).toContain('<h2>by month</h2>')
+    })
   })
 
   it('leaves an image without a caption as a plain img in its paragraph', () => {
@@ -283,6 +295,17 @@ describe('figures from other tools', () => {
     )
   })
 
+  it('reads captioned images in a gallery without data-caption', () => {
+    withEditor(
+      '<div data-type="image-group"><img src="/b.png"><figure><img src="/a.png"><br><figcaption>Orders</figcaption></figure></div>',
+      (editor) => {
+        expect(structure(editor.getHTML())).toBe(
+          `<div data-type="image-group"><img /b.png>${FIGURE}</div><p></p>`,
+        )
+      },
+    )
+  })
+
   it.each([
     [
       'two images',
@@ -293,6 +316,11 @@ describe('figures from other tools', () => {
       'a formatted caption',
       '<figure><img src="/a.png"><figcaption>By <a href="https://x.io">Ann</a></figcaption></figure>',
       '<p><img /a.png></p><p>By <a href="https://x.io">Ann</a></p>',
+    ],
+    [
+      'a styled caption',
+      '<figure><img src="/a.png"><figcaption style="font-weight: bold">Ann</figcaption></figure>',
+      '<p><img /a.png></p><p><strong>Ann</strong></p>',
     ],
     [
       'no caption',

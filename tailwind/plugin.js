@@ -335,7 +335,7 @@ export default plugin(
               '--tw-prose-hr': 'var(--ink-gray-1)',
               '--tw-prose-quotes': 'var(--ink-gray-8)',
               '--tw-prose-quote-borders': 'var(--ink-gray-1)',
-              '--tw-prose-captions': 'var(--ink-gray-4)',
+              '--tw-prose-captions': 'var(--ink-gray-6)',
               '--tw-prose-kbd': 'var(--ink-gray-9)',
               '--tw-prose-code': 'var(--ink-gray-9)',
               '--tw-prose-pre-code': 'var(--ink-gray-1)',
@@ -387,21 +387,23 @@ export default plugin(
                 marginLeft: 'auto',
                 marginRight: 'auto',
               },
-              // A captioned image from the editor: the caption sits centered under
-              // its image. The `<br>` is for mail clients that drop `<figure>`.
+              // A captioned image from the editor. As a table, the figure is as wide
+              // as its image, so the caption wraps and centers under it. The `<br>`
+              // is for mail clients that drop `<figure>`.
               'figure:has(> figcaption)': {
-                width: 'fit-content',
+                display: 'table',
                 maxWidth: '100%',
               },
               'figure > img + br:has(+ figcaption)': {
                 display: 'none',
               },
               figcaption: {
+                display: 'table-caption',
+                captionSide: 'bottom',
                 // Padding, because typography resets the margin of a figure's children.
                 paddingTop: '8px',
                 textAlign: 'center',
                 fontSize: '13px',
-                color: 'var(--ink-gray-6)',
               },
             },
           },

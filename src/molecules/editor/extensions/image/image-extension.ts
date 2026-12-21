@@ -27,7 +27,7 @@ import {
   type UploadFunction,
 } from '#molecules/editor/extensions/shared/media-upload-engine'
 import { imageEngine, imageUploadConfig } from './image-engine'
-import { useFigureSerializer } from './figure-serializer'
+import { figureCaption, installFigureSerializer } from './image-figure'
 
 export interface ImageExtensionOptions {
   /**
@@ -167,14 +167,19 @@ export const ImageExtension = NodeExtension.create<ImageExtensionOptions>({
         tag: 'figcaption',
         priority: 60,
         ignore: true,
-        getAttrs: (element) => (isImageCaption(element) ? null : false),
+        getAttrs: (element) =>
+          figureCaption(element) === element ? null : false,
       },
       {
         tag: 'figure > img + br',
         priority: 60,
         ignore: true,
-        getAttrs: (element) =>
-          element.nextElementSibling?.matches('figcaption') ? null : false,
+        getAttrs: (element) => {
+          const caption = figureCaption(element)
+          return caption && caption === element.nextElementSibling
+            ? null
+            : false
+        },
       },
     ]
   },
@@ -187,7 +192,7 @@ export const ImageExtension = NodeExtension.create<ImageExtensionOptions>({
   },
 
   onBeforeCreate() {
-    useFigureSerializer(this.editor.schema)
+    installFigureSerializer(this.editor.schema)
   },
 
   addNodeView() {
@@ -344,23 +349,4 @@ const FIGURE_MARGIN: Record<ImageAlign, string> = {
   left: '16px 0',
   center: '16px auto',
   right: '16px 0 16px auto',
-}
-
-/**
- * The `<figcaption>` that belongs to `image`: plain text, in a figure that
- * holds nothing else to caption. A formatted caption is left to load as a
- * paragraph, because `caption` is a string and would lose its links.
- */
-function figureCaption(image: Element): Element | null {
-  const figure = image.closest('figure')
-  if (!figure) return null
-  const captioned = figure.querySelectorAll('img, video, iframe, table, pre')
-  const captions = figure.querySelectorAll('figcaption')
-  if (captioned.length !== 1 || captions.length !== 1) return null
-  return captions[0].childElementCount === 0 ? captions[0] : null
-}
-
-function isImageCaption(caption: Element): boolean {
-  const image = caption.closest('figure')?.querySelector('img[src]')
-  return !!image && figureCaption(image) === caption
 }
