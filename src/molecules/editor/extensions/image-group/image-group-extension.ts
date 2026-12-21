@@ -3,7 +3,10 @@ import { VueNodeViewRenderer } from '@tiptap/vue-3'
 import ImageGroupNodeView from './ImageGroupNodeView.vue'
 import { buildImageGroupCommands } from './image-group-commands'
 import { clampColumns, DEFAULT_COLUMNS } from './image-group-utils'
-import { withoutFigures } from '#molecules/editor/extensions/image/image-figure'
+import {
+  imagesHoldCaptions,
+  withoutFigures,
+} from '#molecules/editor/extensions/image/image-figure'
 import type { UploadFunction } from '#molecules/editor/extensions/shared/media-upload-engine'
 
 export interface ImageGroupOptions {
@@ -65,6 +68,7 @@ export const ImageGroup = Node.create<ImageGroupOptions>({
   },
 
   parseHTML() {
+    const { editor } = this
     return [
       {
         tag: 'div[data-type="image-group"]',
@@ -73,7 +77,12 @@ export const ImageGroup = Node.create<ImageGroupOptions>({
           const el = element as HTMLElement
           return { columns: clampColumns(el.getAttribute('data-columns')) }
         },
-        contentElement: (element) => withoutFigures(element as HTMLElement),
+        contentElement: (element) => {
+          const gallery = element as HTMLElement
+          return editor && imagesHoldCaptions(editor.schema)
+            ? withoutFigures(gallery)
+            : gallery
+        },
       },
     ]
   },

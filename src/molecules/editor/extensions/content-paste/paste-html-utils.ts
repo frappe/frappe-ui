@@ -11,7 +11,10 @@
  */
 import { DOMParser, Slice } from '@tiptap/pm/model'
 import type { Node, Schema } from '@tiptap/pm/model'
-import { reduceFigures } from '#molecules/editor/extensions/image/image-figure'
+import {
+  imagesHoldCaptions,
+  reduceFigures,
+} from '#molecules/editor/extensions/image/image-figure'
 
 /**
  * Rewrite Google-Docs-style `font-size: Npt` declarations to pixels (96/72).
@@ -36,8 +39,7 @@ export function htmlContainsImage(html: string): boolean {
  */
 export function parseHtmlToSlice(html: string, schema: Schema): Slice {
   const body = parseInert(normalizeFontSizePtToPx(html))
-  // Without an image node, the caption is all that is left of a figure.
-  if (schema.nodes.image) reduceFigures(body)
+  if (imagesHoldCaptions(schema)) reduceFigures(body)
   return DOMParser.fromSchema(schema).parseSlice(body, {
     preserveWhitespace: true,
   })

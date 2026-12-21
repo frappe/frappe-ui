@@ -127,7 +127,7 @@ function trimEdge(element: Element, edge: 'start' | 'end') {
  */
 function figureCaption(element: Element): Element | null {
   const figure = element.closest('figure')
-  if (!figure) return null
+  if (!figure || figure.querySelector('figure')) return null
   const media = figure.querySelectorAll('img, video, iframe, table, pre')
   const captions = figure.querySelectorAll('figcaption')
   if (media.length !== 1 || captions.length !== 1) return null
@@ -144,6 +144,14 @@ function figureCaption(element: Element): Element | null {
 function sameText(a: string, b: string): boolean {
   const normalize = (text: string) => text.replace(/\s+/g, ' ').trim()
   return normalize(a) === normalize(b)
+}
+
+/**
+ * Whether the schema's image node has a caption. An app can leave images out,
+ * or use its own image node, and then a caption must stay visible text.
+ */
+export function imagesHoldCaptions(schema: Schema): boolean {
+  return schema.nodes.image?.spec.attrs?.caption !== undefined
 }
 
 /** The text of the caption that belongs to `image`, or `null`. */
@@ -182,7 +190,7 @@ export function reduceFigures(root: HTMLElement) {
     const image = figure.querySelector('img')
     if (!caption || !image) return
     if (!image.getAttribute('data-caption')) {
-      image.setAttribute('data-caption', figureCaptionText(image) ?? '')
+      image.setAttribute('data-caption', caption.textContent?.trim() ?? '')
     }
     if (caption.previousElementSibling?.matches('br')) {
       caption.previousElementSibling.remove()

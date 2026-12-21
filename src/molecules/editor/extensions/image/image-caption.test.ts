@@ -8,7 +8,7 @@
  * whose `alt` held an upload filename render that filename as a caption.
  */
 import { describe, it, expect, beforeEach } from 'vitest'
-import { Editor } from '@tiptap/core'
+import { Editor, Node } from '@tiptap/core'
 import { parseHtmlToSlice } from '../content-paste/paste-html-utils'
 
 let CommentKit: any
@@ -321,15 +321,33 @@ describe('figures from other tools', () => {
     )
   })
 
-  it('keeps the caption as text when the editor has no images', () => {
+  it.each([
+    ['no images', []],
+    [
+      'its own image node without captions',
+      [
+        Node.create({
+          name: 'image',
+          group: 'inline',
+          inline: true,
+          addAttributes: () => ({ src: {} }),
+          parseHTML: () => [{ tag: 'img[src]' }],
+          renderHTML: ({ HTMLAttributes }) => ['img', HTMLAttributes],
+        }),
+      ],
+    ],
+  ])('keeps a caption as text in an editor with %s', (_, extensions) => {
     const editor = new Editor({
-      extensions: [CommentKit.configure({ image: false })],
+      extensions: [CommentKit.configure({ image: false }), ...extensions],
     })
-    const slice = parseHtmlToSlice(
-      '<figure><img src="/a.png"><figcaption>Orders</figcaption></figure>',
-      editor.schema,
-    )
+    const figure =
+      '<figure><img src="/a.png"><figcaption>Orders</figcaption></figure>'
+    const slice = parseHtmlToSlice(figure, editor.schema)
     expect(slice.content.textBetween(0, slice.content.size)).toBe('Orders')
+    editor.commands.setContent(figure)
+    expect(editor.state.doc.textContent).toBe('Orders')
+    editor.commands.setContent(`<div data-type="image-group">${figure}</div>`)
+    expect(editor.state.doc.textContent).toBe('Orders')
     editor.destroy()
   })
 
@@ -349,6 +367,11 @@ describe('figures from other tools', () => {
       'two images',
       '<figure><img src="/a.png"><img src="/b.png"><figcaption>Both</figcaption></figure>',
       '<p><img /a.png><img /b.png></p><p>Both</p>',
+    ],
+    [
+      'another figure inside',
+      '<figure><figure><img src="/a.png"></figure><figcaption>Outer</figcaption></figure>',
+      '<p><img /a.png></p><p>Outer</p>',
     ],
     [
       'a formatted caption',
