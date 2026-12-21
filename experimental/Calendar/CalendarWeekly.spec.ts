@@ -27,6 +27,7 @@ const config = {
   showIcon: false,
   timeFormat: '12h',
   weekends: [],
+  weekStart: 0,
 } as unknown as CalendarConfig
 
 async function mountWeek(
@@ -51,7 +52,7 @@ async function mountWeek(
 describe('CalendarWeekly grid cells', () => {
   beforeEach(() => {
     // jsdom has no layout, and the grid scrolls to its first hour on mount.
-    Element.prototype.scrollBy = vi.fn()
+    Element.prototype.scrollTo = vi.fn()
   })
 
   afterEach(() => {
@@ -85,7 +86,7 @@ describe('CalendarWeekly grid cells', () => {
 
 describe('CalendarWeekly event click', () => {
   beforeEach(() => {
-    Element.prototype.scrollBy = vi.fn()
+    Element.prototype.scrollTo = vi.fn()
     vi.useFakeTimers()
   })
 
@@ -123,6 +124,99 @@ describe('CalendarWeekly event click', () => {
 
     vi.advanceTimersByTime(200)
     expect(onClick).toHaveBeenCalledTimes(1)
+    app.unmount()
+  })
+
+  /*
+   * An overnight event is drawn as a piece in each day it touches. Pointing at
+   * one piece lights every piece, as opening it does, so the two read as one
+   * event and not as two.
+   */
+  it('lights every piece of an event while the pointer is on one', async () => {
+    const { app, host } = await mountWeek([
+      {
+        id: 'night-shift',
+        title: 'Night shift',
+        fromDate: '2026-08-04',
+        toDate: '2026-08-05',
+        fromTime: '22:00',
+        toTime: '02:00',
+      },
+    ])
+    const pieces = Array.from(host.querySelectorAll('.event'))
+    expect(pieces).toHaveLength(2)
+
+    pieces[0].dispatchEvent(new MouseEvent('mouseenter'))
+    await nextTick()
+    for (const piece of pieces) {
+      expect(piece.classList.contains('hovered')).toBe(true)
+    }
+
+    pieces[0].dispatchEvent(new MouseEvent('mouseleave'))
+    await nextTick()
+    for (const piece of pieces) {
+      expect(piece.classList.contains('hovered')).toBe(false)
+    }
+    app.unmount()
+  })
+})
+
+describe('CalendarWeekly stacked events', () => {
+  beforeEach(() => {
+    Element.prototype.scrollTo = vi.fn()
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  const invite = (id: string, more: Partial<CalendarEvent> = {}) =>
+    ({
+      id,
+      title: id,
+      fromDate: '2026-08-04',
+      toDate: '2026-08-04',
+      fromTime: '17:00',
+      toTime: '18:00',
+      ...more,
+    }) as CalendarEvent
+
+  /** The box each pill's wrapper is placed in: its top, height and end edge. */
+  const boxes = (host: HTMLElement) =>
+    Array.from(host.querySelectorAll('.event')).map((pill) => {
+      const style =
+        (pill.parentElement as HTMLElement).getAttribute('style') ?? ''
+      return {
+        title: pill.textContent?.trim().split(/\s/)[0],
+        top: style.match(/top: ([\d.]+px)/)?.[1],
+        height: style.match(/height: ([\d.]+px)/)?.[1],
+        end: style.match(/inset-inline-end: ([^;]+)/)?.[1],
+      }
+    })
+
+  /*
+   * A pill over another is stepped in from its edges so a rim of the fill
+   * beneath shows round it. An outline-only pill has no fill for that rim, and
+   * the step drew its outline round the outline on top: two frames, one inside
+   * the other. Over it, the pill on top keeps to its lines.
+   */
+  it('lines a pill up with an outline-only pill beneath it', async () => {
+    const { app, host } = await mountWeek([
+      invite('back', { isUnanswered: true }),
+      invite('front', { isUnanswered: true }),
+    ])
+    const [back, front] = boxes(host)
+    expect(front.top).toBe(back.top)
+    expect(front.height).toBe(back.height)
+    expect(front.end).toBe(back.end)
+    app.unmount()
+  })
+
+  it('still steps a pill in from a filled pill beneath it', async () => {
+    const { app, host } = await mountWeek([invite('back'), invite('front')])
+    const [back, front] = boxes(host)
+    expect(front.top).not.toBe(back.top)
+    expect(front.end).not.toBe(back.end)
     app.unmount()
   })
 })

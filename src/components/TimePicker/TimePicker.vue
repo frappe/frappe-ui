@@ -416,12 +416,8 @@ function onFocus() {
   if (!isReadonly.value) selectAll()
 }
 
-function onBlur(e: FocusEvent) {
-  // Clicks inside the popover panel re-focus options; treat those as still-focused.
-  const next = e.relatedTarget as Node | null
-  if (next && panelRef.value?.contains(next)) return
+function onBlur() {
   commitTyped(displayValue.value)
-  isOpen.value = false
 }
 
 function onEnter() {

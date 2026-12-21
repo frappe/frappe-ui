@@ -23,7 +23,7 @@
     list used when its rows were transparent: a card carries an opaque fill, and
     content paints over an inset shadow — so the line vanished exactly when a
     card was cut by the bottom of the scroll. The week labels replace the month
-    dividers the list used to carry: "Sep 13 – 19" names the month too, and does
+    dividers the list used to carry: "13 – 19 Sep" names the month too, and does
     it every seven days rather than every thirty.
   -->
   <div
@@ -344,7 +344,11 @@ import { shortMonth } from './monthStrip'
 import { useNow } from './composables/useNow'
 import CalendarEventRow from './CalendarEventRow.vue'
 import { Spinner } from '#components/Spinner'
-import { CALENDAR_ACTIONS_KEY, type CalendarEvent } from './types'
+import {
+  CALENDAR_ACTIONS_KEY,
+  CALENDAR_CONFIG_KEY,
+  type CalendarEvent,
+} from './types'
 
 const props = defineProps<{
   events?: CalendarEvent[]
@@ -362,6 +366,7 @@ const props = defineProps<{
 }>()
 
 const calendarActions = inject(CALENDAR_ACTIONS_KEY)
+const config = inject(CALENDAR_CONFIG_KEY)
 
 if (!calendarActions) {
   throw new Error('CalendarAgenda must be rendered inside Calendar.')
@@ -399,7 +404,12 @@ const isNarrow = computed(
 const now = useNow()
 
 const weeks = computed(() =>
-  agendaWeeks(props.events ?? [], props.anchor, now.value),
+  agendaWeeks(
+    props.events ?? [],
+    props.anchor,
+    now.value,
+    config?.weekStart ?? 0,
+  ),
 )
 
 const isEmpty = computed(() => !weeks.value.length)

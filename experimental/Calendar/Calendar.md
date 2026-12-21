@@ -136,7 +136,7 @@ defaults:
   disableModes: [],       // views removed from the view switcher
   isEditMode: false,      // create / drag / resize / delete
   enableShortcuts: true,  // keyboard shortcuts (below)
-  scrollToHour: 15,       // hour Week and Day views scroll to
+  scrollToHour: 8,        // hour Week and Day views open at away from today
   hourHeight: 50,         // pixel height of one hour row
   timeFormat: '12h',      // '12h' | '24h'
   weekends: ['sunday'],   // days shaded as weekend

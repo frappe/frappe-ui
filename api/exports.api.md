@@ -424,6 +424,9 @@ function useKeyboardShortcut: (shortcuts: KeyboardShortcutConfig | KeyboardShort
 function useList: <T extends { name: string; }>(options: UseListOptions<T>) => { data: UseListResponse<T> | null; hasNextPage: boolean; hasPreviousPage: boolean; start: number; limit: number; error: any; loading: boolean; isFetching: boolean; isFinished: boolean; canAbort: boolean; aborted: boolean; url: string; abort: (reason?: any) => void; next: () => void; previous: () => void; execute: (throwOnFailed?: boolean | undefined) => Promise<any>; fetch: (throwOnFailed?: boolean | undefined) => Promise<any>; reload: (throwOnFailed?: boolean | undefined) => Promise<any>; updateRow: (doc: Partial<{ name: string; }> & Record<string, unknown>) => void; removeRow: (name: string) => void; insert: { data: UnwrapRef<T> | null; error: Error | null; loading: boolean; isLoading: () => boolean; submit: (params: Partial<T>) => Promise<T | null>; }; setValue: { data: UnwrapRef<T> | null; error: Error | null; loading: boolean; isLoading: (name: string) => boolean; submit: (params: Partial<T> & { name: string; }) => Promise<T | null>; }; delete: { data: "ok" | null; error: Error | null; loading: boolean; isLoading: (name: string) => boolean; submit: (params: DeleteParams) => Promise<"ok" | null>; }; }
 type UseListOptions: UseListOptions<T>
 type UseListResponse: T[]
+function useLongPress: (target: MaybeComputedElementRef, onLongPress: (event: PointerEvent) => void, options?: UseLongPressOptions) => UseLongPressReturn
+type UseLongPressOptions: UseLongPressOptions
+type UseLongPressReturn: UseLongPressReturn
 function useNewDoc: <T extends object>(doctype: string, initialValues?: Partial<Omit<T, "owner" | "creation" | "modified" | "modified_by">>, options?: UseNewDocOptions<T>) => Omit<typeof out, "submit"> & { submit: () => Promise<T>; doc: NewDoc<T>; }
 function usePageMeta: (fn: PageMetaFunction) => StopWatcherFunction
 function usePortalTarget: (override?: MaybeRefOrGetter<PortalTarget | undefined>) => ComputedRef<PortalTarget | undefined>
@@ -767,6 +770,11 @@ type ChartTooltipSlots: { default: (props: ChartTooltipSlotProps) => unknown; }
 type ChartValueAxisOptions: { title?: string | undefined; min?: number | undefined; max?: number | undefined; format?: ChartValueFormatter | undefined; integer?: boolean | undefined; echartOptions?: EchartOptionsOverride | undefined; }
 type ChartValueFormatter: (value: number) => string
 type ChartXAxisOptions: { title?: string | undefined; type?: "value" | "category" | "time" | undefined; timeGrain?: TimeGrain | undefined; format?: ChartCategoryFormatter | undefined; echartOptions?: EchartOptionsOverride | undefined; }
+type DeltaConfig: { delta?: number | null | undefined; deltaPrefix?: string | undefined; deltaSuffix?: string | undefined; deltaFormat?: ChartValueFormatter | undefined; negativeIsBetter?: boolean | undefined; }
+function deltaDirection: (config: DeltaConfig) => DeltaDirection
+type DeltaDirection: "flat" | "up" | "down"
+function deltaTone: (config: DeltaConfig) => DeltaTone
+type DeltaTone: "positive" | "negative" | "neutral"
 const DonutChart: unknown
 type DonutChartEmits: { 'update:hiddenSlices': [value: string[]]; select: [event: DonutSliceEvent]; }
 type DonutChartProps: ChartBaseProps & { data: Record<string, any>[]; category: string; value: string; maxSlices?: number | undefined; order?: SliceOrder | undefined; hiddenSlices?: string[] | undefined; showDataLabels?: boolean | undefined; centerLabel?: string | undefined; variant?: DonutVariant | undefined; format?: ChartValueFormatter | undefined; palette?: ChartPalette | undefined; colors?: Record<string, string> | undefined; echartOptions?: EchartOptionsOverride | undefined; }
@@ -774,6 +782,7 @@ type DonutChartSlots: ChartActionsSlot & ChartTitleSuffixSlot & ChartStateSlots 
 type DonutSliceEvent: { name: string; label: string; value: number; percent: number; rows: Record<string, any>[]; }
 type DonutVariant: "full" | "half"
 type EchartOptionsOverride: { [x: string]: any; }
+function formatCardDelta: (config: DeltaConfig, delta?: number | null | undefined) => string
 const FunnelChart: unknown
 type FunnelChartEmits: { select: [event: FunnelStageEvent]; }
 type FunnelChartProps: ChartBaseProps & { data: Record<string, any>[]; category: string; value: string; format?: ChartValueFormatter | undefined; palette?: ChartPalette | undefined; }

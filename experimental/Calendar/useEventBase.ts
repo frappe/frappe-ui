@@ -1,6 +1,6 @@
 import { ref, inject, computed, watch, reactive, onUnmounted } from 'vue'
 import { isTargetEditable } from '#composables/useKeyboardShortcut'
-import { activeEvent } from './composables/useCalendarData'
+import { activeEvent, hoveredEvent } from './composables/useCalendarData'
 import { colorMap } from './calendarUtils'
 import {
   CALENDAR_ACTIONS_KEY,
@@ -14,11 +14,12 @@ import {
  * set wherever its owner set it, rather than one of the seven names this library
  * ships.
  *
- * Everything but the colour itself is mixed into `--surface-base`, so the fills
- * are a wash of it on whatever the page's own ground is and follow the theme
- * without the colour having to know there is one. The steps are the ones the
- * palette uses between `bg` and `bgActive`, so an event in a calendar's own
- * colour sits at the same weights as one in green.
+ * The fills are the colour mixed into `--surface-base`, a wash of it on
+ * whatever the page's own ground is, and the words and outline the colour mixed
+ * into `--ink-gray-9`, so both follow the theme without the colour having to
+ * know there is one. The amounts are the most colour that still holds the
+ * palette's contrast for any colour, a bright yellow included: words at 4.5:1
+ * on the fill, its hover and the ground, the outline at 3:1 on the ground.
  *
  * It used to fall back to green, which said the calendar was a calendar and
  * nothing about which.
@@ -26,9 +27,12 @@ import {
 const derivedColor = (value: string): CalendarColor => ({
   color: value,
   border: value,
-  subtext: 'var(--ink-gray-6)',
-  bg: `color-mix(in srgb, ${value} 10%, var(--surface-base))`,
-  bgActive: `color-mix(in srgb, ${value} 16%, var(--surface-base))`,
+  line: `color-mix(in srgb, ${value} 60%, var(--ink-gray-9))`,
+  title: `color-mix(in srgb, ${value} 35%, var(--ink-gray-9))`,
+  subtext: `color-mix(in srgb, ${value} 45%, var(--ink-gray-9))`,
+  muted: `color-mix(in srgb, ${value} 45%, var(--ink-gray-9))`,
+  bg: `color-mix(in srgb, ${value} 16%, var(--surface-base))`,
+  bgActive: `color-mix(in srgb, ${value} 24%, var(--surface-base))`,
 })
 
 const legacyColorNamesByHex: Record<string, keyof typeof colorMap> = {
@@ -85,10 +89,12 @@ export function useEventBase(props: { event: CalendarEvent; date: Date }) {
     const _color = color(props.event.color || 'green')
     return {
       '--bg': _color.bg,
+      '--title': _color.title,
       '--subtext': _color.subtext,
+      '--muted': _color.muted,
+      '--line': _color.line,
       '--bg-active': _color.bgActive,
-      // On the root, not only the colour bar: a draft's dashed outline reads
-      // it there, and a draft has no bar.
+      // The open event's wash mixes it in.
       '--border': _color.border,
     }
   })
@@ -109,6 +115,29 @@ export function useEventBase(props: { event: CalendarEvent; date: Date }) {
   // does: the delete drops the event, the pill unmounts, and the listener would
   // outlive the component that owns it.
   onUnmounted(unregisterDeleteShortcut)
+
+  const eventKey = () => props.event.id || props.event.name || ''
+  const isHovered = computed(
+    () => !!hoveredEvent.value && hoveredEvent.value == eventKey(),
+  )
+  let isPointerOn = false
+
+  function handleEventMouseEnter() {
+    isPointerOn = true
+    hoveredEvent.value = eventKey()
+  }
+
+  function handleEventMouseLeave() {
+    isPointerOn = false
+    if (hoveredEvent.value == eventKey()) hoveredEvent.value = ''
+  }
+
+  // A piece can go with the pointer still on it — deleted, or moved by a drag
+  // into another row — and then hears no `mouseleave`. Its event would stay lit
+  // wherever else it is drawn until the pointer next crossed one of them.
+  onUnmounted(() => {
+    if (isPointerOn) handleEventMouseLeave()
+  })
 
   // Asked of the document, so it hears keys that are owed to something else:
   // Backspace in a text field is an edit, not a delete, and swallowing it there
@@ -178,7 +207,7 @@ export function useEventBase(props: { event: CalendarEvent; date: Date }) {
    * `activeEvent` is exported, so a host can still move or clear it.
    */
   function markActive() {
-    activeEvent.value = props.event.id || props.event.name || ''
+    activeEvent.value = eventKey()
   }
 
   const showEventModal = ref(false)
@@ -211,6 +240,9 @@ export function useEventBase(props: { event: CalendarEvent; date: Date }) {
     showEventModal,
     eventBgStyle,
     markActive,
+    isHovered,
+    handleEventMouseEnter,
+    handleEventMouseLeave,
     preventClick,
     handleEventClick,
     handleEventEdit,

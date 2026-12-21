@@ -3,7 +3,7 @@
     <!-- Day List. Outside the box: the dates head the week rather than sitting
          inside it, so the box starts at the all-day line. -->
     <div class="flex pb-1">
-      <div class="w-14"></div>
+      <div class="w-[var(--calendar-gutter,3.5rem)]"></div>
       <div ref="headRef" class="grid w-full grid-cols-7">
         <!-- Nothing marks a weekend. It was a wash down the column, which is a
              ground, and every part of a column has something drawn on it — an
@@ -42,7 +42,9 @@
           "
           @click="calendarActions.updateActiveView('Day', date)"
         >
-          <span :class="isNarrow && 'leading-4'">{{ dayName(date) }}</span>
+          <span :class="isNarrow && 'leading-4'" data-day-name>{{
+            dayName(date)
+          }}</span>
           <!-- A circle, and the numeral's own line across: the same mark today
                wears in the Month grid and in a month card, so a reader who has
                learnt it in one view has learnt it in all of them. It was a
@@ -61,6 +63,7 @@
                the day lights its number. -->
           <span
             class="inline-flex items-center justify-center rounded-full"
+            data-day-number
             :class="[
               isNarrow ? 'size-5' : 'size-6',
               isToday(date)
@@ -82,18 +85,29 @@
          from the numerals. -->
     <div
       class="flex min-h-0 flex-1 flex-col overflow-hidden border-outline-gray-1"
-      :class="config.noBorder ? 'border-t-[1px]' : 'rounded-6 border-[1px]'"
+      :class="
+        config.labelsOutsideBox
+          ? ''
+          : config.noBorder
+            ? 'border-t-[1px]'
+            : 'rounded-6 border-[1px]'
+      "
     >
       <!--
         All-day row. Full-day events and timed ones of a day or more are packed
         into lanes across the week, each a bar over the days it covers; the
         seven cells beneath take clicks.
       -->
-      <div class="flex shrink-0 h-fit border-b-[1px]">
+      <div
+        v-if="!allDayEmpty"
+        class="flex shrink-0 h-fit"
+        :class="!config.labelsOutsideBox && 'border-b-[1px]'"
+      >
         <!-- The same rule the hour gutter draws below, carried up through the
            all-day row so the week's start edge is one line. -->
         <div
-          class="flex w-14 shrink-0 justify-center border-e-[1px] border-outline-gray-1 ps-px pt-1"
+          class="flex w-[var(--calendar-gutter,3.5rem)] shrink-0 justify-center border-outline-gray-1 ps-px pt-1"
+          :class="!config.labelsOutsideBox && 'border-e-[1px]'"
         >
           <!-- A label, and only that. The chevron that used to sit beside it
                toggled a row it was not in, from a column whose job is to say
@@ -110,14 +124,15 @@
                bar, so the label's middle is that bar's middle. The day view's
                label is the same 4 and 28 beside the same lane. -->
           <div
-            class="calendar-all-day-label inline-flex items-center text-ink-gray-8"
+            class="calendar-all-day-label inline-flex items-center text-ink-gray-7"
+            :class="config.labelsOutsideBox && 'invisible'"
             :style="{ height: `${laneHeight}px` }"
           >
             All day
           </div>
         </div>
         <div
-          class="relative grid w-full grid-cols-7 overflow-hidden py-2"
+          class="relative grid w-full grid-cols-7 overflow-hidden border-outline-gray-1 py-2"
           :style="{ minHeight: `${allDayHeight}px` }"
           data-day-columns="7"
         >
@@ -128,7 +143,11 @@
             v-for="(date, col) in weeklyDates"
             :key="parseDate(date)"
             class="cell -my-2 flex w-full flex-col border-outline-gray-1"
-            :class="col === weeklyDates.length - 1 ? '' : 'border-e-[1px]'"
+            :class="
+              col === weeklyDates.length - 1 || config.labelsOutsideBox
+                ? ''
+                : 'border-e-[1px]'
+            "
             :data-date-attr="date"
             @click.prevent="
               (e) => {
@@ -192,7 +211,7 @@
       </div>
 
       <div
-        class="relative flex h-full flex-col overflow-auto border-outline-gray-1"
+        class="relative flex min-h-0 flex-1 flex-col overflow-auto border-outline-gray-1"
         ref="gridRef"
       >
         <div class="flex">
@@ -202,14 +221,33 @@
              with the all-day label above; and the rule is this column's end
              edge, not the first day's start, so the two land on the same pixel. -->
           <div
-            class="w-14 shrink-0 border-e-[1px] border-outline-gray-1"
+            class="w-[var(--calendar-gutter,3.5rem)] shrink-0 border-outline-gray-1"
+            :class="!config.labelsOutsideBox && 'border-e-[1px]'"
             :style="{ height: `${24 * hourHeight}px` }"
           />
 
           <!-- Grid -->
           <div class="relative z-0 flex w-full flex-col">
+            <!-- With the all-day row outside the box, its top edge is pinned here: the
+                 hours scroll under it rather than taking it with them, as the weeks do
+                 under the month's. Taking no room of its own, it lies on the hours' top
+                 edge until they move. The corners outside its curve are filled with the
+                 page, so nothing scrolling under them shows past the round. -->
+            <div
+              v-if="config.labelsOutsideBox"
+              class="pointer-events-none sticky top-0 z-20 -mb-3 h-3 shrink-0 rounded-t-6 border-x-[1px] border-t-[1px] border-outline-gray-1 shadow-[0_0_0_0.75rem_var(--surface-base)] [clip-path:inset(0)]"
+            />
             <!-- time events => not full day events => overflow-scroll here -->
-            <div class="grid w-full grid-cols-7" data-day-columns="7">
+            <!-- With the labels outside the box, the box is drawn round the
+                 hours of the days alone. Its top edge is the
+                 pinned one above, so it is not drawn twice. -->
+            <div
+              class="grid w-full grid-cols-7 border-outline-gray-1"
+              :class="
+                config.labelsOutsideBox && 'rounded-b-6 border-x-[1px] border-b-[1px]'
+              "
+              data-day-columns="7"
+            >
               <!-- 7 Columns.
 
                    No weekend wash. -->
@@ -218,9 +256,17 @@
                 class="relative w-full border-outline-gray-1"
                 :class="[
                   idx === 0 && 'calendar-column',
+                  idx === 0 && config.labelsOutsideBox && 'calendar-labels-outside',
                   // The last column's end edge is the box's own, and the box
                   // draws that itself.
                   idx === weeklyDates.length - 1 ? '' : 'border-e-[1px]',
+                  // In a rounded box the end columns round their own
+                  // bottom corners, the box's radius less its 1px edge, or
+                  // a day off shaded down the column squares off the curve.
+                  config.labelsOutsideBox && idx === 0 && 'rounded-es-[11px]',
+                  config.labelsOutsideBox &&
+                    idx === weeklyDates.length - 1 &&
+                    'rounded-ee-[11px]',
                 ]"
                 :data-date-attr="date"
                 data-time-grid
@@ -301,9 +347,11 @@ const props = withDefaults(
     events: CalendarEvent[]
     config: CalendarConfig
     weeklyDates?: Date[]
+    toNow?: number
   }>(),
   {
     weeklyDates: () => [],
+    toNow: 0,
   },
 )
 
@@ -364,6 +412,8 @@ const dayName = (date: Date) => daysList[date.getDay()]
 const { hourHeight, minuteHeight, timeArray, slotTime } = useHourGrid(
   props.config,
   gridRef,
+  () => props.weeklyDates,
+  () => props.toNow,
 )
 const { timedEvents, allDayEvents } = useCalendarData(
   () => props.events,
@@ -372,6 +422,11 @@ const { timedEvents, allDayEvents } = useCalendarData(
 
 const allDayRow = computed(() =>
   layoutRow(allDayEvents.value, props.weeklyDates),
+)
+
+/** With `hideEmptyAllDay`, a week with nothing all-day in it has no all-day row. */
+const allDayEmpty = computed(
+  () => !!props.config.hideEmptyAllDay && allDayRow.value.laneCount === 0,
 )
 
 /** Past three lanes the row folds to two, with a count of what is hidden. */
