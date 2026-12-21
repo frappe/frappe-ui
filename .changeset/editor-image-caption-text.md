@@ -2,5 +2,6 @@
 'frappe-ui': patch
 ---
 
-Editor: an image caption is now also written as text under the image in the
-saved HTML, so mail clients and plain HTML views show it.
+Editor: a captioned image is now saved as a `<figure>` with a `<figcaption>`
+instead of only a `data-caption` attribute, so mail clients and pages that
+render the saved HTML show the caption.

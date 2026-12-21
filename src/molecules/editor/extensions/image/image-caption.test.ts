@@ -151,49 +151,157 @@ describe('image caption attribute', () => {
   })
 })
 
+/** The saved HTML with the image reduced to its `src`, to show the structure. */
+function structure(html: string): string {
+  return html
+    .replace(/<img src="([^"]*)"[^>]*>/g, '<img $1>')
+    .replace(/<figure style="[^"]*">/g, '<figure>')
+    .replace(/ (rel|target|class|data-columns|style)="[^"]*"/g, '')
+}
+
+const FIGURE =
+  '<figure><img /a.png><br><figcaption>Orders</figcaption></figure>'
+const IMAGE = '<img src="/a.png" data-caption="Orders">'
+
 describe('image caption in the HTML output', () => {
-  it('writes the caption as text under the image, escaped', () => {
+  it('saves a captioned image as a figure, with the caption escaped', () => {
     withEditor(
       '<p><img src="/files/cat.png" data-caption="Step <1> & done"></p>',
       (editor) => {
-        const output = document.createElement('div')
-        output.innerHTML = editor.getHTML()
-        const figure = output.querySelector('[data-image-figure]')
-        expect(figure?.querySelector('img')?.getAttribute('src')).toBe(
-          '/files/cat.png',
+        expect(editor.getHTML()).toBe(
+          '<figure style="margin: 16px 0px;">' +
+            '<img src="/files/cat.png" data-caption="Step <1> &amp; done" loading="false" data-align="left">' +
+            '<br><figcaption>Step &lt;1&gt; &amp; done</figcaption></figure>',
         )
-        expect(figure?.querySelector('[data-image-caption]')?.textContent).toBe(
-          'Step <1> & done',
-        )
-        expect(output.querySelector('[data-image-caption] *')).toBeNull()
       },
     )
   })
 
-  it('reads its own output back as one image with its caption and no stray text', () => {
+  // HTML does not allow a figure inside a paragraph, so the text around the
+  // image becomes separate paragraphs. Each case also loads back unchanged.
+  it.each([
+    ['alone', `<p>${IMAGE}</p>`, FIGURE],
+    [
+      'inside a sentence',
+      `<p>See ${IMAGE} for <strong>numbers</strong>.</p>`,
+      `<p>See</p>${FIGURE}<p>for <strong>numbers</strong>.</p>`,
+    ],
+    [
+      'after bold text',
+      `<p><strong>See </strong><em> </em>${IMAGE}</p>`,
+      `<p><strong>See</strong></p>${FIGURE}`,
+    ],
+    ['twice in a paragraph', `<p>${IMAGE}${IMAGE}</p>`, FIGURE + FIGURE],
+    [
+      'inside a link',
+      `<p>See <a href="https://x.io">the ${IMAGE} chart</a></p>`,
+      `<p>See <a href="https://x.io">the</a></p><a href="https://x.io">${FIGURE}</a><p><a href="https://x.io">chart</a></p>`,
+    ],
+    [
+      'in a list',
+      `<ul><li><p>One ${IMAGE}</p></li></ul>`,
+      `<ul><li><p>One</p>${FIGURE}</li></ul><p></p>`,
+    ],
+    [
+      'in a quote',
+      `<blockquote><p>${IMAGE}</p></blockquote>`,
+      `<blockquote>${FIGURE}</blockquote><p></p>`,
+    ],
+    [
+      'in a gallery',
+      `<div data-type="image-group">${IMAGE}<img src="/b.png"></div>`,
+      `<div data-type="image-group">${FIGURE}<img /b.png></div><p></p>`,
+    ],
+  ])('writes valid HTML for a captioned image %s', (_, html, expected) => {
+    withEditor(html, (editor) => {
+      const saved = editor.getHTML()
+      expect(structure(saved)).toBe(expected)
+      withEditor(saved, (reloaded) => {
+        expect(reloaded.getHTML()).toBe(saved)
+        expect(imageAttrs(reloaded)?.caption).toBe('Orders')
+      })
+    })
+  })
+
+  it('reads its own output back as the same image, with no stray text', () => {
     withEditor(
-      '<p>Before <img src="/files/cat.png" alt="A cat" title="Cat" width="320" height="200" data-align="right" data-float="left" data-caption="Our cat"> after</p>',
+      '<p>Before</p><p><img src="/files/cat.png" alt="A cat" title="Cat" width="320" height="200" data-align="right" data-float="left" data-caption="Our cat"></p><p>after</p>',
       (editor) => {
         withEditor(editor.getHTML(), (reloaded) => {
-          const attrs = imageAttrs(reloaded)
-          expect(attrs?.caption).toBe('Our cat')
-          expect(attrs?.src).toBe('/files/cat.png')
-          expect(attrs?.alt).toBe('A cat')
-          expect(attrs?.title).toBe('Cat')
-          expect(attrs?.width).toBe(320)
-          expect(attrs?.height).toBe(200)
-          expect(attrs?.align).toBe('right')
-          expect(attrs?.float).toBe('left')
-          expect(reloaded.state.doc.textContent).toBe('Before  after')
-          expect(reloaded.getHTML()).toBe(editor.getHTML())
+          expect(reloaded.getJSON()).toEqual(editor.getJSON())
+          expect(imageAttrs(reloaded)).toMatchObject({
+            caption: 'Our cat',
+            src: '/files/cat.png',
+            alt: 'A cat',
+            title: 'Cat',
+            width: 320,
+            height: 200,
+            align: 'right',
+            float: 'left',
+          })
         })
       },
     )
   })
 
-  it('leaves an image without a caption as a plain img', () => {
-    withEditor('<p><img src="/files/cat.png"></p>', (editor) => {
-      expect(editor.getHTML()).not.toContain('data-image-figure')
+  it('leaves an image without a caption as a plain img in its paragraph', () => {
+    withEditor('<p>See <img src="/a.png"> ok</p>', (editor) => {
+      expect(structure(editor.getHTML())).toBe('<p>See <img /a.png> ok</p>')
+    })
+  })
+
+  it('copies and pastes a captioned image as one image', () => {
+    withEditor(`<p>Hi</p><p>${IMAGE}</p>`, (editor) => {
+      editor.commands.setNodeSelection(5)
+      const { dom } = editor.view.serializeForClipboard(
+        editor.state.selection.content(),
+      )
+      withEditor('<p></p>', (target) => {
+        target.view.pasteHTML(
+          dom.innerHTML,
+          new Event('paste') as ClipboardEvent,
+        )
+        // A paste makes the image URL absolute.
+        const pasted = target.getHTML().replace(location.origin, '')
+        expect(structure(pasted)).toContain(FIGURE)
+        expect(target.state.doc.textContent).toBe('')
+      })
+    })
+  })
+})
+
+describe('figures from other tools', () => {
+  it('reads the caption of a figure, and keeps a link around its image', () => {
+    withEditor(
+      '<p>Intro</p><figure><a href="https://x.io"><img src="/a.png"></a><figcaption> Orders </figcaption></figure><p>End</p>',
+      (editor) => {
+        expect(imageAttrs(editor)?.caption).toBe('Orders')
+        expect(structure(editor.getHTML())).toBe(
+          `<p>Intro</p><a href="https://x.io">${FIGURE}</a><p>End</p>`,
+        )
+      },
+    )
+  })
+
+  it.each([
+    [
+      'two images',
+      '<figure><img src="/a.png"><img src="/b.png"><figcaption>Both</figcaption></figure>',
+      '<p><img /a.png><img /b.png></p><p>Both</p>',
+    ],
+    [
+      'a formatted caption',
+      '<figure><img src="/a.png"><figcaption>By <a href="https://x.io">Ann</a></figcaption></figure>',
+      '<p><img /a.png></p><p>By <a href="https://x.io">Ann</a></p>',
+    ],
+    [
+      'no caption',
+      '<figure><img src="/a.png"></figure>',
+      '<p><img /a.png></p>',
+    ],
+  ])('keeps everything in a figure with %s', (_, html, expected) => {
+    withEditor(html, (editor) => {
+      expect(structure(editor.getHTML())).toBe(expected)
     })
   })
 })

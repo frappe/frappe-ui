@@ -387,6 +387,21 @@ export default plugin(
                 marginLeft: 'auto',
                 marginRight: 'auto',
               },
+              // A captioned image from the editor: the caption sits centered under
+              // its image. The `<br>` is for mail clients that drop `<figure>`.
+              'figure:has(> figcaption)': {
+                width: 'fit-content',
+                maxWidth: '100%',
+              },
+              'figure > img + br:has(+ figcaption)': {
+                display: 'none',
+              },
+              figcaption: {
+                marginTop: '8px',
+                textAlign: 'center',
+                fontSize: '13px',
+                color: 'var(--ink-gray-6)',
+              },
             },
           },
           sm: {
