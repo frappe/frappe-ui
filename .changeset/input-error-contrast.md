@@ -2,5 +2,5 @@
 'frappe-ui': patch
 ---
 
-Form fields: error text under a field is now easier to read. It uses the same
-darker red as `ErrorMessage`, in both light and dark mode.
+Form fields: error text under a field now has enough contrast to read easily, in
+light and dark mode. It uses the same red as `ErrorMessage`.
