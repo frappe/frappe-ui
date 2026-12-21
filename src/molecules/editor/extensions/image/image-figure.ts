@@ -1,22 +1,15 @@
 /**
- * The saved form of a captioned image:
+ * The saved form of a captioned image, so that readers outside the editor see
+ * the caption as text:
  *
  *     <figure><img data-caption="Orders"><br><figcaption>Orders</figcaption></figure>
  *
- * `image-extension.ts` renders it. This file handles what follows from the
- * image node being inline while a figure is a block: the serializer lifts
- * figures out of paragraphs, and the parser helpers read them back.
+ * The image node is inline and renders as a plain `<img data-caption>`. The
+ * serializer here turns that into the figure when the editor's content is saved
+ * or copied, and the parser helpers read it back.
  */
 import { DOMSerializer, type Fragment, type Schema } from '@tiptap/pm/model'
 
-/**
- * Writes captioned images as block figures. The image node is inline, so its
- * `<figure>` renders inside a paragraph, where HTML does not allow one. This
- * lifts each figure out and splits the paragraph around it:
- *
- *     <p>See <figure>…</figure> below</p>
- *     <p>See</p><figure>…</figure><p>below</p>
- */
 class FigureSerializer extends DOMSerializer {
   serializeFragment(
     fragment: Fragment,
@@ -25,43 +18,76 @@ class FigureSerializer extends DOMSerializer {
   ) {
     const result = super.serializeFragment(fragment, options, target)
     // Nested calls pass a target. Only the outermost call sees the paragraph.
-    if (!target) result.querySelectorAll('figure').forEach(liftFigure)
+    if (!target) result.querySelectorAll('img[data-caption]').forEach(addFigure)
     return result
   }
 }
 
-/** Makes `getHTML()` and copy write figures as blocks for this schema. */
+/** Makes `getHTML()` and copy write figures for this schema. */
 export function installFigureSerializer(schema: Schema) {
   const { nodes, marks } = DOMSerializer.fromSchema(schema)
   // Where `DOMSerializer.fromSchema` keeps the serializer it returns.
   schema.cached.domSerializer = new FigureSerializer(nodes, marks)
 }
 
-function liftFigure(figure: Element) {
-  const block = figure.closest('p, h1, h2, h3, h4, h5, h6')
-  if (!block) return
+const FIGURE_MARGIN: Record<string, string> = {
+  left: '16px 0',
+  center: '16px auto',
+  right: '16px 0 16px auto',
+}
 
-  // Move up one level at a time. A wrapper such as a link is split too, and
-  // stays around the figure.
-  let lifted = figure
-  while (block.contains(lifted)) {
-    const parent = lifted.parentElement!
-    const after = parent.cloneNode(false) as Element
-    while (lifted.nextSibling) after.append(lifted.nextSibling)
-
-    let middle = lifted
-    if (parent !== block) {
-      middle = parent.cloneNode(false) as Element
-      middle.append(lifted)
-    }
-    parent.after(middle, after)
-    trimEdge(parent, 'end')
-    trimEdge(after, 'start')
-    if (!after.hasChildNodes()) after.remove()
-    if (!parent.hasChildNodes()) parent.remove()
-    else dropHeadingId(after)
-    lifted = middle
+/**
+ * Puts `image` in a figure. HTML does not allow a figure inside a paragraph, so
+ * the paragraph is split around it. Marks such as a link stay on the image:
+ *
+ *     <p>See <a><img></a> below</p>
+ *     <p>See</p><figure><a><img></a>…</figure><p>below</p>
+ */
+function addFigure(image: Element) {
+  // A gallery is a `div` with images only, where a figure is fine.
+  const block = image.closest('p, h1, h2, h3, h4, h5, h6, div')
+  let content = image
+  while (content.parentElement && content.parentElement !== block) {
+    const mark = content.parentElement
+    const own = mark.cloneNode(false) as Element
+    splitAround(content).forEach(removeIfEmpty)
+    content.replaceWith(own)
+    own.append(content)
+    content = own
   }
+  if (block && !block.matches('div')) {
+    const [before, after] = splitAround(content)
+    trimEdge(before, 'end')
+    trimEdge(after, 'start')
+    if (before.hasChildNodes()) dropHeadingId(after)
+    removeIfEmpty(before)
+    removeIfEmpty(after)
+  }
+
+  const align = image.getAttribute('data-align') ?? 'left'
+  const figure = image.ownerDocument.createElement('figure')
+  // Browsers and mail clients indent a figure by 40px by default.
+  figure.style.margin = FIGURE_MARGIN[align] ?? FIGURE_MARGIN.left
+  const caption = image.ownerDocument.createElement('figcaption')
+  caption.textContent = image.getAttribute('data-caption')
+  // The `<br>` keeps the caption on its own line in mail clients that drop
+  // `<figure>`.
+  const lineBreak = image.ownerDocument.createElement('br')
+  content.replaceWith(figure)
+  figure.append(content, lineBreak, caption)
+}
+
+/** Moves `child` out of its parent, and what follows it into a copy after it. */
+function splitAround(child: Element): [before: Element, after: Element] {
+  const before = child.parentElement!
+  const after = before.cloneNode(false) as Element
+  while (child.nextSibling) after.append(child.nextSibling)
+  before.after(child, after)
+  return [before, after]
+}
+
+function removeIfEmpty(element: Element) {
+  if (!element.hasChildNodes()) element.remove()
 }
 
 /** Two halves of a split heading cannot share its anchor. */
@@ -95,9 +121,9 @@ function trimEdge(element: Element, edge: 'start' | 'end') {
 
 /**
  * The `<figcaption>` that an image's `caption` holds, for any element in its
- * figure. `null` when the figure has more to caption than one image, or when
- * the caption is formatted: `caption` is a string and would lose a link or bold
- * text, so that caption loads as a paragraph instead.
+ * figure. `null` when the caption belongs to more than one image, or when
+ * dropping it would lose something: `caption` is a string, so a caption with a
+ * link or bold text loads as a paragraph instead.
  */
 export function figureCaption(element: Element): Element | null {
   const figure = element.closest('figure')
@@ -107,29 +133,55 @@ export function figureCaption(element: Element): Element | null {
   if (media.length !== 1 || captions.length !== 1) return null
   const image = media[0]
   const caption = captions[0]
-  if (!image.matches('img[src]')) return null
-  // Written by the editor: `data-caption` holds the same text.
-  if (image.getAttribute('data-caption')) return caption
-  const formatted =
-    caption.childElementCount > 0 || caption.hasAttribute('style')
-  return formatted ? null : caption
+  if (!image.matches('img[src]') || caption.childElementCount > 0) return null
+  const saved = image.getAttribute('data-caption')
+  const matches = saved
+    ? sameText(saved, caption.textContent ?? '')
+    : !caption.hasAttribute('style')
+  return matches ? caption : null
+}
+
+function sameText(a: string, b: string): boolean {
+  const normalize = (text: string) => text.replace(/\s+/g, ' ').trim()
+  return normalize(a) === normalize(b)
 }
 
 /**
- * A copy of `gallery` with its figures reduced to their images. A gallery holds
- * images only, and the parser would close it at a block such as a figure.
+ * Reduces every figure in `root` whose caption an image can hold to that image,
+ * with its marks and `data-caption`. Changes `root` in place.
  */
-export function withoutFigures(gallery: HTMLElement): HTMLElement {
-  const copy = gallery.cloneNode(true) as HTMLElement
-  copy.querySelectorAll('figure').forEach((figure) => {
+export function reduceFigures(root: HTMLElement) {
+  root.querySelectorAll('figure').forEach((figure) => {
     const caption = figureCaption(figure)
     const image = figure.querySelector('img')
     if (!caption || !image) return
     if (!image.getAttribute('data-caption')) {
       image.setAttribute('data-caption', caption.textContent?.trim() ?? '')
     }
+    if (caption.previousElementSibling?.matches('br')) {
+      caption.previousElementSibling.remove()
+    }
     caption.remove()
-    figure.querySelectorAll('br').forEach((br) => br.remove())
+    // Indentation in the source, which a paste would keep as line breaks.
+    let node: Element = image
+    while (node !== figure) {
+      node = node.parentElement!
+      Array.from(node.childNodes).forEach((child) => {
+        if (child instanceof Text && !child.data.trim()) child.remove()
+      })
+    }
+  })
+}
+
+/**
+ * A copy of `gallery` with its figures replaced by their images. A gallery holds
+ * images only, and the parser would close it at a block such as a figure.
+ */
+export function withoutFigures(gallery: HTMLElement): HTMLElement {
+  const copy = gallery.cloneNode(true) as HTMLElement
+  reduceFigures(copy)
+  copy.querySelectorAll('figure').forEach((figure) => {
+    if (figure.querySelector('figcaption')) return
     figure.replaceWith(...Array.from(figure.childNodes))
   })
   return copy

@@ -335,7 +335,7 @@ export default plugin(
               '--tw-prose-hr': 'var(--ink-gray-1)',
               '--tw-prose-quotes': 'var(--ink-gray-8)',
               '--tw-prose-quote-borders': 'var(--ink-gray-1)',
-              '--tw-prose-captions': 'var(--ink-gray-6)',
+              '--tw-prose-captions': 'var(--ink-gray-4)',
               '--tw-prose-kbd': 'var(--ink-gray-9)',
               '--tw-prose-code': 'var(--ink-gray-9)',
               '--tw-prose-pre-code': 'var(--ink-gray-1)',
@@ -388,16 +388,17 @@ export default plugin(
                 marginRight: 'auto',
               },
               // A captioned image from the editor. As a table, the figure is as wide
-              // as its image, so the caption wraps and centers under it. The `<br>`
-              // is for mail clients that drop `<figure>`.
-              'figure:has(> figcaption)': {
+              // as its image, so the caption wraps and centers under it.
+              'figure:has(img[data-caption])': {
                 display: 'table',
                 maxWidth: '100%',
+                '--tw-prose-captions': 'var(--ink-gray-6)',
               },
-              'figure > img + br:has(+ figcaption)': {
+              // For mail clients that drop `<figure>`.
+              'figure:has(img[data-caption]) > br': {
                 display: 'none',
               },
-              figcaption: {
+              'figure:has(img[data-caption]) > figcaption': {
                 display: 'table-caption',
                 captionSide: 'bottom',
                 // Padding, because typography resets the margin of a figure's children.

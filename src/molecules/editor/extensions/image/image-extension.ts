@@ -14,7 +14,6 @@ import {
   mergeAttributes,
 } from '@tiptap/core'
 import type { Editor } from '@tiptap/core'
-import type { Attrs, DOMOutputSpec } from '@tiptap/pm/model'
 import { VueNodeViewRenderer } from '@tiptap/vue-3'
 import MediaNodeView from '#molecules/editor/components/MediaNodeView.vue'
 import { createMediaPlugin } from '#molecules/editor/extensions/shared/media-plugin'
@@ -171,7 +170,7 @@ export const ImageExtension = NodeExtension.create<ImageExtensionOptions>({
           figureCaption(element) === element ? null : false,
       },
       {
-        tag: 'figure > img + br',
+        tag: 'figure > br',
         priority: 60,
         ignore: true,
         getAttrs: (element) => {
@@ -184,11 +183,11 @@ export const ImageExtension = NodeExtension.create<ImageExtensionOptions>({
     ]
   },
 
-  renderHTML({ node, HTMLAttributes }) {
-    return renderImage(
+  renderHTML({ HTMLAttributes }) {
+    return [
+      'img',
       mergeAttributes(this.options.HTMLAttributes || {}, HTMLAttributes),
-      node.attrs,
-    )
+    ]
   },
 
   onBeforeCreate() {
@@ -325,28 +324,4 @@ function backfillFromSrc(editor: Editor, pos: number, src: string): void {
     .catch(() => {
       /* best-effort dimension back-fill */
     })
-}
-
-type ImageAlign = 'left' | 'center' | 'right'
-
-/**
- * `data-caption` alone is invisible outside the editor, so a captioned image is
- * written as a figure with the caption as text. The `<br>` keeps the caption on
- * its own line in mail clients that drop `<figure>`.
- */
-function renderImage(
-  HTMLAttributes: Record<string, unknown>,
-  { caption, align }: Attrs,
-): DOMOutputSpec {
-  const image = ['img', HTMLAttributes] as const
-  if (!caption) return image
-  // Browsers and mail clients indent a figure by 40px by default.
-  const style = `margin: ${FIGURE_MARGIN[align as ImageAlign] ?? FIGURE_MARGIN.left}`
-  return ['figure', { style }, image, ['br'], ['figcaption', caption]]
-}
-
-const FIGURE_MARGIN: Record<ImageAlign, string> = {
-  left: '16px 0',
-  center: '16px auto',
-  right: '16px 0 16px auto',
 }

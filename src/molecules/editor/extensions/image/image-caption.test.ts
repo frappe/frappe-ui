@@ -9,6 +9,7 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest'
 import { Editor } from '@tiptap/core'
+import { parseHtmlToSlice } from '../content-paste/paste-html-utils'
 
 let CommentKit: any
 
@@ -161,6 +162,10 @@ function structure(html: string): string {
 
 const FIGURE =
   '<figure><img /a.png><br><figcaption>Orders</figcaption></figure>'
+const LINKED_FIGURE = FIGURE.replace(
+  '<img /a.png>',
+  '<a href="https://x.io"><img /a.png></a>',
+)
 const IMAGE = '<img src="/a.png" data-caption="Orders">'
 
 describe('image caption in the HTML output', () => {
@@ -195,7 +200,12 @@ describe('image caption in the HTML output', () => {
     [
       'inside a link',
       `<p>See <a href="https://x.io">the ${IMAGE} chart</a></p>`,
-      `<p>See <a href="https://x.io">the</a></p><a href="https://x.io">${FIGURE}</a><p><a href="https://x.io">chart</a></p>`,
+      `<p>See <a href="https://x.io">the</a></p>${LINKED_FIGURE}<p><a href="https://x.io">chart</a></p>`,
+    ],
+    [
+      'in bold text',
+      `<p><strong>See ${IMAGE}</strong></p>`,
+      `<p><strong>See</strong></p>${FIGURE.replace('<img /a.png>', '<strong><img /a.png></strong>')}`,
     ],
     [
       'in a list',
@@ -283,13 +293,29 @@ describe('image caption in the HTML output', () => {
 })
 
 describe('figures from other tools', () => {
+  it('pastes an indented figure as one image, with no line breaks', () => {
+    withEditor('<p></p>', (editor) => {
+      const slice = parseHtmlToSlice(
+        `<figure>
+          <a href="https://x.io">
+            <img src="/a.png">
+          </a>
+          <figcaption>Orders</figcaption>
+        </figure>`,
+        editor.schema,
+      )
+      editor.view.dispatch(editor.state.tr.replaceSelection(slice))
+      expect(structure(editor.getHTML())).toBe(LINKED_FIGURE)
+    })
+  })
+
   it('reads the caption of a figure, and keeps a link around its image', () => {
     withEditor(
       '<p>Intro</p><figure><a href="https://x.io"><img src="/a.png"></a><figcaption> Orders </figcaption></figure><p>End</p>',
       (editor) => {
         expect(imageAttrs(editor)?.caption).toBe('Orders')
         expect(structure(editor.getHTML())).toBe(
-          `<p>Intro</p><a href="https://x.io">${FIGURE}</a><p>End</p>`,
+          `<p>Intro</p>${LINKED_FIGURE}<p>End</p>`,
         )
       },
     )
@@ -316,6 +342,11 @@ describe('figures from other tools', () => {
       'a formatted caption',
       '<figure><img src="/a.png"><figcaption>By <a href="https://x.io">Ann</a></figcaption></figure>',
       '<p><img /a.png></p><p>By <a href="https://x.io">Ann</a></p>',
+    ],
+    [
+      'a caption that differs from data-caption',
+      '<figure><img src="/a.png" data-caption="Orders"><figcaption>New <strong>text</strong></figcaption></figure>',
+      `${FIGURE}<p>New <strong>text</strong></p>`,
     ],
     [
       'a styled caption',
