@@ -165,9 +165,9 @@ export const StarterKit = Extension.create<StarterKitOptions>({
     pushConfigured(list, ListItem, this.options.listItem)
     pushConfigured(list, ListKeymap, this.options.listKeymap)
     pushConfigured(list, OrderedList, this.options.orderedList)
-    // Re-merges lists that an edit split apart. Its own key rather than a
+    // Merges lists that a hand edit brings together. Its own key rather than a
     // bulletList/orderedList guard: it also covers task lists, which come from
-    // RichTextKit. Opt out to keep parsed HTML structurally untouched.
+    // RichTextKit.
     if (this.options.listJoin !== false) list.push(ListJoin)
     pushConfigured(list, Paragraph, this.options.paragraph)
     pushConfigured(list, Strike, this.options.strike)
@@ -232,9 +232,9 @@ export const Heading = HeadingExtension
  */
 export const HeadingIds = HeadingIdsExtension
 /**
- * Re-merges adjacent same-kind lists (bullet, ordered, task) that an edit split
- * apart, so ordered-list numbering never restarts mid-list. In `StarterKit`;
- * exported for anyone assembling extensions by hand.
+ * Merges two same-kind lists (bullet, ordered, task) when a hand edit brings
+ * them together, so numbering continues. Pasted and loaded lists stay as they
+ * are. In `StarterKit`; exported for anyone assembling extensions by hand.
  */
 export { ListJoin }
 // frappe-ui's link: inline edit popup, Mod-k shortcut, smart paste handling, and

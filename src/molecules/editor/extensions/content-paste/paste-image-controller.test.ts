@@ -39,7 +39,8 @@ function makeEditor() {
       schema: {},
       selection: { from: 0, to: 3 },
       get tr() {
-        return { replaceSelection: vi.fn() }
+        const tr = { replaceSelection: () => tr, setMeta: () => tr }
+        return tr
       },
       doc: { content: { size: 100 } },
     },
