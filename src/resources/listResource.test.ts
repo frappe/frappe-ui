@@ -2,7 +2,8 @@
  * @vitest-environment node
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { reactive, ref, watchEffect } from 'vue'
 import { createListResource, getCachedListResource } from './listResource'
 import { setConfig } from '../utils/config'
 
@@ -216,5 +217,161 @@ describe('createListResource', () => {
       'frappe.client.get_list',
     ])
     expect(getListCallCount).toBe(0)
+  })
+})
+
+describe('createListResource overlapping loads', () => {
+  // Each request waits for the next delay. A negative delay fails instead.
+  function delayedList(delays: number[], options = {}) {
+    return createListResource({
+      doctype: 'User',
+      pageLength: 2,
+      filters: { team: 'a' },
+      resourceFetcher: ({ params }: any) => {
+        const delay = delays.shift()!
+        const rows = Array.from({ length: params.limit }, (_, i) => ({
+          name: `${params.filters.team}${params.start + i + 1}`,
+        }))
+        return new Promise((resolve, reject) =>
+          setTimeout(
+            () => (delay < 0 ? reject(new Error('failed')) : resolve(rows)),
+            Math.abs(delay),
+          ),
+        )
+      },
+      ...options,
+    }) as any
+  }
+  const names = (list: any) => list.data?.map((row: any) => row.name).join(' ')
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  it('keeps the newer filter when the older answer arrives last', async () => {
+    const onSuccess = vi.fn()
+    const transform = vi.fn()
+    const list = delayedList([40, 10], { onSuccess, transform })
+    const older = list.list.fetch()
+    list.filters.team = 'b'
+    await list.list.fetch()
+    // The older call still settles with its own rows.
+    expect(await older).toEqual([{ name: 'a1' }, { name: 'a2' }])
+
+    expect(names(list)).toBe('b1 b2')
+    expect(list.getRow('b1')).toEqual({ name: 'b1' })
+    expect(onSuccess).toHaveBeenCalledTimes(2)
+    expect(transform).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows every answer when they arrive in order', async () => {
+    const list = delayedList([10, 30])
+    const older = list.list.fetch()
+    list.update({ filters: { team: 'b' } })
+    const newer = list.list.fetch()
+    await older
+    expect(names(list)).toBe('a1 a2')
+    await newer
+    expect(names(list)).toBe('b1 b2')
+  })
+
+  it('drops a late page of the previous filter', async () => {
+    const list = delayedList([5, 40, 10])
+    await list.list.fetch()
+    list.next()
+    list.update({ filters: { team: 'b' }, start: 0 })
+    await list.list.fetch()
+    await wait(50)
+    expect(names(list)).toBe('b1 b2')
+  })
+
+  it('keeps every page when pages arrive out of order', async () => {
+    const list = delayedList([5, 40, 10])
+    await list.list.fetch()
+    list.next()
+    list.next()
+    await wait(60)
+    expect(names(list).split(' ').sort().join(' ')).toBe('a1 a2 a3 a4 a5 a6')
+  })
+
+  it('keeps a page that arrives after a plain reload', async () => {
+    const list = delayedList([5, 40, 10])
+    await list.list.fetch()
+    list.next()
+    await list.reload()
+    await wait(50)
+    expect(names(list)).toBe('a1 a2 a3 a4')
+    expect(list.start).toBe(2)
+  })
+
+  it('does not add a late reload to the rows of a newer page', async () => {
+    const list = delayedList([5, 40, 10])
+    await list.list.fetch()
+    list.list.fetch()
+    list.next()
+    await wait(60)
+    expect(names(list)).toBe('a1 a2 a3 a4')
+  })
+
+  it('does not make an outer watcher track the filters', async () => {
+    const team = ref('a')
+    const nested = reactive({ value: 'a' })
+    const fetcher = vi.fn(async () => [])
+    const list = createListResource({
+      doctype: 'User',
+      filters: { team, nested, in: [team] },
+      resourceFetcher: fetcher,
+    })
+    const stop = watchEffect(() => list.list.fetch(), { flush: 'sync' })
+    team.value = 'b'
+    nested.value = 'b'
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
+  it('accepts filters that JSON does not support', async () => {
+    const list = delayedList([5], { filters: { team: 'a', id: BigInt(1) } })
+    await list.list.fetch()
+    expect(names(list)).toBe('a1 a2')
+  })
+
+  it('does not show an older answer after a newer load failed', async () => {
+    const list = delayedList([5, 40, -10])
+    await list.list.fetch()
+    list.update({ filters: { team: 'b' } })
+    const older = list.list.fetch()
+    list.update({ filters: { team: 'c' } })
+    await expect(list.list.fetch()).rejects.toThrow('failed')
+    await older
+    expect(names(list)).toBe('a1 a2')
+    expect(list.list.error.message).toBe('failed')
+  })
+
+  it('fetchOne and runDocMethod update every row, in any order', async () => {
+    const delays = [5, 40, 10, 40, 10]
+    const list: any = createListResource({
+      doctype: 'Overlap Row',
+      resourceFetcher: ({ url, params }: any) => {
+        const row = (name: string, status: string) => ({
+          doctype: 'Overlap Row',
+          name,
+          status,
+        })
+        let answer: any = [row('r1', 'old'), row('r2', 'old')]
+        if (url === 'run_doc_method') answer = { docs: [row(params.dn, 'run')] }
+        else if (params.filters) answer = [row(params.filters.name, 'fetched')]
+        return new Promise((resolve) =>
+          setTimeout(() => resolve(answer), delays.shift()),
+        )
+      },
+    })
+    const statuses = () => list.data.map((row: any) => row.status)
+    await list.list.fetch()
+
+    await Promise.all([list.fetchOne.submit('r1'), list.fetchOne.submit('r2')])
+    expect(statuses()).toEqual(['fetched', 'fetched'])
+
+    await Promise.all([
+      list.runDocMethod.submit({ method: 'run', name: 'r1' }),
+      list.runDocMethod.submit({ method: 'run', name: 'r2' }),
+    ])
+    expect(statuses()).toEqual(['run', 'run'])
   })
 })
