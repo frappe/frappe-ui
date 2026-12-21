@@ -1,4 +1,4 @@
-import { reactive, toRaw, unref } from 'vue'
+import { reactive, unref, watchEffect } from 'vue'
 import { getCacheKey, createResource } from './resources'
 import { saveLocal, getLocal } from './local'
 import { onDocUpdate } from './realtime'
@@ -330,16 +330,23 @@ export function createListResource(options, vm) {
   return out
 }
 
-// The query without its page, as text. Reads raw values, so that a fetch inside
-// a watcher does not start to track every filter.
+// The query without its page, as text. The effect stops at once. It keeps an
+// app's own watcher, which may be running this fetch, from tracking the filters.
 function getQueryKey(params) {
   let { start, limit, limit_start, limit_page_length, ...query } = params
-  try {
-    return JSON.stringify(query, (key, value) => toRaw(unref(value)))
-  } catch {
-    // a custom resourceFetcher may accept values that JSON does not
-    return null
-  }
+  let key = null
+  let stop = watchEffect(
+    () => {
+      try {
+        key = JSON.stringify(query, (_, value) => unref(value))
+      } catch {
+        // a custom resourceFetcher may accept values that JSON does not
+      }
+    },
+    { flush: 'sync' },
+  )
+  stop()
+  return key
 }
 
 export function getCachedListResource(cacheKey) {

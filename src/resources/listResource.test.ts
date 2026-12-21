@@ -3,6 +3,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { reactive, ref, watchEffect } from 'vue'
 import { createListResource, getCachedListResource } from './listResource'
 import { setConfig } from '../utils/config'
 
@@ -307,6 +308,22 @@ describe('createListResource overlapping loads', () => {
     list.next()
     await wait(60)
     expect(names(list)).toBe('a1 a2 a3 a4')
+  })
+
+  it('does not make an outer watcher track the filters', async () => {
+    const team = ref('a')
+    const nested = reactive({ value: 'a' })
+    const fetcher = vi.fn(async () => [])
+    const list = createListResource({
+      doctype: 'User',
+      filters: { team, nested, in: [team] },
+      resourceFetcher: fetcher,
+    })
+    const stop = watchEffect(() => list.list.fetch(), { flush: 'sync' })
+    team.value = 'b'
+    nested.value = 'b'
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    stop()
   })
 
   it('accepts filters that JSON does not support', async () => {
