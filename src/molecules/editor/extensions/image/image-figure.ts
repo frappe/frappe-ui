@@ -2,11 +2,16 @@
  * The saved form of a captioned image, so that readers outside the editor see
  * the caption as text:
  *
+ *     <p><img data-caption="Orders"></p>
  *     <figure><img data-caption="Orders"><br><figcaption>Orders</figcaption></figure>
  *
- * The image node is inline and renders as a plain `<img data-caption>`. The
- * serializer here turns that into the figure when the editor's content is saved
- * or copied, and the parser helpers read it back.
+ * Only an image alone in its paragraph is saved this way. HTML does not allow a
+ * figure inside a paragraph, so any other image would have to split the text
+ * around it, and the post would look different when it is opened again. Those
+ * images, and images in a gallery, are saved as a plain `<img data-caption>`.
+ *
+ * The image node itself always renders the plain `<img>`. The serializer here
+ * adds the figure when the editor's content is saved or copied.
  */
 import { DOMSerializer, type Fragment, type Schema } from '@tiptap/pm/model'
 
@@ -36,33 +41,18 @@ const FIGURE_MARGIN: Record<string, string> = {
   right: '16px 0 16px auto',
 }
 
-/**
- * Puts `image` in a figure. HTML does not allow a figure inside a paragraph, so
- * the paragraph is split around it. Marks such as a link stay on the image:
- *
- *     <p>See <a><img></a> below</p>
- *     <p>See</p><figure><a><img></a>…</figure><p>below</p>
- */
+/** Replaces the paragraph of `image` with a figure, if it holds nothing else. */
 function addFigure(image: Element) {
-  // A gallery is a `div` with images only, where a figure is fine.
-  const block = image.closest('p, h1, h2, h3, h4, h5, h6, div')
+  // Marks such as a link stay around the image, inside the figure.
   let content = image
-  while (content.parentElement && content.parentElement !== block) {
-    const mark = content.parentElement
-    const own = mark.cloneNode(false) as Element
-    splitAround(content).forEach(removeIfEmpty)
-    content.replaceWith(own)
-    own.append(content)
-    content = own
+  while (!content.parentElement?.matches('p')) {
+    if (!content.parentElement || !isOnlyContent(content)) return
+    content = content.parentElement
   }
-  if (block && !block.matches('div')) {
-    const [before, after] = splitAround(content)
-    trimEdge(before, 'end')
-    trimEdge(after, 'start')
-    if (before.hasChildNodes()) dropHeadingId(after)
-    removeIfEmpty(before)
-    removeIfEmpty(after)
-  }
+  const paragraph = content.parentElement
+  // A figure cannot keep what a paragraph's attributes say, such as its
+  // alignment.
+  if (!isOnlyContent(content) || paragraph.attributes.length > 0) return
 
   const align = image.getAttribute('data-align') ?? 'left'
   const figure = image.ownerDocument.createElement('figure')
@@ -72,73 +62,65 @@ function addFigure(image: Element) {
   caption.textContent = image.getAttribute('data-caption')
   // The `<br>` keeps the caption on its own line in mail clients that drop
   // `<figure>`.
-  const lineBreak = image.ownerDocument.createElement('br')
-  content.replaceWith(figure)
-  figure.append(content, lineBreak, caption)
+  figure.append(content, image.ownerDocument.createElement('br'), caption)
+  paragraph.replaceWith(figure)
 }
 
-/** Moves `child` out of its parent, and what follows it into a copy after it. */
-function splitAround(child: Element): [before: Element, after: Element] {
-  const before = child.parentElement!
-  const after = before.cloneNode(false) as Element
-  while (child.nextSibling) after.append(child.nextSibling)
-  before.after(child, after)
-  return [before, after]
+/** Whether `element` has no siblings but spaces, which the parser drops. */
+function isOnlyContent(element: Element): boolean {
+  return Array.from(element.parentElement!.childNodes).every(
+    (child) => child === element || isBlankText(child),
+  )
 }
 
-function removeIfEmpty(element: Element) {
-  if (!element.hasChildNodes()) element.remove()
-}
-
-/** Two halves of a split heading cannot share its anchor. */
-function dropHeadingId(half: Element) {
-  half.removeAttribute('id')
-  half.removeAttribute('data-toc-id')
-}
-
-/** Drops the whitespace a parser ignores at the edge of a block. */
-function trimEdge(element: Element, edge: 'start' | 'end') {
-  const child = edge === 'start' ? 'firstChild' : 'lastChild'
-  const spaces = edge === 'start' ? /^[ \t\r\n\f]+/ : /[ \t\r\n\f]+$/
-  let node = element[child]
-  while (node && !(node instanceof Text)) node = node[child]
-  if (!node) return
-  node.data = node.data.replace(spaces, '')
-  if (node.data) return
-
-  // Nothing but whitespace: drop it with the marks around it, and look again.
-  let empty: ChildNode = node
-  while (
-    empty.parentElement !== element &&
-    !empty.nextSibling &&
-    !empty.previousSibling
-  ) {
-    empty = empty.parentElement!
-  }
-  empty.remove()
-  trimEdge(element, edge)
+function isBlankText(node: ChildNode): boolean {
+  return node instanceof Text && !/[^ \t\r\n\f]/.test(node.data)
 }
 
 /**
- * The `<figcaption>` that an image's `caption` holds, for any element in its
- * figure. `null` when the caption belongs to more than one image, or when
- * dropping it would lose something: `caption` is a string, so a caption with a
- * link or bold text loads as a paragraph instead.
+ * Skips the parts of a saved figure that the image's `caption` already holds.
+ * A figure without `data-caption` comes from somewhere else, and loads as an
+ * image with a paragraph below it.
  */
-function figureCaption(element: Element): Element | null {
-  const figure = element.closest('figure')
-  if (!figure || figure.querySelector('figure')) return null
+export const figureParseRules = [
+  {
+    tag: 'figcaption',
+    priority: 60,
+    ignore: true,
+    getAttrs: (element: HTMLElement) =>
+      isSavedCaption(element) ? null : false,
+  },
+  {
+    tag: 'figure > br',
+    priority: 60,
+    ignore: true,
+    getAttrs: (element: HTMLElement) =>
+      isSavedCaption(element.nextElementSibling) ? null : false,
+  },
+]
+
+function isSavedCaption(element: Element | null): boolean {
+  const figure = element?.closest('figure')
+  const parts = figure && imageAndCaption(figure)
+  if (!parts || parts.caption !== element) return false
+  const saved = parts.image.getAttribute('data-caption')
+  return !!saved && sameText(saved, element.textContent ?? '')
+}
+
+/**
+ * The image and plain-text caption of `figure`, or `null` when it holds more.
+ * An image's `caption` is a string, so it cannot hold a link or bold text.
+ */
+function imageAndCaption(
+  figure: Element,
+): { image: Element; caption: Element } | null {
   const media = figure.querySelectorAll('img, video, iframe, table, pre')
   const captions = figure.querySelectorAll('figcaption')
   if (media.length !== 1 || captions.length !== 1) return null
   const image = media[0]
   const caption = captions[0]
-  if (!image.matches('img[src]') || caption.childElementCount > 0) return null
-  const saved = image.getAttribute('data-caption')
-  const matches = saved
-    ? sameText(saved, caption.textContent ?? '')
-    : !caption.hasAttribute('style')
-  return matches ? caption : null
+  if (figure.querySelector('figure') || !image.matches('img[src]')) return null
+  return caption.childElementCount === 0 ? { image, caption } : null
 }
 
 function sameText(a: string, b: string): boolean {
@@ -154,69 +136,31 @@ export function imagesHoldCaptions(schema: Schema): boolean {
   return schema.nodes.image?.spec.attrs?.caption !== undefined
 }
 
-/** The text of the caption that belongs to `image`, or `null`. */
-export function figureCaptionText(image: Element): string | null {
-  return figureCaption(image)?.textContent?.trim() || null
-}
-
-/** Skips the parts of a figure that the image's `caption` already holds. */
-export const figureParseRules = [
-  {
-    tag: 'figcaption',
-    priority: 60,
-    ignore: true,
-    getAttrs: (element: HTMLElement) =>
-      figureCaption(element) === element ? null : false,
-  },
-  {
-    tag: 'figure > br',
-    priority: 60,
-    ignore: true,
-    getAttrs: (element: HTMLElement) => {
-      const caption = figureCaption(element)
-      return caption && caption === element.nextElementSibling ? null : false
-    },
-  },
-]
-
 /**
- * Moves the caption of every figure in `root` into its image's `data-caption`,
- * when the image can hold it. The `<figure>` stays, so that the parser still
- * sees a block, with only the image and its marks inside. Changes `root`.
+ * Prepares pasted HTML: moves the caption of every figure in `root` into its
+ * image's `data-caption`, when the image can hold it. The `<figure>` stays, so
+ * that the parser still sees a block, with only the image and its marks inside.
  */
 export function reduceFigures(root: HTMLElement) {
   root.querySelectorAll('figure').forEach((figure) => {
-    const caption = figureCaption(figure)
-    const image = figure.querySelector('img')
-    if (!caption || !image) return
-    if (!image.getAttribute('data-caption')) {
+    const parts = imageAndCaption(figure)
+    if (!parts) return
+    const { image, caption } = parts
+    if (!image.getAttribute('data-caption') && !caption.hasAttribute('style')) {
       image.setAttribute('data-caption', caption.textContent?.trim() ?? '')
     }
+    if (!isSavedCaption(caption)) return
     if (caption.previousElementSibling?.matches('br')) {
       caption.previousElementSibling.remove()
     }
     caption.remove()
     // Indentation in the source, which a paste would keep as line breaks.
-    let node: Element = image
+    let node = image
     while (node !== figure) {
       node = node.parentElement!
-      Array.from(node.childNodes).forEach((child) => {
-        if (child instanceof Text && !child.data.trim()) child.remove()
-      })
+      Array.from(node.childNodes)
+        .filter(isBlankText)
+        .forEach((c) => c.remove())
     }
   })
-}
-
-/**
- * A copy of `gallery` with its figures replaced by their images. A gallery holds
- * images only, and the parser would close it at a block such as a figure.
- */
-export function withoutFigures(gallery: HTMLElement): HTMLElement {
-  const copy = gallery.cloneNode(true) as HTMLElement
-  reduceFigures(copy)
-  copy.querySelectorAll('figure').forEach((figure) => {
-    if (figure.querySelector('figcaption')) return
-    figure.replaceWith(...Array.from(figure.childNodes))
-  })
-  return copy
 }

@@ -26,11 +26,7 @@ import {
   type UploadFunction,
 } from '#molecules/editor/extensions/shared/media-upload-engine'
 import { imageEngine, imageUploadConfig } from './image-engine'
-import {
-  figureCaptionText,
-  figureParseRules,
-  installFigureSerializer,
-} from './image-figure'
+import { figureParseRules, installFigureSerializer } from './image-figure'
 
 export interface ImageExtensionOptions {
   /**
@@ -100,11 +96,7 @@ export const ImageExtension = NodeExtension.create<ImageExtensionOptions>({
        * touched by the caption UI, so an existing `alt` round-trips as it is.
        */
       alt: { default: null },
-      caption: {
-        ...captionAttribute,
-        parseHTML: (element) =>
-          captionAttribute.parseHTML?.(element) ?? figureCaptionText(element),
-      },
+      caption: captionAttribute,
       /**
        * Native `title` tooltip. Filled by the markdown input rule
        * (`![alt](src "title")`) and round-tripped, but it has no UI of its own.
