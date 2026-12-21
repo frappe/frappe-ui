@@ -1,4 +1,4 @@
-import { reactive } from 'vue'
+import { reactive, toRaw, unref } from 'vue'
 import { getCacheKey, createResource } from './resources'
 import { saveLocal, getLocal } from './local'
 import { onDocUpdate } from './realtime'
@@ -37,17 +37,19 @@ export function createListResource(options, vm) {
   // The query of each request, as text, because apps can change `out.filters`
   // in place while the request is running.
   let queries = new WeakMap()
+  let lastAnsweredId = 0
   let lastFullLoad = { callId: 0, query: null }
   let isReplaced = false
 
-  // Decides if a late answer is out of date. A full load is, when a newer full
-  // load was answered first. A "load more" page is only when that newer load
+  // Decides if a late answer is out of date. A full load is, when any newer
+  // call was answered first. A "load more" page is only when a newer full load
   // used another query: after a plain reload, the page still belongs in the list.
   function onListAnswer(params, callId) {
     let query = queries.get(params)
-    isReplaced =
-      callId < lastFullLoad.callId &&
-      (!params.start || query !== lastFullLoad.query)
+    isReplaced = params.start
+      ? callId < lastFullLoad.callId && query !== lastFullLoad.query
+      : callId < lastAnsweredId
+    lastAnsweredId = Math.max(lastAnsweredId, callId)
     if (!isReplaced && !params.start) {
       lastFullLoad = { callId, query }
     }
@@ -91,14 +93,13 @@ export function createListResource(options, vm) {
             parent: out.parent,
             debug: out.debug,
           }
-          let { start, limit, limit_start, limit_page_length, ...query } =
-            params
-          queries.set(params, JSON.stringify(query))
+          queries.set(params, getQueryKey(params))
           return params
         },
         _onAnswer: onListAnswer,
         onSuccess(data) {
           if (isReplaced) {
+            transform(data)
             options.onSuccess?.call(vm, out.data)
             return
           }
@@ -327,6 +328,18 @@ export function createListResource(options, vm) {
   resourcesByDocType[out.doctype].push(out)
 
   return out
+}
+
+// The query without its page, as text. Reads raw values, so that a fetch inside
+// a watcher does not start to track every filter.
+function getQueryKey(params) {
+  let { start, limit, limit_start, limit_page_length, ...query } = params
+  try {
+    return JSON.stringify(query, (key, value) => toRaw(unref(value)))
+  } catch {
+    // a custom resourceFetcher may accept values that JSON does not
+    return null
+  }
 }
 
 export function getCachedListResource(cacheKey) {

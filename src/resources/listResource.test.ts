@@ -246,7 +246,8 @@ describe('createListResource overlapping loads', () => {
 
   it('keeps the newer filter when the older answer arrives last', async () => {
     const onSuccess = vi.fn()
-    const list = delayedList([40, 10], { onSuccess })
+    const transform = vi.fn()
+    const list = delayedList([40, 10], { onSuccess, transform })
     const older = list.list.fetch()
     list.filters.team = 'b'
     await list.list.fetch()
@@ -256,6 +257,7 @@ describe('createListResource overlapping loads', () => {
     expect(names(list)).toBe('b1 b2')
     expect(list.getRow('b1')).toEqual({ name: 'b1' })
     expect(onSuccess).toHaveBeenCalledTimes(2)
+    expect(transform).toHaveBeenCalledTimes(2)
   })
 
   it('shows every answer when they arrive in order', async () => {
@@ -296,6 +298,21 @@ describe('createListResource overlapping loads', () => {
     await wait(50)
     expect(names(list)).toBe('a1 a2 a3 a4')
     expect(list.start).toBe(2)
+  })
+
+  it('does not add a late reload to the rows of a newer page', async () => {
+    const list = delayedList([5, 40, 10])
+    await list.list.fetch()
+    list.list.fetch()
+    list.next()
+    await wait(60)
+    expect(names(list)).toBe('a1 a2 a3 a4')
+  })
+
+  it('accepts filters that JSON does not support', async () => {
+    const list = delayedList([5], { filters: { team: 'a', id: BigInt(1) } })
+    await list.list.fetch()
+    expect(names(list)).toBe('a1 a2')
   })
 
   it('does not show an older answer after a newer load failed', async () => {

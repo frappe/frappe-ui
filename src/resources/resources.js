@@ -56,6 +56,7 @@ export function createResource(options, vm) {
   })
 
   async function fetch(params, tempOptions = {}) {
+    let callId = ++lastCallId
     let resourceFetcher =
       options.resourceFetcher || getConfig('resourceFetcher') || request
 
@@ -95,7 +96,7 @@ export function createResource(options, vm) {
           throw new Error(invalidMessage)
         }
       } catch (error) {
-        handleError(error, errorFunctions)
+        handleError(error, errorFunctions, callId < lastAnsweredId)
         return
       }
     }
@@ -103,7 +104,6 @@ export function createResource(options, vm) {
     // fresh controller per fetch; a signal stays aborted forever once used
     controller = new AbortController()
     options.signal = controller.signal
-    let callId = ++lastCallId
     // True when a newer call was answered first. This late answer still runs its
     // callbacks and settles its promise, but it leaves the shared state alone.
     let isLate = false

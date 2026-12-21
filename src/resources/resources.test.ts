@@ -71,6 +71,20 @@ describe('createResource overlapping fetches', () => {
     expect(onSuccess.mock.calls).toEqual([[{ txt: 'ab' }], [{ txt: 'a' }]])
   })
 
+  it('orders calls by when they were made, not when validation ended', async () => {
+    const resource = createResource({
+      url: 'search',
+      resourceFetcher: delayedFetcher([5, 5]),
+      validate: ({ txt }: any) =>
+        new Promise((resolve) => setTimeout(resolve, txt === 'a' ? 40 : 1)),
+    })
+
+    const older = resource.fetch({ txt: 'a' })
+    await resource.fetch({ txt: 'ab' })
+    await older
+    expect(resource.data).toEqual({ txt: 'ab' })
+  })
+
   it('shows every answer when they arrive in order', async () => {
     const resource = createResource({
       url: 'search',
@@ -104,7 +118,7 @@ describe('createResource overlapping fetches', () => {
     await older
     expect(resource.data).toBe('older')
     await expect(newer).rejects.toThrow('newest failed')
-    expect(resource.error.message).toBe('newest failed')
+    expect(resource.error).toMatchObject({ message: 'newest failed' })
   })
 
   it('reports an older failed submit without overwriting the newer state', async () => {
