@@ -36,7 +36,8 @@ export function htmlContainsImage(html: string): boolean {
  */
 export function parseHtmlToSlice(html: string, schema: Schema): Slice {
   const body = parseInert(normalizeFontSizePtToPx(html))
-  reduceFigures(body)
+  // Without an image node, the caption is all that is left of a figure.
+  if (schema.nodes.image) reduceFigures(body)
   return DOMParser.fromSchema(schema).parseSlice(body, {
     preserveWhitespace: true,
   })

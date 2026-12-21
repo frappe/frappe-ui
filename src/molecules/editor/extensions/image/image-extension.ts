@@ -26,7 +26,11 @@ import {
   type UploadFunction,
 } from '#molecules/editor/extensions/shared/media-upload-engine'
 import { imageEngine, imageUploadConfig } from './image-engine'
-import { figureCaption, installFigureSerializer } from './image-figure'
+import {
+  figureCaptionText,
+  figureParseRules,
+  installFigureSerializer,
+} from './image-figure'
 
 export interface ImageExtensionOptions {
   /**
@@ -99,8 +103,7 @@ export const ImageExtension = NodeExtension.create<ImageExtensionOptions>({
       caption: {
         ...captionAttribute,
         parseHTML: (element) =>
-          captionAttribute.parseHTML?.(element) ??
-          (figureCaption(element)?.textContent?.trim() || null),
+          captionAttribute.parseHTML?.(element) ?? figureCaptionText(element),
       },
       /**
        * Native `title` tooltip. Filled by the markdown input rule
@@ -159,28 +162,7 @@ export const ImageExtension = NodeExtension.create<ImageExtensionOptions>({
   // Every attribute is read by its own `parseHTML` (TipTap injects those into
   // the rule and they take precedence), so the rule itself only has to match.
   parseHTML() {
-    return [
-      { tag: 'img[src]' },
-      // The parts of a figure that the image's `caption` already holds.
-      {
-        tag: 'figcaption',
-        priority: 60,
-        ignore: true,
-        getAttrs: (element) =>
-          figureCaption(element) === element ? null : false,
-      },
-      {
-        tag: 'figure > br',
-        priority: 60,
-        ignore: true,
-        getAttrs: (element) => {
-          const caption = figureCaption(element)
-          return caption && caption === element.nextElementSibling
-            ? null
-            : false
-        },
-      },
-    ]
+    return [{ tag: 'img[src]' }, ...figureParseRules]
   },
 
   renderHTML({ HTMLAttributes }) {

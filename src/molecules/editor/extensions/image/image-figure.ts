@@ -125,7 +125,7 @@ function trimEdge(element: Element, edge: 'start' | 'end') {
  * dropping it would lose something: `caption` is a string, so a caption with a
  * link or bold text loads as a paragraph instead.
  */
-export function figureCaption(element: Element): Element | null {
+function figureCaption(element: Element): Element | null {
   const figure = element.closest('figure')
   if (!figure) return null
   const media = figure.querySelectorAll('img, video, iframe, table, pre')
@@ -146,9 +146,35 @@ function sameText(a: string, b: string): boolean {
   return normalize(a) === normalize(b)
 }
 
+/** The text of the caption that belongs to `image`, or `null`. */
+export function figureCaptionText(image: Element): string | null {
+  return figureCaption(image)?.textContent?.trim() || null
+}
+
+/** Skips the parts of a figure that the image's `caption` already holds. */
+export const figureParseRules = [
+  {
+    tag: 'figcaption',
+    priority: 60,
+    ignore: true,
+    getAttrs: (element: HTMLElement) =>
+      figureCaption(element) === element ? null : false,
+  },
+  {
+    tag: 'figure > br',
+    priority: 60,
+    ignore: true,
+    getAttrs: (element: HTMLElement) => {
+      const caption = figureCaption(element)
+      return caption && caption === element.nextElementSibling ? null : false
+    },
+  },
+]
+
 /**
- * Reduces every figure in `root` whose caption an image can hold to that image,
- * with its marks and `data-caption`. Changes `root` in place.
+ * Moves the caption of every figure in `root` into its image's `data-caption`,
+ * when the image can hold it. The `<figure>` stays, so that the parser still
+ * sees a block, with only the image and its marks inside. Changes `root`.
  */
 export function reduceFigures(root: HTMLElement) {
   root.querySelectorAll('figure').forEach((figure) => {
@@ -156,7 +182,7 @@ export function reduceFigures(root: HTMLElement) {
     const image = figure.querySelector('img')
     if (!caption || !image) return
     if (!image.getAttribute('data-caption')) {
-      image.setAttribute('data-caption', caption.textContent?.trim() ?? '')
+      image.setAttribute('data-caption', figureCaptionText(image) ?? '')
     }
     if (caption.previousElementSibling?.matches('br')) {
       caption.previousElementSibling.remove()

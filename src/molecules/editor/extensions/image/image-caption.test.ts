@@ -321,6 +321,18 @@ describe('figures from other tools', () => {
     )
   })
 
+  it('keeps the caption as text when the editor has no images', () => {
+    const editor = new Editor({
+      extensions: [CommentKit.configure({ image: false })],
+    })
+    const slice = parseHtmlToSlice(
+      '<figure><img src="/a.png"><figcaption>Orders</figcaption></figure>',
+      editor.schema,
+    )
+    expect(slice.content.textBetween(0, slice.content.size)).toBe('Orders')
+    editor.destroy()
+  })
+
   it('reads captioned images in a gallery without data-caption', () => {
     withEditor(
       '<div data-type="image-group"><img src="/b.png"><figure><img src="/a.png"><br><figcaption>Orders</figcaption></figure></div>',
@@ -345,6 +357,11 @@ describe('figures from other tools', () => {
     ],
     [
       'a caption that differs from data-caption',
+      '<figure><img src="/a.png" data-caption="Orders"><figcaption>Different</figcaption></figure>',
+      `${FIGURE}<p>Different</p>`,
+    ],
+    [
+      'a formatted caption that differs from data-caption',
       '<figure><img src="/a.png" data-caption="Orders"><figcaption>New <strong>text</strong></figcaption></figure>',
       `${FIGURE}<p>New <strong>text</strong></p>`,
     ],

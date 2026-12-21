@@ -394,6 +394,13 @@ export default plugin(
                 maxWidth: '100%',
                 '--tw-prose-captions': 'var(--ink-gray-6)',
               },
+              // Typography resets the margin of a figure's children only, and a
+              // linked image is one level deeper. Important, because each prose
+              // size sets the image margin again.
+              'figure:has(img[data-caption]) img': {
+                marginTop: '0 !important',
+                marginBottom: '0 !important',
+              },
               // For mail clients that drop `<figure>`.
               'figure:has(img[data-caption]) > br': {
                 display: 'none',
