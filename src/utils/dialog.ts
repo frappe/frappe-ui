@@ -5,6 +5,7 @@ import {
   ref,
   type Component,
   type Ref,
+  type VNode,
 } from 'vue'
 import { moduleSingleton } from './moduleSingleton'
 import { useId } from './useId'
@@ -52,7 +53,7 @@ export type ImperativeDialogAction = Omit<ButtonProps, 'onClick' | 'loading'> & 
 
 export interface ConfirmArgs {
   title?: string
-  message?: string
+  message?: string | VNode
   /** @default 'Confirm'. Ignored when `actions` is provided. */
   confirmLabel?: string
   /** @default 'Cancel'. Ignored when `actions` is provided. */
@@ -149,7 +150,7 @@ export type PromptField =
 
 export interface PromptArgs {
   title?: string
-  message?: string
+  message?: string | VNode
   fields: PromptField[]
   /** @default 'Submit' */
   confirmLabel?: string
