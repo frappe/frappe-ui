@@ -19,9 +19,9 @@
   },
   {
     name: 'selectable',
-    description: 'Reveals the animated checkbox column and switches row click from\nnavigate to toggle. Selected values surface via `v-model:selection`.',
+    description: 'Reveals the animated checkbox column and switches row click from\nnavigate to toggle. Selected values surface via `v-model:selection`.\n\n`long-press` keeps that on devices with a mouse. On a touch screen the\ncheckboxes stay hidden and a tap opens the row until a row is held: that\nselects it and shows the checkboxes, and taps toggle until the selection\nis empty again.',
     required: false,
-    type: 'boolean'
+    type: 'boolean | "long-press"'
   },
   {
     name: 'rowHeight',

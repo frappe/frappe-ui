@@ -10,3 +10,5 @@ List: new parts and props for common list and table patterns.
 - `ListSelectionBar` floats the selected count and bulk actions over the rows.
 - `ListRows` `#empty` slot, `ListGroup` `collapsible`, `ListRow` `hoverable`
   and `<ListCell reveal="hover">` for actions that show on hover.
+- `selectable="long-press"`: on touch screens the checkboxes appear once a row
+  is held.

@@ -8,6 +8,11 @@ import type { ListDivider } from './types'
 export interface ListContext {
   divider: ComputedRef<ListDivider>
   selectable: ComputedRef<boolean>
+  // `selectable="long-press"` on a touch screen: a held row starts selecting.
+  longPress: ComputedRef<boolean>
+  // Whether a row tap toggles its selection instead of opening it. Always,
+  // except in long-press mode on a touch screen while nothing is selected.
+  tapToggles: ComputedRef<boolean>
   rowHeight: ComputedRef<number | undefined>
 
   // Header presence drives ARIA roles: list/listitem without a header,

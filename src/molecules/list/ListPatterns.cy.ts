@@ -470,6 +470,190 @@ describe('ListGroup collapsible', () => {
   })
 })
 
+describe('List selectable="long-press"', () => {
+  afterEach(() => setTouch(false))
+
+  // Three clickable rows (buttons) and a fourth static row holding its own
+  // button, under a header, with the selection bar.
+  function mountLongPress(selectable: boolean | 'long-press' = 'long-press') {
+    const selection = ref<string[]>([])
+    const opened: string[] = []
+    cy.mount({
+      render: () =>
+        h(
+          List,
+          {
+            selectable,
+            selection: selection.value,
+            'onUpdate:selection': (next: string[]) => (selection.value = next),
+          },
+          () => [
+            h(
+              ListRows,
+              { items },
+              {
+                default: ({ item }: { item: { name: string } }) =>
+                  h(
+                    ListRow,
+                    {
+                      value: item.name,
+                      onClick: () => opened.push(item.name),
+                    },
+                    () => [
+                      h(ListCell, () => 'Lead'),
+                      h(ListCell, () => `Row ${item.name}`),
+                      h(ListCell, () => 'Trail'),
+                    ],
+                  ),
+              },
+            ),
+            h(ListRow, { value: 'd' }, () => [
+              h(ListCell, () => 'Lead'),
+              h(ListCell, () =>
+                h('button', { 'data-testid': 'inner' }, 'Inner'),
+              ),
+              h(ListCell, () => 'Trail'),
+            ]),
+            h(ListSelectionBar),
+          ],
+        ),
+    })
+    return { selection, opened }
+  }
+
+  const row = (name: string) =>
+    `[data-slot=list-row]:has([data-slot=list-cell]:contains("Row ${name}"))`
+
+  function checkboxesShown(shown: boolean) {
+    cy.get('[data-slot=list-row-checkbox]')
+      .first()
+      .should('have.css', 'visibility', shown ? 'visible' : 'hidden')
+  }
+
+  it('hides the checkboxes on a touch screen until a row is held', () => {
+    setTouch(true)
+    mountLongPress()
+    checkboxesShown(false)
+    cy.get('[data-slot=list-row]')
+      .first()
+      .should('have.css', 'padding-inline-start', '12px')
+  })
+
+  it('selects a held row, shows the checkboxes, and the release does nothing more', () => {
+    setTouch(true)
+    const { selection, opened } = mountLongPress()
+    touchHold(row('b'))
+    cy.get(row('b')).should('have.attr', 'data-selected')
+    checkboxesShown(true)
+    cy.get('[role=toolbar]').should('contain', '1 selected')
+    cy.then(() => {
+      expect(selection.value).to.deep.equal(['b'])
+      expect(opened).to.deep.equal([])
+    })
+  })
+
+  it('shows the press on the row while the touch is down', () => {
+    setTouch(true)
+    mountLongPress()
+    touch('touchStart', row('a'))
+    cy.get(row('a')).should('have.attr', 'data-pressed')
+    cy.get(row('a')).should(($row) => {
+      expect(getComputedStyle($row[0]).transform).to.equal(
+        'matrix(0.98, 0, 0, 0.98, 0, 0)',
+      )
+    })
+    touch('touchEnd', row('a'))
+    cy.get(row('a')).should('not.have.attr', 'data-pressed')
+  })
+
+  it('opens on tap before selecting, toggles on tap while selecting', () => {
+    setTouch(true)
+    const { selection, opened } = mountLongPress()
+    touchTap(row('a'))
+    cy.then(() => {
+      expect(opened).to.deep.equal(['a'])
+      expect(selection.value).to.deep.equal([])
+    })
+    touchHold(row('b'))
+    touchTap(row('a'))
+    cy.then(() => {
+      expect(opened).to.deep.equal(['a'])
+      expect(selection.value).to.have.members(['a', 'b'])
+    })
+  })
+
+  it('ends selecting when the last row is unticked', () => {
+    setTouch(true)
+    const { selection } = mountLongPress()
+    touchHold(row('b'))
+    checkboxesShown(true)
+    touchTap(row('b'))
+    cy.then(() => expect(selection.value).to.deep.equal([]))
+    checkboxesShown(false)
+    cy.get('[data-slot=list]').should('not.have.attr', 'data-selecting')
+  })
+
+  it('cancels the hold when the touch moves more than 10px', () => {
+    setTouch(true)
+    const { selection } = mountLongPress()
+    touch('touchStart', row('b'))
+    touch('touchMove', row('b'), 20)
+    cy.wait(600)
+    touch('touchEnd', row('b'), 20)
+    cy.then(() => expect(selection.value).to.deep.equal([]))
+    checkboxesShown(false)
+  })
+
+  it('does not select when the hold starts on a control inside the row', () => {
+    setTouch(true)
+    const { selection } = mountLongPress()
+    touchHold('[data-testid=inner]')
+    cy.then(() => expect(selection.value).to.deep.equal([]))
+    cy.get(row('d') + ', [data-slot=list-row]:has([data-testid=inner])').should(
+      'not.have.attr',
+      'data-pressed',
+    )
+  })
+
+  it('keeps the row box when selecting starts: only the checkbox column moves', () => {
+    setTouch(true)
+    mountLongPress()
+    let before: DOMRect
+    cy.get(row('c')).then(($row) => {
+      before = $row[0].getBoundingClientRect()
+    })
+    touchHold(row('b'))
+    cy.wait(250)
+    cy.get(row('c')).should(($row) => {
+      const after = $row[0].getBoundingClientRect()
+      expect(after.left).to.equal(before.left)
+      expect(after.width).to.equal(before.width)
+      expect(after.height).to.equal(before.height)
+      expect(getComputedStyle($row[0]).paddingInlineStart).to.equal('44px')
+    })
+  })
+
+  it('shows the checkboxes at once with a mouse', () => {
+    mountLongPress()
+    checkboxesShown(true)
+    cy.get('[data-slot=list-row]')
+      .first()
+      .should('have.css', 'padding-inline-start', '44px')
+  })
+
+  it('leaves selectable={true} as it was on a touch screen', () => {
+    setTouch(true)
+    const { selection, opened } = mountLongPress(true)
+    checkboxesShown(true)
+    cy.get('[data-slot=list]').should('not.have.attr', 'data-select-mode')
+    touchTap(row('a'))
+    cy.then(() => {
+      expect(selection.value).to.deep.equal(['a'])
+      expect(opened).to.deep.equal([])
+    })
+  })
+})
+
 // `trigger('mouseover')` does not apply CSS `:hover`, so these helpers move
 // the real pointer through the Chrome DevTools Protocol (as Checkbox.cy.ts).
 type MouseEventType = 'mouseMoved'
@@ -506,4 +690,34 @@ function setTouch(enabled: boolean) {
       params: enabled ? { enabled, maxTouchPoints: 1 } : { enabled },
     }),
   )
+}
+
+type TouchType = 'touchStart' | 'touchMove' | 'touchEnd'
+
+// A real touch through the DevTools Protocol, in the top window's
+// coordinates, `dx` px right of the element's centre.
+function touch(type: TouchType, selector: string, dx = 0) {
+  cy.get(selector).then(($el) => {
+    const frame = window.top!.document.querySelector('iframe.aut-iframe')!
+    const frameRect = frame.getBoundingClientRect()
+    const scale = frameRect.width / frame.clientWidth
+    const rect = $el[0].getBoundingClientRect()
+    const x = frameRect.left + (rect.left + rect.width / 2 + dx) * scale
+    const y = frameRect.top + (rect.top + rect.height / 2) * scale
+    return Cypress.automation('remote:debugger:protocol', {
+      command: 'Input.dispatchTouchEvent',
+      params: { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] },
+    })
+  })
+}
+
+function touchHold(selector: string) {
+  touch('touchStart', selector)
+  cy.wait(550)
+  touch('touchEnd', selector)
+}
+
+function touchTap(selector: string) {
+  touch('touchStart', selector)
+  touch('touchEnd', selector)
 }

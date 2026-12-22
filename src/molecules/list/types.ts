@@ -65,8 +65,13 @@ export interface ListProps {
   /**
    * Reveals the animated checkbox column and switches row click from
    * navigate to toggle. Selected values surface via `v-model:selection`.
+   *
+   * `long-press` keeps that on devices with a mouse. On a touch screen the
+   * checkboxes stay hidden and a tap opens the row until a row is held: that
+   * selects it and shows the checkboxes, and taps toggle until the selection
+   * is empty again.
    */
-  selectable?: boolean
+  selectable?: boolean | 'long-press'
 
   // Two more models live on List but aren't plain props (so they're not in
   // this interface): `v-model:selection` (string[], the checkbox set) and

@@ -4,6 +4,8 @@
     data-slot="list"
     :role="hasHeader ? 'table' : 'list'"
     :style="style"
+    :data-select-mode="longPressMode ? 'long-press' : undefined"
+    :data-selecting="longPressMode && selection.length ? '' : undefined"
   >
     <slot />
   </div>
@@ -17,6 +19,7 @@ import {
   useTemplateRef,
   watchEffect,
 } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 import { provideListContext } from './list-context'
 import type { ListProps } from './types'
 
@@ -68,7 +71,9 @@ const style = computed(() => {
       }
     }
   }
-  if (props.selectable) vars['--_list-checkbox-width'] = '32px'
+  // In long-press mode the stylesheet sets the checkbox column, so a touch
+  // screen can hide it until selecting starts without any JS at render time.
+  if (props.selectable === true) vars['--_list-checkbox-width'] = '32px'
   if (props.rowHeight) vars['--_list-row-height'] = `${props.rowHeight}px`
   if (props.gap === 'none') vars['--_list-row-gap'] = '0px'
   return vars
@@ -187,9 +192,18 @@ function toggleSelectAll() {
   }
 }
 
+// `selectable="long-press"`. What shows is decided in CSS by the same media
+// query (so server markup and the first paint are right on every device);
+// JS only needs it for what a tap and a hold do.
+const longPressMode = computed(() => props.selectable === 'long-press')
+const isTouch = useMediaQuery('(hover: none) and (pointer: coarse)')
+const longPress = computed(() => longPressMode.value && isTouch.value)
+
 provideListContext({
   divider: computed(() => props.divider ?? (props.columns ? 'full' : 'inset')),
   selectable: computed(() => !!props.selectable),
+  longPress,
+  tapToggles: computed(() => !longPress.value || selection.value.length > 0),
   rowHeight: computed(() => props.rowHeight),
   hasHeader,
   isSelected,

@@ -1,11 +1,13 @@
 <template>
   <NativeElement
+    ref="row"
     :tag="tag"
     data-slot="list-row"
     :role="context?.hasHeader.value ? 'row' : 'listitem'"
     :data-interactive="interactive || undefined"
     :data-hoverable="hoverable || undefined"
     :data-selected="selected || undefined"
+    :data-pressed="pressed || undefined"
     :data-state="active ? 'active' : 'inactive'"
     :aria-current="active || undefined"
     :type="tag === 'button' ? 'button' : undefined"
@@ -61,9 +63,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineComponent, h } from 'vue'
+import { computed, defineComponent, h, useTemplateRef } from 'vue'
 import Checkbox from '../../components/Checkbox/Checkbox.vue'
 import { useListContext } from './list-context'
+import { useRowLongPress } from './useRowLongPress'
 
 // `<component :is="'button'">` resolves the string through the consumer app's
 // component registry (capitalized to 'Button'), so an app that globally
@@ -99,6 +102,12 @@ const active = computed(
 )
 const interactive = computed(
   () => props.tag !== 'div' || selectable.value || active.value,
+)
+
+const { pressed } = useRowLongPress(
+  useTemplateRef('row'),
+  () => props.value,
+  context,
 )
 
 function toggle() {

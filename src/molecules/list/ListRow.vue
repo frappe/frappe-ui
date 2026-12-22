@@ -64,7 +64,11 @@ function isInteractive() {
 }
 
 function onClick(event: MouseEvent, navigate?: (e?: MouseEvent) => void) {
-  if (context?.selectable.value && props.value !== undefined) {
+  if (
+    context?.selectable.value &&
+    context.tapToggles.value &&
+    props.value !== undefined
+  ) {
     event.preventDefault()
     context.toggleSelection(props.value)
     return
