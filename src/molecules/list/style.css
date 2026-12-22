@@ -357,6 +357,21 @@
   transition: padding var(--_list-checkbox-motion, 0s) ease-out;
 }
 
+/* A selected row on a touch screen takes a light fill, and the dividers around
+ * it hide so the fill reads as one rounded surface. The open row keeps its own
+ * stronger fill. With a mouse the checkbox alone shows the selection. */
+@media (hover: none) and (pointer: coarse) {
+  [data-slot='list-row'][data-selected]:not([data-state='active'], :active) {
+    background-color: var(--surface-gray-1);
+  }
+  [data-slot='list-row'][data-selected] [data-slot='list-divider'],
+  [data-slot='list-row'][data-selected]
+    + [data-slot='list-row']
+    [data-slot='list-divider'] {
+    opacity: 0;
+  }
+}
+
 /* A touch held on a row in long-press mode (data-pressed, set from the
  * long-press state because :active is unreliable on iOS): the row sinks to
  * 98% and takes the pressed fill, 100ms in and 150ms back out, until the

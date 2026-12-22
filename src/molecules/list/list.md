@@ -210,6 +210,9 @@ checked when every row is selected and mixed when only some are, and it
 selects or clears all rows. It counts every item passed to `ListRows`, so it
 covers rows that virtual scrolling has not mounted.
 
+On a touch screen a selected row also takes a light gray fill. With a mouse the
+checkbox alone shows the selection.
+
 `selectable="long-press"` is `selectable` with a mouse. On a touch screen the
 checkboxes stay hidden and a tap opens the row. Holding a row selects it and
 brings the checkboxes in; taps then toggle rows until the last one is unticked

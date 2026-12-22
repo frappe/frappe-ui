@@ -552,6 +552,23 @@ describe('List selectable="long-press"', () => {
     })
   })
 
+  it('fills a selected row on a touch screen only', () => {
+    setTouch(true)
+    mountLongPress()
+    touchHold(row('b'))
+    const held = `${row('b')}[data-selected]`
+    cy.get(held).should(($row) => {
+      const probe = document.createElement('i')
+      probe.style.backgroundColor = 'var(--surface-gray-1)'
+      $row[0].append(probe)
+      const expected = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      expect(getComputedStyle($row[0]).backgroundColor).to.equal(expected)
+    })
+    setTouch(false)
+    cy.get(held).should('have.css', 'background-color', 'rgba(0, 0, 0, 0)')
+  })
+
   it('shows the press on the row while the touch is down', () => {
     setTouch(true)
     mountLongPress()
