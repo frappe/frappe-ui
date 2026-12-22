@@ -39,7 +39,6 @@ export function tabTrackClasses(opts: {
       ]
     case 'ghost':
       return [
-        'bg-surface-base',
         isSm ? 'gap-1 p-px' : 'gap-1.5 p-0.5',
         tabTrackRadiusClasses(variant, size),
       ]
