@@ -72,6 +72,7 @@ import {
   DialogTitle,
 } from 'reka-ui'
 import { useSheetDrag } from '../../composables/useSheetDrag'
+import { useDismissOnBack } from '../../composables/useDismissOnBack'
 import type { BottomSheetProps, BottomSheetEmits } from './types'
 import { usePortalTarget } from '../../composables/usePortalTarget'
 
@@ -104,6 +105,11 @@ const isOpen = computed({
 function onDismissAttempt(event: Event) {
   if (!props.dismissible) event.preventDefault()
 }
+
+// Back closes the sheet rather than leaving the page.
+useDismissOnBack(isOpen, () => {
+  if (props.dismissible) isOpen.value = false
+})
 
 // Swipe-down-to-dismiss. The gesture is bound to the whole sheet, not just the
 // handle, so a swipe anywhere on it moves and closes it. `useSheetDrag` owns

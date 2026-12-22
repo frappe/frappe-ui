@@ -160,6 +160,8 @@ export {
   type UseLongPressOptions,
   type UseLongPressReturn,
 } from './composables/useLongPress'
+// Phone Back dismisses an overlay that is neither a BottomSheet nor a Dialog (#1400).
+export { useDismissOnBack } from './composables/useDismissOnBack'
 // `useSheetDrag` is not exported (SHELL-Q7). `BottomSheet` is the only caller,
 // its thresholds are fixed constants, and no app used it. It can come back when
 // a second surface needs it.
