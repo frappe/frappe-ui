@@ -75,16 +75,18 @@ function memberActions(name: string) {
 
 <template>
   <!-- Every row holds its own controls, so the rows are static: no hover,
-       nothing to click but the controls. -->
+       nothing to click but the controls. The avatar has its own first
+       column, so the inset dividers start at the name. -->
   <List
     class="w-full"
+    divider="inset"
     :columns="{
-      base: ['minmax(0,1fr)', '6.25rem', '2.5rem'],
-      sm: ['minmax(0,1fr)', '6.25rem', '4.5rem', '2.5rem'],
+      base: ['2rem', 'minmax(0,1fr)', '6.25rem', '2.5rem'],
+      sm: ['2rem', 'minmax(0,1fr)', '6.25rem', '4.5rem', '2.5rem'],
     }"
   >
     <ListHeader>
-      <ListHeaderCell>Name</ListHeaderCell>
+      <ListHeaderCell class="col-span-2">Name</ListHeaderCell>
       <!-- The ghost Select insets its value by 8px; the label follows. -->
       <ListHeaderCell class="pl-2">Role</ListHeaderCell>
       <ListHeaderCell class="max-sm:hidden">Notify</ListHeaderCell>
@@ -92,13 +94,15 @@ function memberActions(name: string) {
     </ListHeader>
     <ListRows :items="members" v-slot="{ item: member }">
       <ListRow class="py-3">
-        <ListCell class="gap-2">
+        <ListCell>
           <Avatar
             size="xl"
             :image="member.face"
             :label="member.name"
             :class="member.inactive && 'opacity-50'"
           />
+        </ListCell>
+        <ListCell>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <span class="truncate text-base-medium text-ink-gray-7">{{

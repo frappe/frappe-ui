@@ -58,13 +58,12 @@ const selection = ref<string[]>(['3', '4'])
         {{ selectable ? 'Done' : 'Select' }}
       </Button>
     </div>
-    <!-- 4px between rows instead of the default 2px. Click a row to open
-         it (v-model:active); Select switches row clicks to selection. -->
+    <!-- Click a row to open it (v-model:active). Select switches row clicks
+         to selection. -->
     <List
       v-model:active="openId"
       v-model:selection="selection"
       :selectable="selectable"
-      gap="sm"
     >
       <ListRows :items="threads" v-slot="{ item, value }">
         <ListRow :value="value" class="py-2.5">

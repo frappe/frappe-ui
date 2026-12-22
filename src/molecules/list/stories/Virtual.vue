@@ -123,10 +123,17 @@ function taskActions(id: string) {
     </p>
     <!-- The scroll container is app-owned: ListRows finds the nearest
          scrollable ancestor and windows against it. rowHeight fits the
-         two-line task plus its due date; the 2px between hoverable rows is
-         added to it in the windowing math. -->
+         title and description; the 2px between hoverable rows is added to
+         it in the windowing math. The due date has its own column, so the
+         text truncates before it, and the ⋯ column after it keeps its space
+         while hidden, so the dates line up and never shift. -->
     <div class="h-96 overflow-y-auto">
-      <List class="w-full" divider="full" :row-height="98">
+      <List
+        class="w-full"
+        divider="full"
+        :columns="['auto', 'minmax(0,1fr)', 'auto', 'auto']"
+        :row-height="68"
+      >
         <ListRows :items="tasks" virtual v-slot="{ item: task }">
           <ListRow class="py-3" hoverable>
             <ListCell class="h-4 self-start">
@@ -147,19 +154,19 @@ function taskActions(id: string) {
                 <p class="truncate text-p-base text-ink-gray-6">
                   {{ task.description }}
                 </p>
-                <p
-                  class="mt-1 flex items-center gap-2 text-p-base"
-                  :class="task.done ? 'text-ink-gray-4' : dueColor[task.when]"
-                >
-                  <span
-                    class="lucide-calendar size-4 shrink-0"
-                    aria-hidden="true"
-                  />
-                  {{
-                    task.when === 'overdue' ? `Overdue · ${task.due}` : task.due
-                  }}
-                </p>
               </div>
+            </ListCell>
+            <ListCell
+              class="gap-2 self-start text-base"
+              :class="task.done ? 'text-ink-gray-4' : dueColor[task.when]"
+            >
+              <span
+                class="lucide-calendar size-4 shrink-0"
+                aria-hidden="true"
+              />
+              <span class="whitespace-nowrap">{{
+                task.when === 'overdue' ? `Overdue · ${task.due}` : task.due
+              }}</span>
             </ListCell>
             <ListCell reveal="hover" class="self-start">
               <Dropdown :options="taskActions(task.id)" align="end">

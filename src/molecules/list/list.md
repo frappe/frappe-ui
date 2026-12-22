@@ -4,7 +4,7 @@ A list or table built from parts, imported from `frappe-ui/list`. It is not the
 config-driven `ListView` in `frappe-ui/experimental`, which is a separate
 component.
 
-<ComponentPreview name="List-Notifications" />
+<ComponentPreview name="List-Email" />
 
 ## Anatomy
 
@@ -56,14 +56,6 @@ hover fill. See [Clickable rows with buttons](#clickable-rows-with-buttons).
 
 <ComponentPreview name="List-Sites" />
 
-### Email
-
-Large mail rows: the subject and date, the recipients, and a one-line preview. A
-blue dot marks unread mail. The rows are clickable, so they are buttons with no
-buttons inside.
-
-<ComponentPreview name="List-Email" />
-
 ### Tasks
 
 A checkbox marks a task done and strikes it through. The due date is red for
@@ -72,6 +64,13 @@ today, amber for tomorrow and green for later. The ⋯ menu shows on hover with
 
 <ComponentPreview name="List-Tasks" />
 
+### Notifications
+
+The avatar moves to the top of the row when a comment or a course card sits
+under the message. Rows with only a message stay on one line.
+
+<ComponentPreview name="List-Notifications" />
+
 ### Events
 
 Each row holds its own RSVP buttons, so the rows are static. `hoverable` gives
@@ -79,25 +78,32 @@ them the hover fill.
 
 <ComponentPreview name="List-Events" />
 
-### Rows with space between
+### Open row and selection
 
-`gap="sm"` leaves 4px between rows instead of the default 2px, for lists
-where each row reads as its own card. Click a row to open it, which
-`v-model:active` tracks, or press Select to pick several.
+Click a row to open it. `v-model:active` tracks the open row, which keeps its
+fill. Press Select to show the checkboxes and pick several rows instead.
 
-<ComponentPreview name="List-Gap" />
+<ComponentPreview name="List-OpenRow" />
 
 ### Table on a phone
 
 `columns` keyed by breakpoint gives the table two columns on a phone, three from
-`md` up and four from `lg` up. Resize the window to see it switch.
+`md` up and four from `lg` up. Shown here at phone width: name and organisation.
 
-<ComponentPreview name="List-Responsive" />
+<ComponentPreview>
+<PhoneFrame slug="list-responsive" title="Leads table at phone width" />
+<template #code>
+
+<<< @/../../src/molecules/list/stories/Responsive.vue
+
+</template>
+</ComponentPreview>
 
 ### A thousand tasks
 
 `virtual` on `ListRows` mounts only the rows near the visible part of the scroll
-area. The rows are the same as in the tasks example, at a fixed `rowHeight`.
+area. Each row is a fixed `rowHeight`, with the title and description on the
+left and the due date on the right.
 
 <ComponentPreview name="List-Virtual" csr="true" />
 
