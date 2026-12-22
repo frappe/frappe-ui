@@ -182,13 +182,23 @@ export function getMenuTextColor(item: {
   return item.theme === 'red' ? 'text-ink-red-7' : 'text-ink-gray-7'
 }
 
-export function getMenuBackgroundColor(item: { theme?: MenuTheme }) {
+export function getMenuBackgroundColor(item: {
+  theme?: MenuTheme
+  switch?: boolean
+}) {
   if (item.theme === 'red') {
     return 'focus:bg-surface-red-3 data-[highlighted]:bg-surface-red-3 data-[state=open]:bg-surface-red-3'
   }
 
+  const highlight =
+    'focus:bg-surface-alpha-gray-2 data-[highlighted]:bg-surface-alpha-gray-2 data-[state=open]:bg-surface-alpha-gray-2'
+
+  // `checked` on a switch row means that the switch is on, not that the row is
+  // the selected one.
+  if (item.switch) return highlight
+
   return [
-    'focus:bg-surface-alpha-gray-2 data-[highlighted]:bg-surface-alpha-gray-2 data-[state=open]:bg-surface-alpha-gray-2',
+    highlight,
     'data-[state=checked]:bg-surface-gray-3',
     'data-[highlighted]:data-[state=checked]:bg-surface-gray-4',
   ].join(' ')

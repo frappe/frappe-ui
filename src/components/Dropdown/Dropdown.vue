@@ -56,6 +56,7 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, ref, useAttrs } from 'vue'
 import {
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -113,6 +114,7 @@ function setOpen(value: boolean) {
 
 const primitives = {
   Item: DropdownMenuItem,
+  CheckboxItem: DropdownMenuCheckboxItem,
   Label: DropdownMenuLabel,
   Portal: DropdownMenuPortal,
   Sub: DropdownMenuSub,

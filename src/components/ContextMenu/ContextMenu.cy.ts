@@ -106,8 +106,48 @@ describe('ContextMenu', () => {
 
     cy.get('[data-cy=trigger]').rightclick()
     cy.get('[role=switch]').should('have.attr', 'aria-checked', 'false')
-    cy.get('[role=switch]').click()
+    cy.get('[role=menuitemcheckbox]').click('right')
     cy.get('@onToggle').should('have.been.calledOnceWith', true)
+    cy.get('[role=menu]').should('exist')
+  })
+
+  it('reaches and toggles switch items with the keyboard, in submenus too', () => {
+    const onToggle = cy.stub().as('onToggle')
+    const options = [
+      { label: 'Rename' },
+      { label: 'Pinned', switch: true, onClick: onToggle },
+    ]
+
+    cy.mount(ContextMenu, {
+      props: { options: [...options, { label: 'More', submenu: options }] },
+      slots: { default: trigger },
+    })
+
+    const press = (keys: string) => cy.focused().type(keys)
+    const shouldFocus = (label: string) =>
+      cy
+        .get('[role=menu]')
+        .last()
+        .contains('[role^=menuitem]', label)
+        .should('be.focused')
+
+    cy.get('[data-cy=trigger]').rightclick()
+    cy.get('[role=menu]').type('{downarrow}')
+    press('{downarrow}')
+    shouldFocus('Pinned').and('have.attr', 'role', 'menuitemcheckbox')
+    press('{enter}')
+    press(' ')
+    cy.get('@onToggle').should('have.been.calledTwice')
+
+    press('{downarrow}')
+    press('{rightarrow}')
+    cy.get('[role=menu]').should('have.length', 2)
+    shouldFocus('Rename')
+    press('{downarrow}')
+    shouldFocus('Pinned')
+    press('{enter}')
+    cy.get('@onToggle').should('have.been.calledThrice')
+    cy.get('[role=menu]').should('have.length', 2)
   })
 
   it('accepts an explicit #trigger slot as the right-clickable area', () => {
