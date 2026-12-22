@@ -288,7 +288,7 @@
   const listSelectionBarProps = [
   {
     name: 'total',
-    description: 'Every row the selection could cover, including rows not loaded yet. When\nset and fewer rows are selected, the bar shows a "Select all" button that\nemits `select-all`.',
+    description: 'Every row the selection could cover, including rows not loaded yet. When\nset and fewer rows are selected, the bar shows a "Select all" button that\nemits `select-all`. On a phone the header\'s select-all stands in for it when\nthat reaches every row.',
     required: false,
     type: 'number'
   }

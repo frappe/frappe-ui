@@ -231,6 +231,11 @@ Pass `total`, the number of rows the selection could cover, to add a "Select
 all" button while fewer rows are selected. It emits `select-all`, and your code
 selects the rows, including any not loaded yet.
 
+On a phone the button steps aside when the list has a header whose select-all
+already covers `total` rows. Room is still tight, so show actions as icons there
+and keep their names for screen readers, as the [Leads](./table#leads) example
+does.
+
 ```vue
 <List v-model:selection="selection" selectable>
   <ListRows :items="leads" v-slot="{ item, value }">…</ListRows>

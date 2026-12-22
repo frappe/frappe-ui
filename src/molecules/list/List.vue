@@ -216,5 +216,6 @@ provideListContext({
   setAllValues,
   selectAllState,
   toggleSelectAll,
+  selectAllCount: computed(() => allValues.value.length),
 })
 </script>

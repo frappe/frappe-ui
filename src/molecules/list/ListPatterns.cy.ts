@@ -4,6 +4,8 @@ import Button from '../../components/Button/Button.vue'
 import {
   List,
   ListCell,
+  ListHeaderCell,
+  ListHeader,
   ListGroup,
   ListRow,
   ListRows,
@@ -83,6 +85,28 @@ describe('ListSelectionBar', () => {
     cy.get('[role=toolbar] button[aria-label="Clear selection"]').click()
     cy.get('[role=toolbar]').should('not.exist')
     cy.then(() => expect(selection.value).to.deep.equal([]))
+  })
+
+  it('leaves "Select all" to the header on a phone, unless it cannot reach every row', () => {
+    const mount = (total: number) =>
+      cy.mount({
+        render: () =>
+          h(List, { selectable: true, selection: ['a'] }, () => [
+            h(ListHeader, () => h(ListHeaderCell, () => 'Name')),
+            rows(),
+            h(ListSelectionBar, { total }),
+          ]),
+      })
+    cy.viewport(375, 600)
+    mount(3)
+    cy.contains('[role=toolbar] button', 'Select all 3').should(
+      'not.be.visible',
+    )
+    mount(50)
+    cy.contains('[role=toolbar] button', 'Select all 50').should('be.visible')
+    cy.viewport(1000, 600)
+    mount(3)
+    cy.contains('[role=toolbar] button', 'Select all 3').should('be.visible')
   })
 
   it('offers "Select all" only while fewer than `total` are selected', () => {

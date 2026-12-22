@@ -144,17 +144,25 @@ function deleteSelected() {
         :total="leads.length"
         @select-all="selection = leads.map((l) => l.name)"
       >
+        <!-- Icons only on a phone, so every action fits. -->
         <template #actions>
           <Dropdown :options="assignOptions" side="top">
-            <Button variant="ghost" icon-left="lucide-user-plus">Assign</Button>
+            <Button
+              class="max-sm:gap-0 max-sm:px-1.5"
+              variant="ghost"
+              icon-left="lucide-user-plus"
+            >
+              <span class="max-sm:sr-only">Assign</span>
+            </Button>
           </Dropdown>
           <Button
+            class="max-sm:gap-0 max-sm:px-1.5"
             variant="ghost"
             theme="red"
             icon-left="lucide-trash-2"
             @click="deleteSelected"
           >
-            Delete
+            <span class="max-sm:sr-only">Delete</span>
           </Button>
         </template>
       </ListSelectionBar>

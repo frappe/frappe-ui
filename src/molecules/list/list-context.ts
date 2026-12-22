@@ -34,6 +34,8 @@ export interface ListContext {
   setAllValues: (values: string[]) => void
   selectAllState: ComputedRef<'none' | 'some' | 'all'>
   toggleSelectAll: () => void
+  // How many row values the header select-all covers.
+  selectAllCount: ComputedRef<number>
 
   // Single "active" row (v-model:active) — the one currently open/highlighted,
   // separate from the checkbox `selection` set. `activatable` is true only when

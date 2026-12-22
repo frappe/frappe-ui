@@ -33,6 +33,7 @@
             <Button
               v-if="total !== undefined && count < total"
               class="shrink-0"
+              :class="headerCoversAll && 'max-sm:hidden'"
               variant="ghost"
               @click="emit('select-all')"
             >
@@ -61,7 +62,7 @@ import Button from '../../components/Button/Button.vue'
 import { useListContext } from './list-context'
 import type { ListSelectionBarProps } from './types'
 
-defineProps<ListSelectionBarProps>()
+const props = defineProps<ListSelectionBarProps>()
 
 const emit = defineEmits<{
   /** "Select all" was clicked. Select every row, loaded or not. */
@@ -75,6 +76,13 @@ defineSlots<{
 
 const context = useListContext()
 const count = computed(() => context?.selectedCount.value ?? 0)
+// On a phone the header's select-all stands in for the button, to leave room for
+// the actions. Not when `total` counts rows the header can't reach.
+const headerCoversAll = computed(
+  () =>
+    !!context?.hasHeader.value &&
+    context.selectAllCount.value >= (props.total ?? 0),
+)
 const anchor = useTemplateRef<HTMLElement>('anchor')
 
 function clear() {

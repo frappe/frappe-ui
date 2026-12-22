@@ -144,7 +144,8 @@ export interface ListSelectionBarProps {
   /**
    * Every row the selection could cover, including rows not loaded yet. When
    * set and fewer rows are selected, the bar shows a "Select all" button that
-   * emits `select-all`.
+   * emits `select-all`. On a phone the header's select-all stands in for it when
+   * that reaches every row.
    */
   total?: number
 }
