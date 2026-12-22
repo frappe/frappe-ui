@@ -92,7 +92,7 @@ onBeforeUnmount(() => {
   </FrappeUIProvider>
 
   <FrappeUIProvider v-else-if="storyDemo">
-    <div data-story-demo class="w-full bg-surface-base px-2 py-3">
+    <div data-story-demo class="w-full bg-surface-base py-3">
       <ClientOnly>
         <component :is="storyDemo" />
       </ClientOnly>

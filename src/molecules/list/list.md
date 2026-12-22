@@ -87,8 +87,9 @@ fill. Press Select to show the checkboxes and pick several rows instead.
 
 ### Table on a phone
 
-`columns` keyed by breakpoint gives the table two columns on a phone, three from
-`md` up and four from `lg` up. Shown here at phone width: name and organisation.
+Give the list a `min-w-*` inside an `overflow-x-auto` box, and a wide table keeps
+every column and scrolls sideways on a phone. To drop columns instead, see
+[Responsive columns](#responsive-columns).
 
 <ComponentPreview>
 <PhoneFrame slug="list-responsive" title="Leads table at phone width" />
