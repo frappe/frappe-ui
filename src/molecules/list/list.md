@@ -45,6 +45,13 @@ the row that was clicked last.
 
 <ComponentPreview name="List-Columns" />
 
+### Inbox with a reading pane
+
+`v-model:active` marks the open thread. The open row keeps a light surface
+while the reading pane shows the thread.
+
+<ComponentPreview name="List-Inbox" />
+
 ### Documents with a star button
 
 Each row opens its document on click and has a star button. A row cannot be a
