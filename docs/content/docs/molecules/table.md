@@ -13,7 +13,7 @@ table roles: `table`, `row`, `columnheader` and `cell`.
 
 Sortable columns, a checkbox column and a `ListSelectionBar` with bulk actions.
 Select a few rows to see the bar float at the bottom of the scroll area. Escape
-or the ✕ clears the selection.
+or the ✕ clears the selection. Delete them all to see the `#empty` message.
 
 <ComponentPreview name="List-TableLeads" />
 

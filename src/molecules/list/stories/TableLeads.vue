@@ -92,45 +92,53 @@ function deleteSelected() {
           Last modified
         </ListHeaderCellSort>
       </ListHeader>
-      <ListRows :items="sortedLeads" v-slot="{ item: lead, value }">
-        <ListRow :value="value">
-          <ListCell class="gap-2">
-            <Avatar size="sm" :image="lead.face" :label="lead.person" />
-            <span class="truncate text-base-medium text-ink-gray-8">{{
-              lead.person
-            }}</span>
-          </ListCell>
-          <ListCell class="gap-2">
-            <Avatar
-              size="sm"
-              shape="square"
-              :image="lead.logo"
-              :label="lead.org"
-            />
-            <span class="truncate text-base text-ink-gray-6">{{
-              lead.org
-            }}</span>
-          </ListCell>
-          <ListCell class="gap-2 max-md:hidden">
-            <span
-              class="flex size-4 items-center justify-center"
-              aria-hidden="true"
-            >
-              <span
-                class="size-1.5 rounded-full"
-                :class="statusDot[lead.status]"
+      <ListRows :items="sortedLeads">
+        <template #default="{ item: lead, value }">
+          <ListRow :value="value">
+            <ListCell class="gap-2">
+              <Avatar size="sm" :image="lead.face" :label="lead.person" />
+              <span class="truncate text-base-medium text-ink-gray-8">{{
+                lead.person
+              }}</span>
+            </ListCell>
+            <ListCell class="gap-2">
+              <Avatar
+                size="sm"
+                shape="square"
+                :image="lead.logo"
+                :label="lead.org"
               />
-            </span>
-            <span class="truncate text-base text-ink-gray-6">{{
-              lead.status
-            }}</span>
-          </ListCell>
-          <ListCell class="max-md:hidden">
-            <span class="truncate text-base text-ink-gray-6">{{
-              lead.modified
-            }}</span>
-          </ListCell>
-        </ListRow>
+              <span class="truncate text-base text-ink-gray-6">{{
+                lead.org
+              }}</span>
+            </ListCell>
+            <ListCell class="gap-2 max-md:hidden">
+              <span
+                class="flex size-4 items-center justify-center"
+                aria-hidden="true"
+              >
+                <span
+                  class="size-1.5 rounded-full"
+                  :class="statusDot[lead.status]"
+                />
+              </span>
+              <span class="truncate text-base text-ink-gray-6">{{
+                lead.status
+              }}</span>
+            </ListCell>
+            <ListCell class="max-md:hidden">
+              <span class="truncate text-base text-ink-gray-6">{{
+                lead.modified
+              }}</span>
+            </ListCell>
+          </ListRow>
+        </template>
+        <template #empty>
+          <div class="flex flex-col items-center gap-1 py-24 text-center">
+            <p class="text-base-medium text-ink-gray-8">No leads yet</p>
+            <p class="text-p-base text-ink-gray-5">New leads show up here.</p>
+          </div>
+        </template>
       </ListRows>
       <ListSelectionBar
         :total="leads.length"
