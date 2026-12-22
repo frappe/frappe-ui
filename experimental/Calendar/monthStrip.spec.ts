@@ -7,9 +7,15 @@ import type { CalendarEvent } from './types'
 const d = (iso: string) => new Date(iso + 'T00:00:00')
 
 describe('weekStart', () => {
-  it('goes back to the Sunday of the week', () => {
-    expect(parseDate(weekStart(d('2026-08-27')))).toBe('2026-08-23')
-    expect(parseDate(weekStart(d('2026-08-23')))).toBe('2026-08-23')
+  it('goes back to the Sunday of a week that starts on Sunday', () => {
+    expect(parseDate(weekStart(d('2026-08-27'), 0))).toBe('2026-08-23')
+    expect(parseDate(weekStart(d('2026-08-23'), 0))).toBe('2026-08-23')
+  })
+
+  it('goes back to the Monday of a week that starts on Monday', () => {
+    expect(parseDate(weekStart(d('2026-08-27'), 1))).toBe('2026-08-24')
+    expect(parseDate(weekStart(d('2026-08-24'), 1))).toBe('2026-08-24')
+    expect(parseDate(weekStart(d('2026-08-23'), 1))).toBe('2026-08-17')
   })
 })
 
@@ -36,6 +42,12 @@ describe('stripWeeks', () => {
     const jan = stripWeeks(0, 2027)
     expect(parseDate(jan[0]![0]!)).toBe('2026-12-27')
     expect(parseDate(jan[jan.length - 1]![6]!)).toBe('2027-02-06')
+  })
+
+  it('starts on the Monday before the first in a week that starts on Monday', () => {
+    const monday = stripWeeks(7, 2026, 1)
+    expect(parseDate(monday[0]![0]!)).toBe('2026-07-27')
+    expect(parseDate(monday[monday.length - 1]![6]!)).toBe('2026-09-06')
   })
 
   it('stripRange reports the same first and last day', () => {

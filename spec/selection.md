@@ -280,6 +280,11 @@ included, marks its main interactive element `control` instead: a picker's
 panel, not a trigger. The same rule keeps the two names from both meaning "the
 thing you click".
 
+`Combobox` also reads the menu family's `--menu-max-width` hook (ADR-0017),
+copied from its trigger onto the popover on each open, so one value caps
+Dropdown menus and Combobox lists alike. Its default is `none`: the list grows
+to fit its longest option.
+
 The scrollable list itself carries no marker on any of the three. To change its
 height or scrollbar you currently have to reach through `content-body`.
 

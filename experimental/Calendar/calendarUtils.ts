@@ -1,9 +1,13 @@
 import type { CalendarColor, CalendarEvent, CalendarTimeFormat } from './types'
 
-export function getCalendarDates(month: number, year: number): Date[] {
+export function getCalendarDates(
+  month: number,
+  year: number,
+  weekStart = 0,
+): Date[] {
   let daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
   let firstDay = new Date(year, month, 1)
-  let leftPadding = firstDay.getDay()
+  let leftPadding = (firstDay.getDay() - weekStart + 7) % 7
 
   let datesInPreviousMonth = getBeforeDates(firstDay, leftPadding)
   let datesInCurrentMonth = getCurrentMonthDates(firstDay)
@@ -361,57 +365,34 @@ export function formatTime(time: string, format: CalendarTimeFormat): string {
   return time
 }
 
-export const colorMap: Record<string, CalendarColor> = {
-  amber: {
-    color: 'var(--ink-amber-6)',
-    border: 'var(--ink-amber-6)',
-    subtext: 'var(--ink-gray-6)',
-    bg: 'var(--surface-amber-1)',
-    bgActive: 'var(--surface-amber-2)',
-  },
-  violet: {
-    color: 'var(--ink-violet-6)',
-    border: 'var(--ink-violet-6)',
-    subtext: 'var(--ink-gray-6)',
-    bg: 'var(--surface-violet-1)',
-    bgActive: 'var(--surface-violet-2)',
-  },
-  pink: {
-    color: 'var(--ink-pink-6)',
-    border: 'var(--ink-pink-6)',
-    subtext: 'var(--ink-gray-6)',
-    bg: 'var(--surface-pink-1)',
-    bgActive: 'var(--surface-pink-2)',
-  },
-  cyan: {
-    color: 'var(--ink-cyan-6)',
-    border: 'var(--ink-cyan-6)',
-    subtext: 'var(--ink-gray-6)',
-    bg: 'var(--surface-cyan-1)',
-    bgActive: 'var(--surface-cyan-2)',
-  },
-  blue: {
-    color: 'var(--ink-blue-6)',
-    border: 'var(--ink-blue-6)',
-    subtext: 'var(--ink-gray-6)',
-    bg: 'var(--surface-blue-1)',
-    bgActive: 'var(--surface-blue-2)',
-  },
-  orange: {
-    color: 'var(--ink-orange-6)',
-    border: 'var(--outline-orange-1)',
-    subtext: 'var(--ink-gray-6)',
-    bg: 'var(--surface-orange-1)',
-    bgActive: 'var(--surface-orange-2)',
-  },
-  green: {
-    color: 'var(--ink-green-6)',
-    border: 'var(--ink-green-6)',
-    subtext: 'var(--ink-gray-6)',
-    bg: 'var(--surface-green-1)',
-    bgActive: 'var(--surface-green-2)',
-  },
-}
+/**
+ * An event in a calendar's colour: settled, a fill two steps in with hover a
+ * step deeper; unsettled — not answered, a draft — an outline; and the words
+ * always in the calendar's own ink, the title a step darker than the time.
+ * Tokens, so one map serves both themes.
+ *
+ * The steps are the lightest that hold for every colour in both themes: words
+ * at 4.5:1 against the fill, its hover and the white ground, and the outline
+ * at 3:1 against the white ground. A step lighter, the time came out at 3.2:1
+ * in amber on light, and the outline at 1.5:1, which read as no outline.
+ */
+const tokenColor = (name: string): CalendarColor => ({
+  color: `var(--ink-${name}-6)`,
+  border: `var(--ink-${name}-6)`,
+  line: `var(--outline-${name}-6)`,
+  title: `var(--ink-${name}-9)`,
+  subtext: `var(--ink-${name}-8)`,
+  muted: `var(--ink-${name}-8)`,
+  bg: `var(--surface-${name}-2)`,
+  bgActive: `var(--surface-${name}-3)`,
+})
+
+export const colorMap: Record<string, CalendarColor> = Object.fromEntries(
+  ['amber', 'violet', 'pink', 'cyan', 'blue', 'orange', 'green'].map((name) => [
+    name,
+    tokenColor(name),
+  ]),
+)
 
 // Format single month & year (e.g., "August, 2025")
 export function formatMonthYear(month: number, year: number): string {

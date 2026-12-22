@@ -89,6 +89,7 @@
       :events="events"
       :weeklyDates="datesInWeeks[week]"
       :config="overrideConfig"
+      :to-now="toNow"
     >
       <template #event-popover-content="slotProps">
         <slot name="event-popover-content" v-bind="slotProps" />
@@ -100,6 +101,7 @@
       :events="events"
       :current-date="selectedDay"
       :config="overrideConfig"
+      :to-now="toNow"
     >
       <template #event-popover-content="slotProps">
         <slot name="event-popover-content" v-bind="slotProps" />
@@ -196,8 +198,16 @@ const emit = defineEmits<{
 /** Bumped by setCalendarDate; the Agenda scrolls back to its anchor on every bump. */
 const agendaJump = ref(0)
 
+/**
+ * Bumped by Today and by the arrows; the Week and Day views bring the current
+ * time back into view on a bump that lands on today. Not by a jump to a given
+ * date: a host re-dating the calendar under the reader — a phone sliding its
+ * panes along — would see the hours move under them.
+ */
+const toNow = ref(0)
+
 const defaultConfig: CalendarConfig = {
-  scrollToHour: 15,
+  scrollToHour: 8,
   disableModes: [],
   defaultMode: 'Month',
   isEditMode: false,
@@ -207,6 +217,7 @@ const defaultConfig: CalendarConfig = {
   showIcon: true,
   timeFormat: '12h',
   weekends: ['sunday'],
+  weekStart: 0,
 }
 
 const overrideConfig: CalendarConfig = { ...defaultConfig, ...props.config }
@@ -455,7 +466,11 @@ let currentMonth = ref(new Date().getMonth())
 let currentDate = ref(new Date())
 
 let currentMonthDates = computed(() => {
-  let dates = getCalendarDates(currentMonth.value, currentYear.value)
+  let dates = getCalendarDates(
+    currentMonth.value,
+    currentYear.value,
+    overrideConfig.weekStart,
+  )
   return dates
 })
 
@@ -495,8 +510,8 @@ let selectedDay = computed(() => currentMonthDates.value[date.value])
  * first day in the period, a step of the day on the next one, and a date the
  * host sets on that date. Reported the same way in every view so a host's mini
  * month circles the day the reader picked. It used to answer the Month view
- * with 1 and the Week view with the week's Sunday, and a mini month handed
- * those circled the 1st, or the Sunday, while the calendar sat on the 11th the
+ * with 1 and the Week view with the week's first day, and a mini month handed
+ * those circled the 1st, or that first day, while the calendar sat on the 11th the
  * reader had just clicked in it.
  */
 function computeCurrentDay(): number | null {
@@ -523,11 +538,13 @@ watch(currentDay, (newVal) => {
 function increment() {
   incrementClickEvents[activeView.value]()
   syncSelectedMonth(currentYear.value, currentMonth.value)
+  toNow.value++
 }
 
 function decrement() {
   decrementClickEvents[activeView.value]()
   syncSelectedMonth(currentYear.value, currentMonth.value)
+  toNow.value++
 }
 
 const incrementClickEvents: Record<CalendarMode, () => void> = {
@@ -767,6 +784,7 @@ function setCalendarDate(d?: Date | string) {
       // Fallback: first date of month
       date.value = findFirstDateOfMonth(currentMonth.value, currentYear.value)
     }
+    if (!d) toNow.value++
   })
 }
 
@@ -798,7 +816,10 @@ function getVisibleRange() {
   // anchored, less the days already spent — so a consumer's fetch window and
   // its "new event" anchor agree with what is on screen.
   if (activeView.value === 'Agenda') {
-    const { start, end } = agendaRange(agendaAnchor.value)
+    const { start, end } = agendaRange(
+      agendaAnchor.value,
+      overrideConfig.weekStart,
+    )
     return {
       startDate: dayjs(start).format('YYYY-MM-DD'),
       endDate: dayjs(end).format('YYYY-MM-DD'),
@@ -806,7 +827,11 @@ function getVisibleRange() {
   }
 
   // The Month strip's first and last weeks reach into the neighbouring months.
-  const range = stripRange(currentMonth.value, currentYear.value)
+  const range = stripRange(
+    currentMonth.value,
+    currentYear.value,
+    overrideConfig.weekStart,
+  )
   return {
     startDate: dayjs(range.start).format('YYYY-MM-DD'),
     endDate: dayjs(range.end).format('YYYY-MM-DD'),
@@ -860,7 +885,10 @@ defineExpose({
   increment,
   /** Switches to this view. */
   updateActiveView,
-  /** Jumps to this date, or to today when no date is given. */
+  /**
+   * Jumps to this date, or to today when no date is given. Only today, given
+   * no date, also scrolls the Week and Day views to the current time.
+   */
   setCalendarDate,
   /** Jumps to this date and moves the month picker to it. */
   onMonthYearChange,

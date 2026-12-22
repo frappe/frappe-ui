@@ -213,6 +213,8 @@ const LoadingIndicator: unknown
 type LoadingIndicatorProps: SpinnerProps
 const LoadingText: unknown
 type LoadingTextProps: LoadingTextProps
+const Markdown: unknown
+type MarkdownProps: MarkdownProps
 const MobileNav: unknown
 const MobileNavItem: unknown
 type MobileNavItemProps: MobileNavItemProps
@@ -275,6 +277,9 @@ type PromptControl: PromptControl
 type PromptField: (BasePromptField & { type?: "text" | "textarea" | undefined; defaultValue?: string | undefined; }) | (BasePromptField & { type: "select"; defaultValue?: string | undefined; options: { label: string; value: string; }[]; }) | (BasePromptField & { type: "checkbox"; defaultValue?: boolean | undefined; }) | (BasePromptField & { type: "combobox"; defaultValue?: string | undefined; options: ComboboxOption[]; allowCreate?: boolean | undefined; })
 type PromptFieldValidator: (value: any, allValues: Record<string, any>) => string | Promise<string | null | undefined> | null | undefined
 function providePortalTarget: (target: MaybeRefOrGetter<PortalTarget | undefined>) => void
+const PullToRefresh: unknown
+type PullToRefreshProps: PullToRefreshProps
+type PullToRefreshSlots: PullToRefreshSlots
 const Radio: unknown
 const RadioGroup: unknown
 type RadioGroupEmits: RadioGroupEmits
@@ -417,6 +422,7 @@ type UploadState: UploadState
 const useCall: <TResponse, TParams extends BasicParams = undefined>(options: UseCallOptions<TResponse, TParams>) => Omit<{ data: TResponse | null; error: any; loading: boolean; isFetching: boolean; isFinished: boolean; canAbort: boolean; aborted: boolean; url: string; params: Record<string, any>; promise: { then: <TResult1 = any, TResult2 = never>(onfulfilled?: ((value: any) => TResult1 | PromiseLike<TResult1>) | null | undefined, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | null | undefined) => Promise<TResult1 | TResult2>; catch: <TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | null | undefined) => Promise<any>; finally: (onfinally?: (() => void) | null | undefined) => Promise<any>; readonly [Symbol.toStringTag]: string; }; abort: (reason?: any) => void; execute: () => Promise<TResponse | null>; fetch: () => Promise<TResponse | null>; reload: () => Promise<TResponse | null>; reset: () => void; submit: (params?: TParams | undefined) => Promise<NonNullable<TResponse> | null>; }, "submit"> & { submit: TParams extends undefined ? (params?: undefined) => Promise<TResponse | null> : (params?: TParams | undefined) => Promise<TResponse | null>; }
 type UseCallOptions: UseCallOptions<TResponse, TParams>
 function useColorScheme: () => { colorScheme: Readonly<Ref<ColorScheme, ColorScheme>>; resolvedColorScheme: Readonly<Ref<ResolvedColorScheme, ResolvedColorScheme>>; setColorScheme: (scheme: ColorScheme) => void; toggleColorScheme: () => void; }
+function useDismissOnBack: (open: MaybeRefOrGetter<boolean>, dismiss: () => void) => void
 function useDoc: <TDoc extends { name: string; }, TMethods = {}>(options: UseDocOptions<TDoc>) => typeof out & TransformMethods<TMethods>
 function useDoctype: <T extends Record<string, any>>(doctype: string, options?: UseDoctypeOptions) => { insert: { data: UnwrapRef<T> | null; error: Error | null; loading: boolean; isLoading: () => boolean; submit: (params: Partial<T>) => Promise<T | null>; }; delete: { data: "ok" | null; error: Error | null; loading: boolean; isLoading: (name: string) => boolean; submit: (params: DeleteParams) => Promise<"ok" | null>; }; setValue: { data: UnwrapRef<SetValueResponse> | null; error: Error | null; loading: boolean; isLoading: (name: string) => boolean; submit: (params: SetValueParams) => Promise<SetValueResponse | null>; }; runDocMethod: { data: any; error: Error | null; loading: boolean; isLoading: (name: string, method: string) => boolean; submit: (params: RunDocMethodParams) => Promise<any>; }; runMethod: { data: any; error: Error | null; loading: boolean; isLoading: (method: string) => boolean; submit: (params: RunMethodParams) => Promise<any>; }; }
 function useFileUpload: () => { upload: (file: File, options?: UploadOptions) => Promise<UploadedFile>; reset: () => { uploading: boolean; progress: number; uploaded: number; total: number; error: UploadError | null; result: { file_name: string; file_size: number; file_url: string; name?: string | undefined; owner?: string | undefined; creation?: string | undefined; modified?: string | undefined; modified_by?: string | undefined; is_private?: 0 | 1 | undefined; file_type?: string | undefined; folder?: string | undefined; is_folder?: 0 | 1 | undefined; content_hash?: string | undefined; } | null; } & UploadState; state: { uploading: boolean; progress: number; uploaded: number; total: number; error: UploadError | null; result: { file_name: string; file_size: number; file_url: string; name?: string | undefined; owner?: string | undefined; creation?: string | undefined; modified?: string | undefined; modified_by?: string | undefined; is_private?: 0 | 1 | undefined; file_type?: string | undefined; folder?: string | undefined; is_folder?: 0 | 1 | undefined; content_hash?: string | undefined; } | null; }; isUploading: ComputedRef<boolean>; progress: ComputedRef<number>; error: ComputedRef<UploadError | null>; result: ComputedRef<{ file_name: string; file_size: number; file_url: string; name?: string | undefined; owner?: string | undefined; creation?: string | undefined; modified?: string | undefined; modified_by?: string | undefined; is_private?: 0 | 1 | undefined; file_type?: string | undefined; folder?: string | undefined; is_folder?: 0 | 1 | undefined; content_hash?: string | undefined; } | null>; }
@@ -424,6 +430,9 @@ function useKeyboardShortcut: (shortcuts: KeyboardShortcutConfig | KeyboardShort
 function useList: <T extends { name: string; }>(options: UseListOptions<T>) => { data: UseListResponse<T> | null; hasNextPage: boolean; hasPreviousPage: boolean; start: number; limit: number; error: any; loading: boolean; isFetching: boolean; isFinished: boolean; canAbort: boolean; aborted: boolean; url: string; abort: (reason?: any) => void; next: () => void; previous: () => void; execute: (throwOnFailed?: boolean | undefined) => Promise<any>; fetch: (throwOnFailed?: boolean | undefined) => Promise<any>; reload: (throwOnFailed?: boolean | undefined) => Promise<any>; updateRow: (doc: Partial<{ name: string; }> & Record<string, unknown>) => void; removeRow: (name: string) => void; insert: { data: UnwrapRef<T> | null; error: Error | null; loading: boolean; isLoading: () => boolean; submit: (params: Partial<T>) => Promise<T | null>; }; setValue: { data: UnwrapRef<T> | null; error: Error | null; loading: boolean; isLoading: (name: string) => boolean; submit: (params: Partial<T> & { name: string; }) => Promise<T | null>; }; delete: { data: "ok" | null; error: Error | null; loading: boolean; isLoading: (name: string) => boolean; submit: (params: DeleteParams) => Promise<"ok" | null>; }; }
 type UseListOptions: UseListOptions<T>
 type UseListResponse: T[]
+function useLongPress: (target: MaybeComputedElementRef, onLongPress: (event: PointerEvent) => void, options?: UseLongPressOptions) => UseLongPressReturn
+type UseLongPressOptions: UseLongPressOptions
+type UseLongPressReturn: UseLongPressReturn
 function useNewDoc: <T extends object>(doctype: string, initialValues?: Partial<Omit<T, "owner" | "creation" | "modified" | "modified_by">>, options?: UseNewDocOptions<T>) => Omit<typeof out, "submit"> & { submit: () => Promise<T>; doc: NewDoc<T>; }
 function usePageMeta: (fn: PageMetaFunction) => StopWatcherFunction
 function usePortalTarget: (override?: MaybeRefOrGetter<PortalTarget | undefined>) => ComputedRef<PortalTarget | undefined>
@@ -767,6 +776,11 @@ type ChartTooltipSlots: { default: (props: ChartTooltipSlotProps) => unknown; }
 type ChartValueAxisOptions: { title?: string | undefined; min?: number | undefined; max?: number | undefined; format?: ChartValueFormatter | undefined; integer?: boolean | undefined; echartOptions?: EchartOptionsOverride | undefined; }
 type ChartValueFormatter: (value: number) => string
 type ChartXAxisOptions: { title?: string | undefined; type?: "value" | "category" | "time" | undefined; timeGrain?: TimeGrain | undefined; format?: ChartCategoryFormatter | undefined; echartOptions?: EchartOptionsOverride | undefined; }
+type DeltaConfig: { delta?: number | null | undefined; deltaPrefix?: string | undefined; deltaSuffix?: string | undefined; deltaFormat?: ChartValueFormatter | undefined; negativeIsBetter?: boolean | undefined; }
+function deltaDirection: (config: DeltaConfig) => DeltaDirection
+type DeltaDirection: "flat" | "up" | "down"
+function deltaTone: (config: DeltaConfig) => DeltaTone
+type DeltaTone: "positive" | "negative" | "neutral"
 const DonutChart: unknown
 type DonutChartEmits: { 'update:hiddenSlices': [value: string[]]; select: [event: DonutSliceEvent]; }
 type DonutChartProps: ChartBaseProps & { data: Record<string, any>[]; category: string; value: string; maxSlices?: number | undefined; order?: SliceOrder | undefined; hiddenSlices?: string[] | undefined; showDataLabels?: boolean | undefined; centerLabel?: string | undefined; variant?: DonutVariant | undefined; format?: ChartValueFormatter | undefined; palette?: ChartPalette | undefined; colors?: Record<string, string> | undefined; echartOptions?: EchartOptionsOverride | undefined; }
@@ -774,6 +788,7 @@ type DonutChartSlots: ChartActionsSlot & ChartTitleSuffixSlot & ChartStateSlots 
 type DonutSliceEvent: { name: string; label: string; value: number; percent: number; rows: Record<string, any>[]; }
 type DonutVariant: "full" | "half"
 type EchartOptionsOverride: { [x: string]: any; }
+function formatCardDelta: (config: DeltaConfig, delta?: number | null | undefined) => string
 const FunnelChart: unknown
 type FunnelChartEmits: { select: [event: FunnelStageEvent]; }
 type FunnelChartProps: ChartBaseProps & { data: Record<string, any>[]; category: string; value: string; format?: ChartValueFormatter | undefined; palette?: ChartPalette | undefined; }

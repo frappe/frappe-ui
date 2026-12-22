@@ -119,6 +119,15 @@ The popover closes after a date is picked. Set `keep-open` to keep it open.
 `DateTimePicker` stays open after a date click, because the time is still
 missing, and moves focus to the time input.
 
+### On a phone
+
+Below 640px wide, `DatePicker` opens its calendar in a bottom sheet instead of
+a popover. The sheet's title is the `label`. The month fills the sheet, with
+large tap targets, and a footer holds Clear and Today. The input does not open
+the keyboard, so typed dates and phrases work only on wider screens.
+`#actions` shows as a row of buttons above the month. `DateTimePicker` and
+`DateRangePicker` keep the popover on phones for now.
+
 ### Label, description and error
 
 `label` renders above the field and `description` below it. `error` renders

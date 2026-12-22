@@ -39,6 +39,16 @@ describe('measureTextWidth', () => {
     expect(el.style.fontVariantNumeric).toBe('normal')
   })
 
+  it('keeps the measuring element off the start side, so RTL pages do not scroll', () => {
+    stubLayout()
+    measureTextWidth('Direct', chartFont(11))
+
+    const el = document.body.lastElementChild as HTMLElement
+    expect(el.style.insetInlineStart).toBe('-9999px')
+    // A physical left offset made an RTL page about 10,000px wide (#1422).
+    expect(el.style.left).toBe('')
+  })
+
   it('answers a repeat from the cache instead of the layout engine', () => {
     const rect = stubLayout()
     const first = measureTextWidth('Referral Partners', chartFont(11))

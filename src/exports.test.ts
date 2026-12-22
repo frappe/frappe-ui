@@ -154,6 +154,11 @@ describe('root exports', () => {
     expect(root).toHaveProperty('shellScrollContainer')
     expect(root).toHaveProperty('useShellScrolled')
   })
+
+  it('exports the dismiss-on-back composable', () => {
+    // #1400: phone Back for overlays that are neither BottomSheet nor Dialog.
+    expect(root).toHaveProperty('useDismissOnBack')
+  })
 })
 
 /**

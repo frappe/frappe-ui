@@ -1,4 +1,5 @@
 import { ref, computed, watch } from 'vue'
+import type { InjectionKey, Ref } from 'vue'
 import type { Dayjs } from 'dayjs/esm'
 import { dayjs, dayjsLocal } from '../../utils/dayjs'
 import {
@@ -19,6 +20,13 @@ import type {
 } from './types'
 
 // View + month/year navigation state shared by all three pickers.
+/**
+ * Set by a picker that shows its calendar in a phone sheet: the month then
+ * fills the sheet with 7 equal columns and 44px rows. Internal, not exported.
+ */
+export const calendarFluidKey: InjectionKey<Ref<boolean>> =
+  Symbol('calendarFluid')
+
 export function useCalendarView() {
   const view = ref<ViewMode>('date')
   const currentYear = ref<number>(dayjs().year())
