@@ -14,7 +14,9 @@ import { leads, statusDot } from './leads'
 <template>
   <!-- The list keeps every column at a readable width (min-w) and the box
        around it scrolls sideways when the screen is narrower than that. -->
-  <div class="w-full overflow-x-auto">
+  <div
+    class="mx-auto w-full max-w-[375px] overflow-x-auto rounded-6 border border-outline-gray-1 py-3"
+  >
     <List
       class="min-w-[39rem] list-row-px-4"
       :columns="['minmax(0,1fr)', '9rem', '8rem', '7.5rem']"

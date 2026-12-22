@@ -7,7 +7,6 @@ import { theme as DocsTheme } from 'frappe-ui/vitepress'
 // pull the stylesheet in by path here.
 import 'frappe-ui/charts/style.css'
 import Layout from './Layout.vue'
-import PhoneFrame from '../../components/story-demos/PhoneFrame.vue'
 
 // VitePress runs its own routing, but frappe-ui components like Breadcrumbs,
 // Sidebar and SidebarRail render `<router-link>` and call `useRouter()`.
@@ -29,9 +28,6 @@ export default {
   enhanceApp(ctx) {
     DocsTheme.enhanceApp?.(ctx)
     ctx.app.use(router)
-    // Colocated docs pages can't add a <script setup> of their own (the
-    // preview transformer writes one), so the phone frame is global.
-    ctx.app.component('PhoneFrame', PhoneFrame)
 
     // A demo whose component throws in setup() (e.g. a `<router-link>` pointing at
     // a named route this stub router doesn't register) must not blank the whole

@@ -4,7 +4,6 @@ import { useData } from 'vitepress'
 import { FrappeUIProvider, Badge } from 'frappe-ui'
 import { theme as DocsTheme, Navbar } from 'frappe-ui/vitepress'
 import { getRecipe } from '@/components/recipes'
-import { getStoryDemo } from '@/components/story-demos'
 
 const { frontmatter, params } = useData()
 // Reuse the shared prose layout; its header and sidebar come from the theme.
@@ -19,14 +18,6 @@ const devBranch = typeof __DEV_BRANCH__ !== 'undefined' ? __DEV_BRANCH__ : ''
 const recipeDemo = computed(() =>
   frontmatter.value.layout === 'recipe-demo'
     ? getRecipe(params.value?.slug)
-    : undefined,
-)
-
-// Chrome-less story target (/demo/<slug>) for PhoneFrame iframes: one story at
-// its natural height, so the frame can size itself to it.
-const storyDemo = computed(() =>
-  frontmatter.value.layout === 'story-demo'
-    ? getStoryDemo(params.value?.slug)
     : undefined,
 )
 
@@ -65,7 +56,7 @@ function syncThemeFromOS() {
 
 let osQuery: MediaQueryList | null | undefined
 onMounted(() => {
-  if (!recipeDemo.value && !storyDemo.value) return
+  if (!recipeDemo.value) return
   window.addEventListener('storage', syncThemeFromStorage)
   osQuery = osIsDark()
   osQuery?.addEventListener('change', syncThemeFromOS)
@@ -87,14 +78,6 @@ onBeforeUnmount(() => {
            the client sidesteps that entirely; the `csr` flag is now moot. -->
       <ClientOnly>
         <component :is="recipeDemo.component" />
-      </ClientOnly>
-    </div>
-  </FrappeUIProvider>
-
-  <FrappeUIProvider v-else-if="storyDemo">
-    <div data-story-demo class="w-full bg-surface-base py-3">
-      <ClientOnly>
-        <component :is="storyDemo" />
       </ClientOnly>
     </div>
   </FrappeUIProvider>

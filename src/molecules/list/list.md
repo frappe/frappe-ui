@@ -91,14 +91,7 @@ Give the list a `min-w-*` inside an `overflow-x-auto` box, and a wide table keep
 every column and scrolls sideways on a phone. To drop columns instead, see
 [Responsive columns](#responsive-columns).
 
-<ComponentPreview>
-<PhoneFrame slug="list-responsive" title="Leads table at phone width" />
-<template #code>
-
-<<< @/../../src/molecules/list/stories/Responsive.vue
-
-</template>
-</ComponentPreview>
+<ComponentPreview name="List-Responsive" />
 
 ### A thousand tasks
 
