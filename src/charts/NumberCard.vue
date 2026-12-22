@@ -1,10 +1,11 @@
 <template>
   <!-- A flat card has no padding above the title row, so it clips sideways only:
-       an `#actions` button is taller than that row and reaches past the top. -->
+       an `#actions` button is taller than that row and reaches past the top.
+       `min-h-0` lets it shrink, as a card that clips both ways does. -->
   <ChartCard
     :card="card"
     :dir="dir"
-    :class="{ 'overflow-x-clip overflow-y-visible': !card }"
+    :class="{ 'min-h-0 overflow-x-clip overflow-y-visible': !card }"
   >
     <!-- Drawn before the content so the content paints over it without either
          needing a z-index. Both shapes bleed off the bottom edge of the card. -->
