@@ -13,7 +13,7 @@ const mails = [
     sender: 'Sandeep Prabhakaran',
     avatar: sandeep,
     subject: 'Package Update',
-    to: 'To: Jonathan Higgins, sandeep@timeless.co, +4',
+    to: 'To: Jonathan Higgins, sandeep@example.com, +4',
     preview:
       'Hi, good morning. We are writing to let you know about recent updates to our inventory package that may affect your current and future orders.',
     date: '21 Jun',
@@ -24,7 +24,7 @@ const mails = [
     sender: 'Support',
     avatar: support,
     subject: 'System Maintenance Notice',
-    to: 'To: All Users, support@timeless.co, +10',
+    to: 'To: All Users, support@example.com, +10',
     preview:
       'Our systems will undergo scheduled maintenance on 25 June from 1 AM to 5 AM UTC. During this period, some services may be unavailable.',
     date: '22 Jun',
@@ -35,7 +35,7 @@ const mails = [
     sender: 'Product',
     avatar: product,
     subject: 'New Feature Release',
-    to: 'To: Product Team, dev@timeless.co, +8',
+    to: 'To: Product Team, dev@example.com, +8',
     preview:
       'We are excited to announce the launch of our new analytics dashboard, with deeper insights and real-time charts. Training sessions start next week.',
     date: '23 Jun',
@@ -46,7 +46,7 @@ const mails = [
     sender: 'HR',
     avatar: hr,
     subject: 'Holiday Schedule Update',
-    to: 'To: All Employees, hr@timeless.co, +15',
+    to: 'To: All Employees, hr@example.com, +15',
     preview:
       'Please note the revised holiday schedule for the upcoming quarter. Review the updated calendar attached and plan accordingly.',
     date: '24 Jun',
@@ -56,7 +56,7 @@ const mails = [
     id: '5',
     sender: 'Security',
     subject: 'Security Alert',
-    to: 'To: IT Department, security@timeless.co, +5',
+    to: 'To: IT Department, security@example.com, +5',
     preview:
       'A vulnerability was found in our sign-in module. Patch it right away and confirm once it is done.',
     date: '25 Jun',
