@@ -19,7 +19,6 @@ export type {
   ListRowProps,
   ListHeaderCellSortProps,
   ListDivider,
-  ListGap,
   ListGroupProps,
   ListSelectionBarProps,
   ListSortDirection,

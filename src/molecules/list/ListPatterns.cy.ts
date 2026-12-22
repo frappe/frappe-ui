@@ -107,16 +107,6 @@ describe('ListSelectionBar', () => {
 })
 
 describe('List gap', () => {
-  it('puts 4px between rows with the divider centred in it', () => {
-    cy.mount({ render: () => h(List, { gap: 'sm' }, () => rows()) })
-    cy.get('[data-slot=list-row]').eq(0).should('have.css', 'margin-top', '0px')
-    cy.get('[data-slot=list-row]').eq(1).should('have.css', 'margin-top', '4px')
-    cy.get('[data-slot=list-row]')
-      .eq(1)
-      .should('have.css', 'border-radius', '10px')
-    cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'top', '-2px')
-  })
-
   it('keeps static rows touching by default', () => {
     cy.mount({ render: () => h(List, () => rows()) })
     cy.get('[data-slot=list-row]').eq(1).should('have.css', 'margin-top', '0px')
@@ -217,13 +207,15 @@ describe('List gap', () => {
   it("does not reach a nested list's rows", () => {
     cy.mount({
       render: () =>
-        h(List, { gap: 'sm' }, () => [
-          h(ListRow, () => h(ListCell, () => h(List, () => rows()))),
+        h(List, { gap: 'none' }, () => [
+          h(ListRow, () =>
+            h(ListCell, () => h(List, () => rows({ hoverable: true }))),
+          ),
         ]),
     })
     cy.get('[data-slot=list] [data-slot=list] [data-slot=list-row]')
       .eq(1)
-      .should('have.css', 'margin-top', '0px')
+      .should('have.css', 'margin-top', '2px')
   })
 })
 

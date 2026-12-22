@@ -33,7 +33,6 @@
   --_list-checkbox-width: initial;
   --_list-row-height: initial;
   --_list-row-gap: initial;
-  --_list-row-radius: initial;
   /* The `columns` keys the rules above actually read — here, only `base`. The
    * preset overrides this with `base` plus every app screen it emitted a tier
    * for. A dev-only check in List.vue reads it back to catch a key that names
@@ -136,9 +135,8 @@
 /* Space between rows, as a margin on the second row onward so the list's own
  * edges stay flush. Unset (the default), two rows that can both show a fill
  * (interactive or hoverable) sit 2px apart so their rounded fills never
- * touch, and static rows stack edge to edge. `gap="sm"` sets 4px between all
- * rows and rounds every row; `gap="none"` sets 0. The divider sits centred
- * in the space. One attribute of specificity: enough to beat preflight's
+ * touch, and static rows stack edge to edge. `gap="none"` sets 0. The
+ * divider sits centred in the space. One attribute of specificity: enough to beat preflight's
  * `button { margin: 0 }` on clickable rows, low enough for a consumer class
  * loaded later to win. */
 [data-slot='list-row']:where([data-slot='list-row'] + *) {
@@ -148,9 +146,6 @@
     :is([data-interactive], [data-hoverable])[data-slot='list-row'] + *
   ) {
   margin-top: var(--_list-row-gap, 2px);
-}
-:where([data-slot='list-row']) {
-  border-radius: var(--_list-row-radius, 0px);
 }
 
 :where([data-slot='list-row-checkbox'], [data-slot='list-header-checkbox']) {

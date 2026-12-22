@@ -170,9 +170,7 @@ row next to it. Static rows stack edge to edge. The divider sits centred in
 the space and hides next to a filled row. Group labels and the header add no
 extra space.
 
-- `gap="sm"` leaves 4px between every row and rounds every row's fill at
-  every width.
-- `gap="none"` stacks every row edge to edge, as static rows do.
+`gap="none"` stacks every row edge to edge, as static rows do.
 
 Virtual rows step by `rowHeight` plus the gap, so the scroll height stays
 exact.

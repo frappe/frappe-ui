@@ -1,7 +1,6 @@
 import type { RouteLocationRaw } from 'vue-router'
 
 export type ListDivider = 'inset' | 'full' | 'none'
-export type ListGap = 'none' | 'sm'
 export type ListSortDirection = 'asc' | 'desc'
 
 /**
@@ -84,12 +83,11 @@ export interface ListProps {
   /**
    * Space between rows. Unset, rows that can show a fill (clickable,
    * selectable, active or `hoverable`) sit 2px apart so two rounded fills
-   * never touch, and static rows stack edge to edge. `sm` leaves 4px between
-   * every row and rounds them all. `none` stacks every row edge to edge. The
-   * divider sits centred in the space. Virtual rows step by `rowHeight` plus
-   * the gap.
+   * never touch, and static rows stack edge to edge. `none` stacks every row
+   * edge to edge. The divider sits centred in the space. Virtual rows step by
+   * `rowHeight` plus the gap.
    */
-  gap?: ListGap
+  gap?: 'none'
 }
 
 export interface ListRowProps {
