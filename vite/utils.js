@@ -124,29 +124,68 @@ export async function getInstalledAppSites(appName) {
     return []
   }
 
-  let stdout
+  // `bench --site all list-apps` stops at the first site it cannot open, so
+  // ask each site on its own, a few at a time, and skip the ones that fail.
+  const sites = findSites(benchPath)
+  const queue = [...sites]
+  const found = []
+  let answered = 0
+  let firstError
+
+  async function askNextSites() {
+    for (let site = queue.shift(); site; site = queue.shift()) {
+      try {
+        const { stdout } = await execFileAsync(
+          'bench',
+          ['--site', site, 'list-apps', '--format', 'json'],
+          { cwd: benchPath },
+        )
+        // bench can print WARN lines on stdout before the JSON
+        const apps = JSON.parse(stdout.slice(stdout.indexOf('{')))[site]
+        answered++
+        if (Array.isArray(apps) && apps.includes(appName)) found.push(site)
+      } catch (error) {
+        firstError ??= error
+      }
+    }
+  }
+
+  await Promise.all(
+    Array.from({ length: Math.min(4, sites.length) }, askNextSites),
+  )
+
+  if (sites.length && !answered) {
+    const message =
+      firstError instanceof Error ? firstError.message : String(firstError)
+    console.warn(`Could not list the apps of any site: ${message}`)
+  }
+
+  return found.sort()
+}
+
+// Lists sites the way frappe.utils.get_sites() does: each folder in sites/,
+// not a symlink, that has a site_config.json.
+function findSites(benchPath) {
+  const sitesPath = path.join(benchPath, 'sites')
+  let names
   try {
-    const result = await execFileAsync('bench', ['list-app-sites', appName], {
-      cwd: benchPath,
-    })
-    stdout = result.stdout
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    console.warn(`Could not run 'bench list-app-sites': ${message}`)
+    names = fs.readdirSync(sitesPath)
+  } catch {
     return []
   }
 
-  const sitePattern = /^[a-z0-9.-]+$/i
-
-  return Array.from(
-    new Set(
-      stdout
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(
-          (line) =>
-            Boolean(line) && sitePattern.test(line) && line.includes('.'),
-        ),
-    ),
-  )
+  return names
+    .filter((name) => {
+      const sitePath = path.join(sitesPath, name)
+      try {
+        return (
+          fs.statSync(sitePath).isDirectory() &&
+          !fs.lstatSync(sitePath).isSymbolicLink() &&
+          fs.existsSync(path.join(sitePath, 'site_config.json'))
+        )
+      } catch {
+        return false
+      }
+    })
+    .sort()
 }
