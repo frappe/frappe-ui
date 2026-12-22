@@ -50,6 +50,21 @@ describe('DateRangePicker invalid typed input', () => {
     unmount()
   })
 
+  it('reverts to the existing range when the end is not a date', async () => {
+    const onUpdate = vi.fn()
+    const { host, unmount } = mountPicker({
+      modelValue: ['2025-01-01', '2025-01-10'],
+      'onUpdate:modelValue': onUpdate,
+    })
+
+    const input = host.querySelector('input')!
+    await typeAndBlur(input, '2025-01-05 to hello')
+
+    expect(input.value).toBe('2025-01-01 to 2025-01-10')
+    expect(onUpdate).not.toHaveBeenCalled()
+    unmount()
+  })
+
   it('reverts to the existing range when either end is out of min/max bounds', async () => {
     const onUpdate = vi.fn()
     const onChange = vi.fn()
