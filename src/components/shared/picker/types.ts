@@ -57,6 +57,13 @@ export interface PickerShellProps {
 
   /** Formatted value, passed to the trigger slots so a custom trigger can render it. */
   displayLabel?: string
+
+  /**
+   * Show the panel in a `BottomSheet` instead of a popover, titled with
+   * `label` (or `placeholder`). The input is read-only, so a tap opens the
+   * sheet without the keyboard. Pickers set it below the `sm` breakpoint.
+   */
+  sheet?: boolean
 }
 
 /** Slot props passed to the `#trigger`, `#prefix` and `#suffix` slots. */

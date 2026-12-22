@@ -1,5 +1,8 @@
 <template>
-  <div class="flex min-h-0 flex-1 flex-col">
+  <div
+    class="flex min-h-0 flex-1 flex-col"
+    :class="{ 'cursor-grabbing select-none': draggingId != null }"
+  >
     <!-- Day List. Nothing marks a weekend: it was a wash down its cells, which
          is where the events are — an event's fill is a step of its colour barely
          above white, and on gray it had almost nothing left to be read by. Moved
@@ -10,9 +13,10 @@
       <!-- A size down where the columns are: seven names across a phone is the
            widest thing in the grid, and the dates under them are 12px. -->
       <span
-        v-for="day in daysList"
-        class="inline-flex items-center justify-center text-ink-gray-6 h-8"
+        v-for="day in dayNames"
+        class="inline-flex items-center justify-center text-ink-gray-7 h-8"
         :class="isNarrow ? 'text-sm' : 'text-base'"
+        data-day-name
       >
         {{ day }}
       </span>
@@ -42,9 +46,6 @@
           class="relative grid flex-1 basis-0 grid-cols-7 border-b border-outline-gray-1 last:border-b-0"
           :data-strip-date="row.key"
           data-week-row
-          @dragover.prevent
-          @dragenter.prevent
-          @drop="onDrop($event, row.week)"
         >
           <div
             v-for="(date, col) in row.week"
@@ -81,6 +82,7 @@
             >
               <button
                 class="flex h-6 min-w-6 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-1.5"
+                data-day-number
                 :class="
                   isToday(date)
                     ? 'bg-surface-gray-10 text-ink-gray-2 hover:bg-surface-gray-9'
@@ -122,11 +124,9 @@
                 :event="event"
                 :date="date"
                 :dense="isNarrow"
-                class="cursor-pointer"
-                :class="draggingId === event.id && 'opacity-50'"
-                :draggable="config.isEditMode"
-                @dragstart="onDragStart($event, event, row.week)"
-                @dragend="draggingId = null"
+                :class="!draggingId && 'cursor-pointer'"
+                :dragging="draggingId === event.id"
+                @pointerdown="onPointerDown($event, event, row.week)"
               >
                 <template #event-popover-content="slotProps">
                   <slot name="event-popover-content" v-bind="slotProps" />
@@ -167,12 +167,11 @@
             :date="row.week[bar.startCol]!"
             :bar="bar"
             :dense="isNarrow"
-            class="absolute cursor-pointer"
-            :class="draggingId === bar.event.id && 'opacity-50'"
+            class="absolute"
+            :class="!draggingId && 'cursor-pointer'"
             :style="barStyle(bar)"
-            :draggable="config.isEditMode"
-            @dragstart="onDragStart($event, bar.event, row.week)"
-            @dragend="draggingId = null"
+            :dragging="draggingId === bar.event.id"
+            @pointerdown="onPointerDown($event, bar.event, row.week)"
           >
             <template #event-popover-content="slotProps">
               <slot name="event-popover-content" v-bind="slotProps" />
@@ -236,6 +235,9 @@ const HEADER_HEIGHT = 28
  * seventh of the width, where a month is still a grid but a tight one.
  */
 const isNarrow = useBreakpoints(breakpointsTailwind).smaller('sm')
+const dayNames = daysList.map(
+  (_, i) => daysList[(i + props.config.weekStart) % 7],
+)
 
 /**
  * A bar's height, and the pitch of the lanes it is laid in: the week's own, at
@@ -410,14 +412,19 @@ interface StripRow {
 }
 
 const rows = computed<StripRow[]>(() => {
-  const spans = props.events.filter(isSpan)
-  return stripWeeks(props.currentMonth, props.currentYear).map((week) => {
+  const events = shownEvents.value
+  const spans = events.filter(isSpan)
+  return stripWeeks(
+    props.currentMonth,
+    props.currentYear,
+    props.config.weekStart,
+  ).map((week) => {
     const { bars } = layoutRow(spans, week)
     return {
       key: parseDate(week[0]!),
       week,
       bars,
-      days: week.map((date) => dayEvents(props.events, date)),
+      days: week.map((date) => dayEvents(events, date)),
       lanes: week.map((_, col) => {
         const inColumn = barsInColumn(bars, col)
         return inColumn.length
@@ -492,54 +499,121 @@ function dateAtPointer(row: HTMLElement, clientX: number, week: Date[]) {
   return parseDate(week[Math.max(0, Math.min(6, col))]!)
 }
 
-// A drag carries the event and the day it was picked up on, so that a drop
-// moves the event by the distance dragged rather than snapping its start to
-// wherever it landed — grabbing the third day of a stay and moving it one
-// cell on should move the stay one day, not three.
 /**
- * The event being dragged. A stay across several weeks is a bar per row, so
- * the fade is keyed on the event rather than on the piece that was grabbed.
+ * Moving an event, the way the week view moves one: the event leaves its day
+ * and is drawn where it would land, snapped to the cell under the pointer, and
+ * nothing stays behind. The week view slides its card there; a month cell is a
+ * stack rather than a grid of hours, so here the grid is laid out again with
+ * the event already moved, and a stay re-flows across the rows as it would
+ * once dropped.
+ *
+ * A drop moves the event by the days dragged from the day it was picked up on,
+ * not to wherever its start lands — grabbing the third day of a stay and moving
+ * it one cell on moves the stay one day, not three. A stay across several weeks
+ * is a bar per row, so the drag is keyed on the event rather than on the piece
+ * that was grabbed.
  */
 const draggingId = ref<CalendarEvent['id'] | null>(null)
+const dragShift = ref(0)
+let stopDrag: (() => void) | null = null
 
-const onDragStart = (
-  event: DragEvent,
-  calendarEvent: CalendarEvent,
-  week: Date[],
-) => {
-  if (!calendarEvent.id) return
-  draggingId.value = calendarEvent.id
-  const target = event.target as HTMLElement | null
-  if (target) target.style.cursor = 'move'
-  if (!event.dataTransfer) return
-  const row = target?.closest('[data-week-row]') as HTMLElement | null
-  event.dataTransfer.dropEffect = 'move'
-  event.dataTransfer.effectAllowed = 'move'
-  event.dataTransfer.setData('calendarEventID', String(calendarEvent.id))
-  event.dataTransfer.setData(
-    'calendarGrabDate',
-    row ? dateAtPointer(row, event.clientX, week) : parseDate(week[0]!),
+onUnmounted(() => stopDrag?.())
+
+const shownEvents = computed(() => {
+  if (!draggingId.value || !dragShift.value) return props.events
+  return props.events.map((event) =>
+    event.id === draggingId.value
+      ? shiftEventDays({ ...event }, dragShift.value)
+      : event,
   )
+})
+
+/** The week row under a pointer, or the nearest one above or below the strip. */
+function rowAtPointer(clientY: number) {
+  const elements = Array.from(
+    scroller.value?.querySelectorAll<HTMLElement>('[data-week-row]') ?? [],
+  )
+  if (!elements.length) return null
+  const index = elements.findIndex(
+    (element) => clientY < element.getBoundingClientRect().bottom,
+  )
+  const element = elements[index === -1 ? elements.length - 1 : index]!
+  const row = rows.value.find((r) => r.key === element.dataset.stripDate)
+  return row ? { element, week: row.week } : null
 }
 
-const onDrop = (event: DragEvent, week: Date[]) => {
-  const calendarEventID = event.dataTransfer?.getData('calendarEventID')
-  const grabDate = event.dataTransfer?.getData('calendarGrabDate')
-  if (!calendarEventID || !grabDate) return
-  const target = event.target as HTMLElement | null
-  if (target) target.style.cursor = 'default'
-  const calendarEvent = props.events.find(
-    (e) => String(e.id) === calendarEventID,
-  )
-  if (!calendarEvent) return
-  const dropDate = dateAtPointer(
-    event.currentTarget as HTMLElement,
-    event.clientX,
-    week,
-  )
-  const shift = daysBetween(grabDate, dropDate)
-  if (!shift) return
-  shiftEventDays(calendarEvent, shift)
-  calendarActions!.updateEventState(calendarEvent)
+function onPointerDown(
+  event: PointerEvent,
+  calendarEvent: CalendarEvent,
+  week: Date[],
+) {
+  if (!props.config.isEditMode || !calendarEvent.id) return
+  if (!event.isPrimary || event.button !== 0) return
+  const row = (event.currentTarget as HTMLElement).closest(
+    '[data-week-row]',
+  ) as HTMLElement | null
+  if (!row) return
+  const grabDate = dateAtPointer(row, event.clientX, week)
+  let moved = false
+
+  const move = (e: PointerEvent) => {
+    const target = rowAtPointer(e.clientY)
+    if (!target) return
+    const shift = daysBetween(
+      grabDate,
+      dateAtPointer(target.element, e.clientX, target.week),
+    )
+    if (shift) moved = true
+    if (!moved) return
+    draggingId.value = calendarEvent.id
+    dragShift.value = shift
+  }
+
+  const drop = () => {
+    const shift = dragShift.value
+    stop()
+    if (!shift) return
+    const dropped = props.events.find((e) => e.id === calendarEvent.id)
+    if (!dropped) return
+    shiftEventDays(dropped, shift)
+    calendarActions!.updateEventState(dropped)
+  }
+
+  const cancel = (e: Event) => {
+    if (e instanceof KeyboardEvent && e.key !== 'Escape') return
+    stop()
+  }
+
+  // The click that ends a drag is not a click on what it ends over: on the
+  // cell it would start a new event, on the pill open it.
+  const swallowClick = (e: MouseEvent) => {
+    e.stopPropagation()
+    e.preventDefault()
+  }
+
+  function stop() {
+    stopDrag = null
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', drop)
+    window.removeEventListener('pointercancel', cancel)
+    window.removeEventListener('keydown', cancel)
+    draggingId.value = null
+    dragShift.value = 0
+    if (!moved) return
+    window.addEventListener('click', swallowClick, {
+      capture: true,
+      once: true,
+    })
+    setTimeout(() =>
+      window.removeEventListener('click', swallowClick, { capture: true }),
+    )
+  }
+
+  stopDrag?.()
+  stopDrag = stop
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', drop)
+  window.addEventListener('pointercancel', cancel)
+  window.addEventListener('keydown', cancel)
 }
 </script>

@@ -61,6 +61,7 @@ All from the `frappe-ui` root entry.
 - [Password](https://ui.frappe.io/docs/components/password): masked input with show/hide.
 - [Popover](https://ui.frappe.io/docs/components/popover): anchored floating panel; `v-model:open`, a `#trigger` slot and the default slot for the body, positioned with `side` + `align`. The v0 `#target` / `#body` slots and `placement` are gone.
 - [Progress](https://ui.frappe.io/docs/components/progress): linear progress bar.
+- [PullToRefresh](https://ui.frappe.io/docs/components/pulltorefresh): touch scroll area that calls `@refresh` on a pull down from the top and keeps a spinner until the returned promise settles; hint text via `pullText`/`releaseText`/`refreshingText`.
 - [Radio](https://ui.frappe.io/docs/components/radio): single choice from a set; `RadioGroup` owns the value, each `Radio` declares one.
 - [Rating](https://ui.frappe.io/docs/components/rating): star-rating input.
 - [ScrollArea](https://ui.frappe.io/docs/components/scrollarea): styled cross-browser scroll container with overlay scrollbars. A general primitive, not app-shell specific.

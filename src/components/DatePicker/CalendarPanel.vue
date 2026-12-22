@@ -1,5 +1,8 @@
 <template>
-  <div class="select-none text-base text-ink-gray-9">
+  <div
+    class="select-none text-base text-ink-gray-9"
+    :class="{ 'w-full': fluid }"
+  >
     <div
       v-if="centerHeader"
       class="flex items-center justify-between p-2 pb-0 gap-1"
@@ -65,13 +68,15 @@
         @mouseleave="emit('hoverCell', null)"
       >
         <div
-          class="flex items-center text-xs-medium uppercase text-ink-gray-4 mb-1 gap-0.5"
+          class="items-center text-xs-medium uppercase text-ink-gray-4 mb-1"
+          :class="rowClass"
           role="row"
         >
           <div
             v-for="weekday in weekdays"
             :key="weekday"
-            class="flex size-7 items-center justify-center"
+            class="flex items-center justify-center"
+            :class="fluid ? 'h-7' : 'size-7'"
             role="columnheader"
             :aria-label="weekday"
           >
@@ -82,20 +87,20 @@
           <div
             v-for="(week, wi) in weeks"
             :key="wi"
-            class="flex gap-0.5"
+            :class="rowClass"
             role="row"
           >
             <template v-for="(cell, column) in week" :key="cell.key">
               <div
                 v-if="hideOutOfMonth && !cell.inMonth"
-                class="size-7"
+                :class="cellSizeClass"
                 aria-hidden="true"
               />
               <button
                 v-else
                 type="button"
-                class="flex size-7 items-center justify-center text-sm transition-colors duration-100"
-                :class="cellClass(cell)"
+                class="flex items-center justify-center text-sm transition-colors duration-100"
+                :class="[cellSizeClass, cellClass(cell)]"
                 role="gridcell"
                 :aria-colindex="column + 1"
                 :aria-selected="ariaSelected(cell)"
@@ -145,7 +150,12 @@
           </div>
         </div>
       </div>
-      <div v-else class="flex h-52 w-52" aria-label="Select month and year">
+      <div
+        v-else
+        class="flex"
+        :class="fluid ? 'h-76 w-full' : 'h-52 w-52'"
+        aria-label="Select month and year"
+      >
         <div
           ref="yearListRef"
           class="relative flex w-1/2 flex-col gap-0.5 overflow-y-auto"
@@ -156,12 +166,13 @@
             v-for="y in years"
             type="button"
             :key="y"
-            class="w-full text-ink-gray-8 h-7 shrink-0 rounded-4 py-1 text-sm leading-tighter text-center cursor-pointer transition-colors duration-100"
-            :class="
+            class="w-full text-ink-gray-8 shrink-0 rounded-4 py-1 text-sm leading-tighter text-center cursor-pointer transition-colors duration-100"
+            :class="[
+              listItemHeight,
               y === currentYear
                 ? 'bg-surface-gray-2 hover:bg-surface-gray-3'
-                : ' hover:bg-surface-gray-1'
-            "
+                : ' hover:bg-surface-gray-1',
+            ]"
             :data-selected="y === currentYear ? '' : undefined"
             :aria-selected="y === currentYear ? 'true' : 'false'"
             @click="emit('selectYear', y)"
@@ -179,12 +190,13 @@
             v-for="(m, i) in months"
             type="button"
             :key="m"
-            class="w-full text-ink-gray-8 shrink-0 h-7 rounded-4 py-1 text-sm leading-tighter text-center cursor-pointer transition-colors duration-100"
-            :class="
+            class="w-full text-ink-gray-8 shrink-0 rounded-4 py-1 text-sm leading-tighter text-center cursor-pointer transition-colors duration-100"
+            :class="[
+              listItemHeight,
               i === currentMonth
                 ? 'bg-surface-gray-2 hover:bg-surface-gray-3'
-                : ' hover:bg-surface-gray-1'
-            "
+                : ' hover:bg-surface-gray-1',
+            ]"
             :data-selected="i === currentMonth ? '' : undefined"
             :aria-selected="i === currentMonth ? 'true' : 'false'"
             @click="emit('selectMonth', i)"
@@ -217,6 +229,7 @@ const props = withDefaults(defineProps<CalendarPanelProps>(), {
   hideToday: false,
   hideOutOfMonth: false,
   centerHeader: false,
+  fluid: false,
 })
 
 const emit = defineEmits<{
@@ -417,6 +430,14 @@ function focusInitialCell() {
 }
 
 defineExpose<CalendarPanelExposed>({ focusInitialCell })
+
+// Fluid splits the width into 7 equal columns with 44px touch rows; the default
+// packs 28px cells.
+const rowClass = computed(() =>
+  props.fluid ? 'grid grid-cols-7 gap-0.5' : 'flex gap-0.5',
+)
+const cellSizeClass = computed(() => (props.fluid ? 'h-11 w-full' : 'size-7'))
+const listItemHeight = computed(() => (props.fluid ? 'h-11' : 'h-7'))
 
 const weekdays = computed(
   () => props.weeks[0]?.map(({ date }) => WEEKDAYS[date.day()]) ?? [],

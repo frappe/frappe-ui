@@ -40,8 +40,8 @@ const selected = computed(
               class="flex w-full flex-col gap-1 rounded-4 px-3 py-2 text-left"
               :class="
                 t.id === selectedId
-                  ? 'bg-surface-gray-3'
-                  : 'hover:bg-surface-gray-2'
+                  ? 'bg-surface-gray-2'
+                  : 'hover:bg-surface-gray-1'
               "
               @click="selectedId = t.id"
             >

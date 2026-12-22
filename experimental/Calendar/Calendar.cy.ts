@@ -67,6 +67,52 @@ describe('Calendar', () => {
     cy.contains('Month').should('exist')
   })
 
+  it('opens the week on the weekStart day', () => {
+    cy.mount(Calendar, { props: { events: [], config: { weekStart: 1 } } })
+
+    cy.get('[data-day-name]').first().should('have.text', 'Mon')
+    cy.get('[data-day-name]').last().should('have.text', 'Sun')
+  })
+
+  it('drags the last day of a Monday week back a day in the week view', () => {
+    const sunday = monthYear(6 - ((new Date().getDay() + 6) % 7))
+    const saturday = monthYear(5 - ((new Date().getDay() + 6) % 7))
+    const onUpdate = cy.spy().as('update')
+    cy.mount(Calendar, {
+      props: {
+        events: [
+          {
+            id: 'EV-SUN',
+            title: 'Brunch',
+            fromDate: sunday,
+            toDate: sunday,
+            fromTime: '10:00',
+            toTime: '11:00',
+            color: 'blue',
+          },
+        ],
+        config: { isEditMode: true, defaultMode: 'Week', weekStart: 1 },
+        onUpdate,
+      },
+    })
+
+    cy.get('.event')
+      .filter(':contains("Brunch")')
+      .then(($event) => {
+        const box = $event[0].getBoundingClientRect()
+        const column = document.querySelector('[data-day-columns]')!
+        const width = column.clientWidth / 7
+        const x = box.left + box.width / 2
+        const y = box.top + box.height / 2
+        cy.wrap($event).trigger('mousedown', { clientX: x, clientY: y })
+        cy.window().trigger('mousemove', { clientX: x - width, clientY: y })
+        cy.window().trigger('mouseup', { clientX: x - width, clientY: y })
+      })
+    cy.get('@update')
+      .its('firstCall.args.0')
+      .should('include', { fromDate: saturday, fromTime: '10:00:00' })
+  })
+
   // Behavior 2: value round-trip — Calendar has no v-model; the nearest
   // equivalent is events in via props, CRUD out via emits.
   it('renders events from props and emits delete', () => {
@@ -360,6 +406,35 @@ describe('Calendar', () => {
       })
   })
 
+  // A month that fits with room to spare below it, as a strip with a spacer
+  // under its rows has, is not scrolled by coming back to it. The next month's
+  // top week was kept at the top, and here that is December's last week, so
+  // the strip ran down to its end: a scroll that a consumer hiding its bars on
+  // scroll took for the reader's own.
+  it('does not scroll a month that fits when Today brings it back', () => {
+    cy.clock(new Date(2026, 11, 17, 10).getTime(), ['Date'])
+    cy.mount(Calendar, { props: { events: [] } })
+
+    const scrolls: number[] = []
+    cy.get('body').type('{rightarrow}')
+    cy.contains('January').should('exist')
+    cy.get('[data-week-row]')
+      .first()
+      .parent()
+      .then(($rows) => {
+        const scroller = $rows[0]!.parentElement!
+        scroller.style.flex = 'none'
+        scroller.style.height = '300px'
+        $rows[0]!.style.minHeight = 'calc(100% + 56px)'
+        scroller.addEventListener('scroll', () =>
+          scrolls.push(scroller.scrollTop),
+        )
+      })
+    cy.get('body').type('t')
+    cy.contains('December').should('exist')
+    cy.wait(100).then(() => expect(scrolls).to.deep.equal([]))
+  })
+
   it('ignores shortcuts when enableShortcuts is off', () => {
     cy.mount(Calendar, {
       props: { events: [], config: { enableShortcuts: false } },
@@ -490,7 +565,7 @@ describe('Calendar', () => {
         })
     })
 
-    it('moves an event one day on when dropped one cell to the left', () => {
+    it('moves an event one day on when dragged one cell to the left, drawing it only there on the way', () => {
       const onUpdate = cy.spy().as('update')
       cy.mount(Calendar, {
         props: {
@@ -509,16 +584,40 @@ describe('Calendar', () => {
         },
       })
 
-      const dataTransfer = new DataTransfer()
+      const pointer = { isPrimary: true, button: 0 }
       cy.get('.event')
         .filter(':contains("Drag me")')
         .then(($event) => {
           const box = $event[0].getBoundingClientRect()
-          const $row = $event.closest('[data-week-row]')
+          const $row = $event.closest('[data-week-row]') as JQuery<HTMLElement>
           const cell = $row[0].getBoundingClientRect().width / 7
           const x = box.left + box.width / 2
-          cy.wrap($event).trigger('dragstart', { dataTransfer, clientX: x })
-          cy.wrap($row).trigger('drop', { dataTransfer, clientX: x - cell })
+          const y = box.top + box.height / 2
+          cy.wrap($event).trigger('pointerdown', {
+            ...pointer,
+            clientX: x,
+            clientY: y,
+          })
+          cy.window().trigger('pointermove', {
+            ...pointer,
+            clientX: x - cell,
+            clientY: y,
+          })
+          cy.get('.event')
+            .filter(':contains("Drag me")')
+            .should(($dragged) => {
+              expect($dragged).to.have.length(1)
+              const moved = $dragged[0].getBoundingClientRect()
+              expect(columnFromRight($row, moved.left + moved.width / 2)).to.eq(
+                3,
+              )
+            })
+          cy.get('@update').should('not.have.been.called')
+          cy.window().trigger('pointerup', {
+            ...pointer,
+            clientX: x - cell,
+            clientY: y,
+          })
         })
       cy.get('@update').should('have.been.calledOnce')
       cy.get('@update')

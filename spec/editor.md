@@ -383,7 +383,7 @@ Chrome (a floating pill, a segmented control, toolbar position, an actions row) 
 Every extension is a flat named export with frappe-ui defaults pre-applied; consumers `.configure(...)` to override. Splits by origin:
 
 - **Re-exports of tiptap extensions with our defaults**: `Placeholder`, `Heading`, `Link`, `Code`, `CodeBlock`, `Table`*, `TaskList`*, `Typography`, `TextAlign`, `TextStyle`, `Color`, `Highlight`, `EditorDropcursor`, `Markdown`. (`Color` requires `TextStyle` — register both together.) Raw tiptap behavior is available by importing from `@tiptap/extension-*` directly.
-- **Frappe-custom**: `Image`, `ImageGroup`, `ImageViewer`, `Video`, `Attachment`, `MediaDrop`, `Iframe`, `Mention`, `Tag`, `Emoji`, `SlashCommands`, `Toc`, `ContentPaste`, `StyleClipboard`, `HeadingIds`, `ListJoin` (re-merges lists an edit split apart; a `StarterKit` member), and the table companions `TableNavigation`, `TableCellColor`, `TableSelectionOverlay` (loaded alongside `Table` in the kits).
+- **Frappe-custom**: `Image`, `ImageGroup`, `ImageViewer`, `Video`, `Attachment`, `MediaDrop`, `Iframe`, `Mention`, `Tag`, `Emoji`, `SlashCommands`, `Toc`, `ContentPaste`, `StyleClipboard`, `HeadingIds`, `ListJoin` (merges two same-kind lists when a hand edit brings them together, and leaves pasted, loaded and undone content as it is; a `StarterKit` member), and the table companions `TableNavigation`, `TableCellColor`, `TableSelectionOverlay` (loaded alongside `Table` in the kits).
 - **Helper**: `SuggestionExtension.configure(...)` — the primitive behind `@` / `#` / `{{` / `:emoji:` suggestions.
 
 ```ts

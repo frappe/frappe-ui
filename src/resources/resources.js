@@ -32,6 +32,8 @@ export function createResource(options, vm) {
     : fetch
 
   let controller = new AbortController()
+  let lastCallId = 0
+  let lastAnsweredId = 0
 
   let out = reactive({
     method: options.method,
@@ -54,6 +56,7 @@ export function createResource(options, vm) {
   })
 
   async function fetch(params, tempOptions = {}) {
+    let callId = ++lastCallId
     let resourceFetcher =
       options.resourceFetcher || getConfig('resourceFetcher') || request
 
@@ -93,7 +96,7 @@ export function createResource(options, vm) {
           throw new Error(invalidMessage)
         }
       } catch (error) {
-        handleError(error, errorFunctions)
+        handleError(error, errorFunctions, callId < lastAnsweredId)
         return
       }
     }
@@ -101,6 +104,10 @@ export function createResource(options, vm) {
     // fresh controller per fetch; a signal stays aborted forever once used
     controller = new AbortController()
     options.signal = controller.signal
+    // True when a newer call was answered first. This late answer still runs its
+    // callbacks and settles its promise, but it leaves the shared state alone.
+    let isLate = false
+    let result
 
     try {
       out.promise = resourceFetcher({
@@ -109,9 +116,18 @@ export function createResource(options, vm) {
         params: params || options.params,
       })
       let data = await out.promise
-      saveLocal(cacheKey, data)
-      out.data = transform(data)
-      out.fetched = true
+      isLate = callId < lastAnsweredId
+      if (!isLate) {
+        lastAnsweredId = callId
+        saveLocal(cacheKey, data)
+      }
+      result = transform(data)
+      if (!isLate) {
+        out.data = result
+        out.fetched = true
+      }
+      // internal: tells createListResource which call this answer belongs to
+      options._onAnswer?.(params, callId)
       for (let fn of successFunctions) {
         if (fn) {
           fn.call(vm, data)
@@ -125,11 +141,14 @@ export function createResource(options, vm) {
     } catch (error) {
       // a deliberate abort() isn't a resource error; just stop quietly
       if (error?.name !== 'AbortError') {
-        handleError(error, errorFunctions)
+        isLate = callId < lastAnsweredId
+        if (!isLate) lastAnsweredId = callId
+        options._onAnswer?.(params, callId)
+        handleError(error, errorFunctions, isLate)
       }
     }
     out.loading = false
-    return out.data
+    return isLate ? result : out.data
   }
 
   function update({ method, url, params, auto }) {
@@ -157,12 +176,14 @@ export function createResource(options, vm) {
     out.auto = options.auto
   }
 
-  function handleError(error, errorFunctions) {
+  function handleError(error, errorFunctions, isLate = false) {
     out.loading = false
-    if (out.previousData) {
-      out.data = out.previousData
+    if (!isLate) {
+      if (out.previousData) {
+        out.data = out.previousData
+      }
+      out.error = error
     }
-    out.error = error
     for (let fn of errorFunctions) {
       if (fn) {
         fn.call(vm, error)

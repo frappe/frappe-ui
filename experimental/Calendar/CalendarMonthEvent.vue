@@ -11,15 +11,20 @@
   >
     <div
       v-bind="$attrs"
-      class="event flex cursor-pointer rounded-4 transition-all duration-75 overflow-hidden"
+      class="event flex cursor-pointer select-none rounded-4 transition-all duration-75 overflow-hidden"
       :class="{
         'h-5 gap-1 px-1 py-0.5': dense,
-        'h-7 gap-1.5 px-1 py-1': !dense,
+        'h-7 gap-1.5 px-1.5 py-1': !dense,
         active: activeEvent == (props.event?.id || props.event?.name),
         hovered: isHovered,
         'rounded-s-none': bar && !bar.isStart,
         'rounded-e-none': bar && !bar.isEnd,
         'event-draft': !!props.event.isDraft,
+        'event-declined': !props.event.isDraft && !!props.event.isDeclined,
+        'event-unanswered':
+          !props.event.isDraft &&
+          !props.event.isDeclined &&
+          !!props.event.isUnanswered,
       }"
       :style="eventBgStyle"
       @mouseenter="handleEventMouseEnter"
@@ -33,33 +38,34 @@
       "
       @dblclick.prevent="handleEventEdit($event)"
     >
-      <!-- The colour bar goes where the cell is narrow: 2px of it plus the gap
-           beside it is a tenth of a phone's column, spent saying in a second
-           way what the fill already says. The title takes some of that back as
-           padding — without the bar in front of it, 3px left it against the
-           pill's own edge. A pixel shorter at either end than the text beside
-           it, as in the week — a mark set on the pill, not a rule through it.
-           Hidden on a draft rather than left out, as in the week, so a
-           draft's title stays in line with the pills above and below it. -->
       <div
-        v-if="props.event.fromTime && !dense"
-        class="event-border my-px w-[2px] rounded-4 shrink-0"
-        :class="{ invisible: props.event.isDraft }"
-      />
-      <div
-        class="relative flex h-full min-w-0 select-none items-center gap-1 overflow-hidden"
+        class="relative flex h-full min-w-0 items-center gap-1 overflow-hidden"
       >
-        <div v-if="config.showIcon && eventIcon">
-          <component :is="eventIcon" class="h-4 w-4 text-ink-gray-8" />
+        <!-- Not in a dense cell: a phone's is 41px inside its padding, and
+             the icon and its gap took half of it. The calendar's colour says
+             what the icon would, a leave or a holiday. -->
+        <div
+          v-if="config.showIcon && eventIcon && !dense"
+          class="event-subtitle flex shrink-0"
+        >
+          <component :is="eventIcon" class="h-4 w-4" />
         </div>
+        <!-- Dense, the title is a size down and runs to the pill's edge,
+             where it fades out rather than stopping at an ellipsis: in a
+             phone's cell the ellipsis cost one of the four letters there was
+             room for. The title spans the pill, so the fade is at the pill's
+             edge and a short title, which ends before it, keeps every
+             letter. -->
         <p
-          class="event-title min-w-0 truncate"
+          class="event-title min-w-0"
           :class="[
-            dense ? 'text-xs-medium leading-4' : 'text-sm-medium leading-5',
-            props.event.isDeclined
-              ? 'line-through text-ink-gray-5'
-              : 'text-ink-gray-8',
-            { italic: !props.event.title },
+            dense
+              ? 'event-fade flex-1 overflow-hidden whitespace-nowrap text-2xs-medium leading-4'
+              : 'truncate text-sm-medium leading-5',
+            {
+              italic: !props.event.title,
+              'line-through': props.event.isDeclined,
+            },
           ]"
         >
           {{ props.event.title || '[No title]' }}
@@ -80,7 +86,7 @@ import './style.css'
 import CalendarEventPopover from './CalendarEventPopover.vue'
 import NewEventModal from './NewEventModal.vue'
 import { useEventBase } from './useEventBase'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { CalendarEvent, CalendarRowBar } from './types'
 
 const isPopoverOpen = ref(false)
@@ -103,6 +109,8 @@ const props = defineProps<{
    * the moment its padding and line came to more.
    */
   dense?: boolean
+  /** Picked up and being moved: its popover closes, as the week view's does. */
+  dragging?: boolean
 }>()
 
 defineOptions({ inheritAttrs: false })
@@ -124,6 +132,11 @@ const {
   registerDeleteShortcut,
   unregisterDeleteShortcut,
 } = useEventBase(props)
+
+watch(
+  () => props.dragging,
+  (dragging) => dragging && (isPopoverOpen.value = false),
+)
 
 const eventIcon = computed(() =>
   props.event.type ? eventIcons[props.event.type] : null,
