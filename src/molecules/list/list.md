@@ -1,29 +1,25 @@
 # List
 
-A list or table built from parts, imported from `frappe-ui/list`. It is not the
-config-driven `ListView` in `frappe-ui/experimental`, which is a separate
+A list or table built from parts, imported from `frappe-ui/list`. It is not
+the config-driven `ListView` in `frappe-ui/experimental`, which is a separate
 component.
 
 <ComponentPreview name="List-Email" />
 
 ## Anatomy
 
-`List` holds the column template, the selection and the active row. `ListHeader`
-is an optional header row. `ListRows` renders one row per item, and each
-`ListRow` holds one `ListCell` per column. `ListGroup` puts a label above a set
-of rows. The list draws the columns, dividers, hover surfaces, checkboxes and
-sort buttons. You write everything inside the cells: text, avatars, badges and
-unread emphasis.
+`List` holds the column template, the selection and the active row.
+`ListHeader` is an optional header row. `ListRows` renders one row per item,
+and each `ListRow` holds one `ListCell` per column. `ListGroup` puts a label
+above a set of rows. The list draws the columns, dividers, hover surfaces,
+checkboxes and sort buttons. You write everything inside the cells: text,
+avatars, badges and unread emphasis.
 
 A table is a List with columns and a header. The [Table](./table) page shows
 table patterns: sorting, bulk selection, badges, groups and controls in cells.
 
 ```vue
-<List
-  v-model:selection="selection"
-  :columns="['minmax(0,1fr)', '8rem']"
-  selectable
->
+<List v-model:selection="selection" :columns="['minmax(0,1fr)', '8rem']" selectable>
   <ListHeader>
     <ListHeaderCellSort :direction="direction" @click="toggleSort">
       Name
@@ -51,8 +47,8 @@ For a table with sorting, a checkbox column and bulk actions, see the
 
 A large thumbnail leads each row. Each row opens its site and also holds a ⋯
 menu. A row cannot be a link or button and also hold buttons, so the rows stay
-static, a stretched button covers each one, and `hoverable` gives them the
-hover fill. See [Clickable rows with buttons](#clickable-rows-with-buttons).
+static, a stretched button covers each one, and `hoverable` gives them the hover
+fill. See [Clickable rows with buttons](#clickable-rows-with-buttons).
 
 <ComponentPreview name="List-Sites" />
 
@@ -95,9 +91,10 @@ every column and scrolls sideways on a phone. To drop columns instead, see
 
 ### A thousand tasks
 
-`virtual` on `ListRows` mounts only the rows near the visible part of the scroll
-area. Each row is a fixed `rowHeight`, with the title and description on the
-left and the due date on the right.
+`virtual` on `ListRows` mounts only the rows near the visible part of the
+scroll area.
+Each row is a fixed `rowHeight`, with the title and description on the left and
+the due date on the right.
 
 <ComponentPreview name="List-Virtual" csr="true" />
 
@@ -109,19 +106,19 @@ Every list is a grid, and the header and every row read one column template.
 Without `columns`, the list uses the feed template `auto`, `minmax(0,1fr)`,
 `auto`: leading media, the content, and a right-aligned trailing cell.
 
-Pass `columns` for a table. Use fixed track sizes. Each row is its own grid, so
-an `auto` track sizes to that row's content alone, and the columns do not line
-up across rows. Use `minmax(0, 1fr)` for the content column and fixed widths or
-`fr` ratios for the rest.
+Pass `columns` for a table. Use fixed track sizes. Each row is its own grid,
+so an `auto` track sizes to that row's content alone, and the columns do not
+line up across rows. Use `minmax(0, 1fr)` for the content column and fixed
+widths or `fr` ratios for the rest.
 
-Cells are flex containers with `items-center`. Align their content with justify
-classes, such as `class="justify-end"` for a number column.
+Cells are flex containers with `items-center`. Align their content with
+justify classes, such as `class="justify-end"` for a number column.
 
 ### What a row renders
 
 A row with `route` renders a router link, a row with `href` a plain link that
-opens in the same tab, and a row with a click listener a button. Any other row
-is a plain `div`.
+opens in the same tab, and a row with a click listener a button. Any other
+row is a plain `div`.
 
 A link or button cannot hold other buttons, so a row is either clickable or
 holds inline buttons, not both.
@@ -134,12 +131,13 @@ button with `absolute inset-0`, which stretches over the row because rows are
 handles its own clicks, such as action buttons and tooltip triggers, gets the
 `relative` class, which lifts it above the stretched button.
 
-The cells these controls sit in do not matter, but the order does: the stretched
-button first, the other controls after it. The controls are its siblings, not
-its children, so their clicks never reach it and you do not need
-`stopPropagation`. Give the stretched button `type="button"` so it does not
-submit a surrounding form, and the row's corner radius so its focus outline
-follows the row's corners. The sites example works this way.
+The cells these controls sit in do not matter, but the order does: the
+stretched button first, the other controls after it. The controls are its
+siblings, not its children, so their clicks never reach it and you do not
+need `stopPropagation`. Give the stretched button `type="button"` so it does
+not submit a surrounding form, and the row's corner radius so its focus
+outline follows the row's corners.
+The sites example works this way.
 
 A static row has no hover surface or content inset of its own. Pass `hoverable`
 to give it the same hover fill, inset and rounded corners as a clickable row.
@@ -158,9 +156,9 @@ example does.
 
 `divider` is `inset`, `full` or `none`. It defaults to `inset` in the feed
 layout and `full` when `columns` is set. An `inset` divider starts at the
-content column, the text edge. There is no divider above the first row, and the
-dividers around a hovered clickable row hide so its rounded surface stands
-apart.
+content column, the text edge. There is no divider above the first row, and
+the dividers around a hovered clickable row hide so its rounded surface
+stands apart.
 
 ### Space between rows
 
@@ -183,34 +181,34 @@ Two CSS variables set the list's spacing:
 - `--list-row-padding-x`: the space between a row's edge and its content.
 
 The frappe-ui Tailwind preset has a utility for each: `list-gap-*` and
-`list-row-px-*`, on the spacing scale. Put them on the `List`, or on any parent
-to set every list inside it. Responsive prefixes work, as in
+`list-row-px-*`, on the spacing scale. Put them on the `List`, or on any
+parent to set every list inside it. Responsive prefixes work, as in
 `max-sm:list-gap-3 sm:list-gap-4`.
 
 By default, clickable rows get `0.75rem` of padding so their rounded hover
-surface clears the content. Static rows, the header and group headers get none,
-because a header cannot tell whether the rows below it are clickable. Setting
-`--list-row-padding-x` gives every row and the header the same value. So a table
-with clickable rows and a header needs `list-row-px-3`, or the header labels sit
-to the left of the cell text. In a `selectable` list, it also lines up the
-select-all checkbox with the row checkboxes.
+surface clears the content. Static rows, the header and group headers get
+none, because a header cannot tell whether the rows below it are clickable.
+Setting `--list-row-padding-x` gives every row and the header the same value.
+So a table with clickable rows and a header needs `list-row-px-3`, or the
+header labels sit to the left of the cell text. In a `selectable` list, it
+also lines up the select-all checkbox with the row checkboxes.
 
-To let the hover surface reach into the page gutter while the text stays lined
-up with the content above, pair `-mx-3` with `list-row-px-3`.
+To let the hover surface reach into the page gutter while the text stays
+lined up with the content above, pair `-mx-3` with `list-row-px-3`.
 
-Column widths are not a CSS variable. They come from the `columns` prop, so each
-list, nested ones included, has its own columns. Variables that start with
-`--_list` are internal and can change in any release.
+Column widths are not a CSS variable. They come from the `columns` prop, so
+each list, nested ones included, has its own columns. Variables that start
+with `--_list` are internal and can change in any release.
 
 ### Selection
 
 `selectable` shows a checkbox column and makes a row click toggle the row
 instead of opening it. `v-model:selection` holds the selected row values.
 
-With a `ListHeader`, a select-all checkbox appears in the header. It is checked
-when every row is selected and mixed when only some are, and it selects or
-clears all rows. It counts every item passed to `ListRows`, so it covers rows
-that virtual scrolling has not mounted.
+With a `ListHeader`, a select-all checkbox appears in the header. It is
+checked when every row is selected and mixed when only some are, and it
+selects or clears all rows. It counts every item passed to `ListRows`, so it
+covers rows that virtual scrolling has not mounted.
 
 ### Selection bar
 
@@ -248,9 +246,9 @@ A list with a detail pane, such as a mail inbox or a file browser, tracks one
 open row. Bind `v-model:active` to a row `value`. The list highlights that row
 and hides the dividers above and below it.
 
-Clicking a row sets `active`, and the row's own `@click` and `route` still run.
-Only one row is active at a time. It is separate from the checkbox `selection`,
-and works in both layouts.
+Clicking a row sets `active`, and the row's own `@click` and `route` still
+run. Only one row is active at a time. It is separate from the checkbox
+`selection`, and works in both layouts.
 
 ```vue
 <List v-model:active="openId">
@@ -272,22 +270,23 @@ The `ListRows` slot receives `{ item, index, value, selected, active }`.
 
 ### Sorting
 
-`ListHeaderCell` is a plain label, with optional `#prefix` and `#suffix` slots.
-A sortable column uses `ListHeaderCellSort` instead. It is controlled: pass the
-current `direction` (`asc`, `desc` or `null`) and update your own sort state in
-its `click` handler. Your code decides the toggle rules and whether rows are
-sorted in the browser or through `useList`'s `orderBy`.
+`ListHeaderCell` is a plain label, with optional `#prefix` and `#suffix`
+slots. A sortable column uses `ListHeaderCellSort` instead. It is controlled:
+pass the current `direction` (`asc`, `desc` or `null`) and update your own
+sort state in its `click` handler. Your code decides the toggle rules and
+whether rows are sorted in the browser or through `useList`'s `orderBy`.
 
 The `#sort-indicator` slot receives `{ direction }` and draws the direction
-icon. The cell renders a real button with a tooltip ("Order by name"), and shows
-an inactive column's indicator on hover. `align="end"` right-aligns the cell for
-a number column and moves the indicator before the label, so the label lines up
-with the values below. Plain and sortable cells can sit in the same header.
+icon. The cell renders a real button with a tooltip ("Order by name"), and
+shows an inactive column's indicator on hover. `align="end"` right-aligns the
+cell for a number column and moves the indicator before the label, so the
+label lines up with the values below. Plain and sortable cells can sit in the
+same header.
 
 ### Responsive columns
 
-Pass `columns` as an object keyed by breakpoint to change the template with the
-viewport width:
+Pass `columns` as an object keyed by breakpoint to change the template with
+the viewport width:
 
 ```vue
 <List
@@ -309,20 +308,21 @@ so a breakpoint can change the number of tracks as well as their widths.
 
 The switch happens in CSS, at your app's breakpoint values, so the list's
 columns and your `md:hidden` classes change at the same width. The markup
-rendered on the server is already correct: there is no viewport measurement and
-no flash on first paint.
+rendered on the server is already correct: there is no viewport measurement
+and no flash on first paint.
 
 A key can be any kind of Tailwind screen. A `{ min, max }` screen gives a
 template that ends where the screen ends, a `{ max }` screen one that applies
-below a width, and a `{ raw }` screen one that applies wherever its media query
-matches. Each template applies in the same places as that screen's own classes.
-Where two screens match at once, the template that wins is the one whose classes
-win.
+below a width, and a `{ raw }` screen one that applies wherever its media
+query matches. Each template applies in the same places as that screen's own
+classes. Where two screens match at once, the template that wins is the one
+whose classes win.
 
 A key that is not one of your screens is ignored. `{ base: […], medium: […] }`
 uses `base` at every width, because `medium` names no breakpoint. The type
-cannot reject the key, because apps can define their own screens. A development
-build warns instead, names the key and lists the screens it could have been:
+cannot reject the key, because apps can define their own screens. A
+development build warns instead, names the key and lists the screens it could
+have been:
 
 ```
 [frappe-ui] List: `columns` key `medium` is not one of this app's Tailwind
@@ -339,10 +339,7 @@ header cell and the row cells:
 
 ```vue
 <List
-  :columns="{
-    base: ['minmax(0,1fr)', '64px'],
-    md: ['minmax(0,1fr)', '140px', '100px'],
-  }"
+  :columns="{ base: ['minmax(0,1fr)', '64px'], md: ['minmax(0,1fr)', '140px', '100px'] }"
 >
   <ListHeader>
     <ListHeaderCell>Member</ListHeaderCell>
@@ -372,8 +369,8 @@ With `virtual`, `ListRows` mounts only the rows near the visible part of the
 scroll area. The row height comes from the parent `List`'s `rowHeight`.
 `overscan` sets how many extra rows mount on each side, and defaults to `6`.
 
-The list scrolls inside the nearest scrollable parent, such as a settings panel
-or the page, and keeps that parent's scrollbar.
+The list scrolls inside the nearest scrollable parent, such as a settings
+panel or the page, and keeps that parent's scrollbar.
 
 ### Groups
 
@@ -391,15 +388,15 @@ page.
 
 ## Accessibility
 
-The roles follow the header. Without a `ListHeader`, the list has `role="list"`
-and each row `listitem`. With one, it has `table`, `row`, `columnheader` and
-`cell`, and a sorted column has `aria-sort`.
+The roles follow the header. Without a `ListHeader`, the list has
+`role="list"` and each row `listitem`. With one, it has `table`, `row`,
+`columnheader` and `cell`, and a sorted column has `aria-sort`.
 
-The active row has `aria-current`. The select-all checkbox is named "Select all"
-and reports a mixed state when only some rows are selected. A `ListGroup` has
-`role="rowgroup"` and is named by its label. A collapsible group's toggle is a
-button with `aria-expanded`, and its folded rows are `inert`, so focus skips
-them.
+The active row has `aria-current`. The select-all checkbox is named "Select
+all" and reports a mixed state when only some rows are selected. A
+`ListGroup` has `role="rowgroup"` and is named by its label.
+A collapsible group's toggle is a button with `aria-expanded`, and its folded
+rows are `inert`, so focus skips them.
 
 `ListSelectionBar` is a `toolbar` named "Selected rows", and announces its count
 as it changes.
