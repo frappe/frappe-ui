@@ -111,7 +111,7 @@ Eleven chart components on the `frappe-ui/charts` subpath, drawn with echarts. P
 
 - [Editor](https://ui.frappe.io/docs/molecules/editor): TipTap-based rich editor, from the `frappe-ui/editor` subpath (heavy, and not SSR-safe, so use only when needed).
 - [CodeEditor](https://ui.frappe.io/docs/molecules/code-editor): CodeMirror 6 family, from the `frappe-ui/code-editor` subpath: the `useCodeEditor` engine, a renderless `CodeEditor`, `CodeEditorContent`, the `CodeKit` bundle, and `loadLanguage` for the ten optional `@codemirror/lang-*` peers. Renderless: the label, the field chrome and the expand affordance belong to the app.
-- [List](https://ui.frappe.io/docs/molecules/list): the list family, from the `frappe-ui/list` subpath: `List`, `ListHeader`, `ListHeaderCell`, `ListHeaderCellSort`, `ListRows`, `ListRow`, `ListCell`, `ListGroup`, `ListSelectionBar`. Feed or table mode. Also `ListRows #empty`, `ListCell reveal="hover"`, `ListRow hoverable`, `ListGroup collapsible`, `List gap="none"`.
+- [List](https://ui.frappe.io/docs/molecules/list): the list family, from the `frappe-ui/list` subpath: `List`, `ListHeader`, `ListHeaderCell`, `ListHeaderCellSort`, `ListRows`, `ListRow`, `ListCell`, `ListGroup`, `ListSelectionBar`. Feed or table mode. Also `ListRows #empty`, `ListCell reveal="hover"`, `ListRow hoverable`, `ListGroup collapsible`, `List gap="none"`, `List selectable="long-press"` (touch: hold a row to start selecting).
 - [Table](https://ui.frappe.io/docs/molecules/table): tables built from `frappe-ui/list` (a List with `columns` and a `ListHeader`; no separate component).
 
 ## Foundations

@@ -68,7 +68,7 @@ function deleteSelected() {
         md: ['minmax(0,1fr)', '9rem', '8rem', '7.5rem'],
       }"
       :row-height="40"
-      selectable
+      selectable="long-press"
     >
       <ListHeader>
         <ListHeaderCellSort

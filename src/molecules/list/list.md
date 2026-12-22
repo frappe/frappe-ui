@@ -210,6 +210,12 @@ checked when every row is selected and mixed when only some are, and it
 selects or clears all rows. It counts every item passed to `ListRows`, so it
 covers rows that virtual scrolling has not mounted.
 
+`selectable="long-press"` is `selectable` with a mouse. On a touch screen the
+checkboxes stay hidden and a tap opens the row. Holding a row selects it and
+brings the checkboxes in; taps then toggle rows until the last one is unticked
+or the selection is cleared. Long press is hard to find, so also offer another
+way in, such as a Select button that sets `selectable` to `true`.
+
 ### Selection bar
 
 `ListSelectionBar`, placed inside the `List` after the rows, floats at the

@@ -124,7 +124,7 @@ const selection = ref<string[]>([])
       md: ['minmax(0,1fr)', '8rem', '8rem', '12rem'],
     }"
     :row-height="40"
-    selectable
+    selectable="long-press"
   >
     <ListHeader>
       <ListHeaderCell>Organisation</ListHeaderCell>
