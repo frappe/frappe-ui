@@ -1,10 +1,4 @@
-import {
-  inject,
-  provide,
-  type ComputedRef,
-  type InjectionKey,
-  type Ref,
-} from 'vue'
+import { inject, provide, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import type { ListDivider } from './types'
 
 // Everything a List provides to its descendants. Internal — the public

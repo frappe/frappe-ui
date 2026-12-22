@@ -451,46 +451,6 @@ describe('ListGroup collapsible', () => {
   })
 })
 
-describe('List selected rows on a phone', () => {
-  function mountSelected() {
-    const selection = ref(['b'])
-    cy.mount({
-      render: () =>
-        h(
-          List,
-          {
-            selectable: true,
-            selection: selection.value,
-            'onUpdate:selection': (next: string[]) => (selection.value = next),
-          },
-          () => rows(),
-        ),
-    })
-  }
-
-  it('fills the selected row and hides the dividers around it below sm', () => {
-    cy.viewport(375, 600)
-    mountSelected()
-    cy.get('[data-slot=list-row][data-selected]')
-      .should('not.have.css', 'background-color', 'rgba(0, 0, 0, 0)')
-      .and('have.css', 'border-radius', '10px')
-    cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'opacity', '0')
-    cy.get('[data-slot=list-divider]').eq(2).should('have.css', 'opacity', '0')
-  })
-
-  it('shows only the checkbox from sm up', () => {
-    cy.viewport(1024, 600)
-    mountSelected()
-    cy.get('[data-slot=list-row][data-selected]').should(
-      'have.css',
-      'background-color',
-      'rgba(0, 0, 0, 0)',
-    )
-    cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'opacity', '1')
-    cy.get('[data-slot=list-divider]').eq(2).should('have.css', 'opacity', '1')
-  })
-})
-
 // `trigger('mouseover')` does not apply CSS `:hover`, so these helpers move
 // the real pointer through the Chrome DevTools Protocol (as Checkbox.cy.ts).
 type MouseEventType = 'mouseMoved'

@@ -11,7 +11,7 @@ import {
   tracking as trackingTokens,
 } from './tokens.js'
 import typographyTokens from './tokens/typography.js'
-import { listColumnRules, listSelectedRowRules } from './listColumns.js'
+import { listColumnRules } from './listColumns.js'
 
 // Read straight from the token module. `textTransform` is not a public token
 // export: it is empty, and the one style that filled it went away in #940.
@@ -231,7 +231,6 @@ export default plugin(
     // breakpoints, so list tracks and `md:hidden` cells switch at the same
     // width. See tailwind/listColumns.js.
     addBase(listColumnRules(theme('screens')))
-    addBase(listSelectedRowRules(theme('screens')))
     addBase(darkCheckboxStyles)
     addComponents(componentStyles)
     addComponents(buildTextStyleUtilities())

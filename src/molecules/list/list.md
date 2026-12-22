@@ -212,11 +212,6 @@ when every row is selected and mixed when only some are, and it selects or
 clears all rows. It counts every item passed to `ListRows`, so it covers rows
 that virtual scrolling has not mounted.
 
-On a phone, below the `sm` breakpoint, a selected row takes a gray fill with
-rounded corners, and the dividers around it hide. From `sm` up the checkbox
-alone shows the selection. This needs frappe-ui's Tailwind preset, which reads
-your app's `sm` width.
-
 ### Selection bar
 
 `ListSelectionBar`, placed inside the `List` after the rows, floats at the

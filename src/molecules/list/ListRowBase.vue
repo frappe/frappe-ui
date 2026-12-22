@@ -18,10 +18,6 @@
         ? 'bg-surface-gray-3'
         : (interactive || hoverable) &&
           'active:bg-surface-gray-2 sm:hover:bg-surface-gray-1',
-      // A phone has no hover to show the checkbox column's state at a glance,
-      // so a selected row takes a fill there. From `sm` up the checkbox alone
-      // shows it. The dividers around it hide in the preset's media rule.
-      selected && !active && 'max-sm:rounded-5 max-sm:bg-surface-gray-2',
     ]"
   >
     <slot />
