@@ -11,7 +11,7 @@
     :type="tag === 'button' ? 'button' : undefined"
     :class="[
       interactive && 'cursor-pointer select-none',
-      (interactive || hoverable) && 'sm:rounded-[10px]',
+      (interactive || hoverable) && 'rounded-[10px]',
       // Active is a persistent, stronger surface; suppress the hover/active
       // wash on it so pointing at the open row doesn't read as de-selecting it.
       active

@@ -27,6 +27,25 @@ function rows(rowProps: Record<string, unknown> = {}) {
   )
 }
 
+describe('row fill', () => {
+  it('rounds the open row on a phone as on desktop', () => {
+    for (const width of [375, 1000]) {
+      cy.viewport(width, 600)
+      cy.mount({
+        render: () =>
+          h(List, { active: 'a', 'onUpdate:active': () => {} }, () =>
+            h(ListRow, { value: 'a' }, () => h(ListCell, () => 'Open')),
+          ),
+      })
+      cy.get('[data-slot=list-row][data-state=active]').should(
+        'have.css',
+        'border-radius',
+        '10px',
+      )
+    }
+  })
+})
+
 function mountSelectable(barProps: Record<string, unknown> = {}) {
   const selection = ref<string[]>([])
   cy.mount({
