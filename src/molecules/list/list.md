@@ -13,7 +13,8 @@ component.
 and each `ListRow` holds one `ListCell` per column. `ListGroup` puts a label
 above a set of rows. The list draws the columns, dividers, hover surfaces,
 checkboxes and sort buttons. You write everything inside the cells: text,
-avatars, badges and unread emphasis.
+avatars, badges and unread emphasis. `ListSelectionBar` floats bulk actions over
+the rows while any are selected.
 
 A table is a List with columns and a header. The [Table](./table) page shows
 table patterns: sorting, bulk selection, badges, groups and controls in cells.
@@ -54,9 +55,8 @@ fill. See [Clickable rows with buttons](#clickable-rows-with-buttons).
 
 ### Tasks
 
-A checkbox marks a task done and strikes it through. The due date is red for
-today, amber for tomorrow and green for later. The ⋯ menu shows on hover with
-`reveal="hover"`.
+A checkbox marks a task done and strikes it through. The ⋯ menu shows on hover
+with `reveal="hover"`.
 
 <ComponentPreview name="List-Tasks" />
 
@@ -220,8 +220,7 @@ clears the selection. Escape clears it too, unless focus is in a menu or dialog.
 
 Pass `total`, the number of rows the selection could cover, to add a "Select
 all" button while fewer rows are selected. It emits `select-all`, and your code
-selects the rows, including any not loaded yet. On a phone the bar spans the
-width with 12px on each side.
+selects the rows, including any not loaded yet.
 
 ```vue
 <List v-model:selection="selection" selectable>

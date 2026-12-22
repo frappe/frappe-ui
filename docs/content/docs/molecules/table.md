@@ -19,8 +19,8 @@ or the ✕ clears the selection. Delete them all to see the `#empty` message.
 
 ### Tickets
 
-Status dots, and a first-response badge that is amber while it runs, gray once
-met and red when missed.
+`columns` takes a template per breakpoint. Below `lg` the Status column is
+dropped, with its header cell.
 
 <ComponentPreview name="List-TableTickets" />
 
