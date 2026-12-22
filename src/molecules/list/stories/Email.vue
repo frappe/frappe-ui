@@ -86,7 +86,7 @@ const opened = ref<string>()
             </p>
             <span
               v-if="mail.unread"
-              class="size-1.5 shrink-0 self-center rounded-full bg-surface-blue-5"
+              class="size-1.5 shrink-0 self-center rounded-full bg-surface-blue-6"
               aria-label="Unread"
             />
             <span class="shrink-0 text-base text-ink-gray-5">{{
