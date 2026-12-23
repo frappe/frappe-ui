@@ -116,88 +116,87 @@ const selection = ref<string[]>([])
 </script>
 
 <template>
-  <List
-    v-model:selection="selection"
-    class="w-full list-row-px-2"
-    :columns="{
-      base: ['minmax(0,1fr)', '8rem'],
-      md: ['minmax(0,1fr)', '8rem', '8rem', '12rem'],
-    }"
-    :row-height="40"
-    selectable="long-press"
-  >
-    <ListHeader>
-      <ListHeaderCell>Organisation</ListHeaderCell>
-      <ListHeaderCell>Amount</ListHeaderCell>
-      <ListHeaderCell class="max-md:hidden">Status</ListHeaderCell>
-      <ListHeaderCell class="max-md:hidden">Email</ListHeaderCell>
-    </ListHeader>
-    <ListGroup
-      v-for="group in groups"
-      :key="group.stage"
-      v-model:open="group.open"
-      :label="group.stage"
-      class="mt-4"
-      collapsible
+  <div class="w-full overflow-x-auto">
+    <List
+      v-model:selection="selection"
+      class="min-w-[40rem] list-row-px-2"
+      :columns="['minmax(0,1fr)', '8rem', '8rem', '12rem']"
+      :row-height="40"
+      selectable="long-press"
     >
-      <template #label>
-        <span
-          class="flex items-center gap-2 text-p-base-medium text-ink-gray-9"
-        >
-          Status -
-          <span class="flex items-center gap-1">
-            <svg
-              viewBox="0 0 16 16"
-              class="size-4"
-              :class="stageColor[group.stage]"
-              aria-hidden="true"
-            >
-              <path
-                fill-rule="evenodd"
-                d="M8 2a6 6 0 1 1 0 12A6 6 0 0 1 8 2Zm0 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"
-              />
-            </svg>
-            {{ group.stage }}
+      <ListHeader>
+        <ListHeaderCell>Organisation</ListHeaderCell>
+        <ListHeaderCell>Amount</ListHeaderCell>
+        <ListHeaderCell>Status</ListHeaderCell>
+        <ListHeaderCell>Email</ListHeaderCell>
+      </ListHeader>
+      <ListGroup
+        v-for="group in groups"
+        :key="group.stage"
+        v-model:open="group.open"
+        :label="group.stage"
+        class="mt-4"
+        collapsible
+      >
+        <template #label>
+          <span
+            class="flex items-center gap-2 text-p-base-medium text-ink-gray-9"
+          >
+            Status -
+            <span class="flex items-center gap-1">
+              <svg
+                viewBox="0 0 16 16"
+                class="size-4"
+                :class="stageColor[group.stage]"
+                aria-hidden="true"
+              >
+                <path
+                  fill-rule="evenodd"
+                  d="M8 2a6 6 0 1 1 0 12A6 6 0 0 1 8 2Zm0 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"
+                />
+              </svg>
+              {{ group.stage }}
+            </span>
           </span>
-        </span>
-      </template>
-      <ListRows :items="group.deals" v-slot="{ item: deal, value }">
-        <ListRow :value="value">
-          <ListCell class="gap-2">
-            <Avatar
-              size="sm"
-              shape="square"
-              :image="deal.logo"
-              :label="deal.org"
-            />
-            <span class="truncate text-base-medium text-ink-gray-8">{{
-              deal.org
-            }}</span>
-          </ListCell>
-          <ListCell>
-            <span class="text-base text-ink-gray-6">{{ deal.amount }}</span>
-          </ListCell>
-          <ListCell class="gap-1 max-md:hidden">
-            <svg
-              viewBox="0 0 16 16"
-              class="size-4 shrink-0"
-              :class="stageColor[group.stage]"
-              aria-hidden="true"
-            >
-              <path
-                fill-rule="evenodd"
-                d="M8 2a6 6 0 1 1 0 12A6 6 0 0 1 8 2Zm0 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"
+        </template>
+        <ListRows :items="group.deals" v-slot="{ item: deal, value }">
+          <ListRow :value="value">
+            <ListCell class="gap-2">
+              <Avatar
+                size="sm"
+                shape="square"
+                :image="deal.logo"
+                :label="deal.org"
               />
-            </svg>
-            <span class="text-base text-ink-gray-6">{{ group.stage }}</span>
-          </ListCell>
-          <ListCell class="max-md:hidden">
-            <span class="truncate text-base text-ink-gray-6">{{
-              deal.email
-            }}</span>
-          </ListCell>
-        </ListRow>
-      </ListRows>
-    </ListGroup>
-  </List>
+              <span class="truncate text-base-medium text-ink-gray-8">{{
+                deal.org
+              }}</span>
+            </ListCell>
+            <ListCell>
+              <span class="text-base text-ink-gray-6">{{ deal.amount }}</span>
+            </ListCell>
+            <ListCell class="gap-1">
+              <svg
+                viewBox="0 0 16 16"
+                class="size-4 shrink-0"
+                :class="stageColor[group.stage]"
+                aria-hidden="true"
+              >
+                <path
+                  fill-rule="evenodd"
+                  d="M8 2a6 6 0 1 1 0 12A6 6 0 0 1 8 2Zm0 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"
+                />
+              </svg>
+              <span class="text-base text-ink-gray-6">{{ group.stage }}</span>
+            </ListCell>
+            <ListCell>
+              <span class="truncate text-base text-ink-gray-6">{{
+                deal.email
+              }}</span>
+            </ListCell>
+          </ListRow>
+        </ListRows>
+      </ListGroup>
+    </List>
+  </div>
 </template>

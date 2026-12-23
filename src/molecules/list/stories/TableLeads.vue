@@ -58,15 +58,14 @@ function deleteSelected() {
 
 <template>
   <!-- The bar floats at the bottom of the nearest scroll area: here a
-       fixed-height box, in an app usually the page. -->
-  <div class="h-96 w-full overflow-y-auto">
+       fixed-height box, in an app usually the page. The box also scrolls
+       sideways on a phone; as a size container it gives the bar its own width
+       (100cqw), so the bar stays in view while the columns scroll. -->
+  <div class="h-96 w-full overflow-auto [container-type:inline-size]">
     <List
       v-model:selection="selection"
-      class="list-row-px-2"
-      :columns="{
-        base: ['minmax(0,1fr)', '8rem'],
-        md: ['minmax(0,1fr)', '9rem', '8rem', '7.5rem'],
-      }"
+      class="min-w-[39rem] list-row-px-2"
+      :columns="['minmax(0,1fr)', '9rem', '8rem', '7.5rem']"
       :row-height="40"
       selectable="long-press"
     >
@@ -83,9 +82,8 @@ function deleteSelected() {
         >
           Organisation
         </ListHeaderCellSort>
-        <ListHeaderCell class="max-md:hidden">Status</ListHeaderCell>
+        <ListHeaderCell>Status</ListHeaderCell>
         <ListHeaderCellSort
-          class="max-md:hidden"
           :direction="directionFor('days')"
           @click="toggleSort('days')"
         >
@@ -112,7 +110,7 @@ function deleteSelected() {
                 lead.org
               }}</span>
             </ListCell>
-            <ListCell class="gap-2 max-md:hidden">
+            <ListCell class="gap-2">
               <span
                 class="flex size-4 items-center justify-center"
                 aria-hidden="true"
@@ -126,7 +124,7 @@ function deleteSelected() {
                 lead.status
               }}</span>
             </ListCell>
-            <ListCell class="max-md:hidden">
+            <ListCell>
               <span class="truncate text-base text-ink-gray-6">{{
                 lead.modified
               }}</span>
@@ -141,6 +139,7 @@ function deleteSelected() {
         </template>
       </ListRows>
       <ListSelectionBar
+        class="left-0 w-[100cqw]"
         :total="leads.length"
         @select-all="selection = leads.map((l) => l.name)"
       >

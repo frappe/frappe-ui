@@ -14,7 +14,7 @@ table roles: `table`, `row`, `columnheader` and `cell`.
 Sortable columns, a checkbox column and a `ListSelectionBar` with bulk actions.
 Select a few rows to see the bar float at the bottom of the scroll area. Escape
 or the ✕ clears the selection. Delete them all to see the `#empty` message.
-On a phone, hold a row to start selecting.
+On a phone the table scrolls sideways; hold a row to start selecting.
 
 <ComponentPreview name="List-TableLeads" />
 
@@ -28,7 +28,8 @@ dropped, with its header cell.
 ### Groups
 
 Deals grouped by stage with collapsible `ListGroup`s. Each group's label row
-toggles its rows and shows how many it holds.
+toggles its rows and shows how many it holds. On a phone the table scrolls
+sideways.
 
 <ComponentPreview name="List-TableGroups" />
 

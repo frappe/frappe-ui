@@ -236,6 +236,9 @@ already covers `total` rows. Room is still tight, so show actions as icons there
 and keep their names for screen readers, as the [Leads](./table#leads) example
 does.
 
+When the table also scrolls sideways, make the scroll box a size container and
+give the bar `class="left-0 w-[100cqw]"`, so it stays in view.
+
 ```vue
 <List v-model:selection="selection" selectable>
   <ListRows :items="leads" v-slot="{ item, value }">…</ListRows>
