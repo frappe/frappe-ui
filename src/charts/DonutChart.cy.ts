@@ -50,6 +50,32 @@ describe('DonutChart', () => {
       .and('contain.text', 'Visits')
   })
 
+  it('prints the center with centerFormat and the tooltip with format', () => {
+    mountChart({
+      format: (value: number) => `₹ ${value}.00`,
+      centerFormat: (value: number) => `₹${value}`,
+    })
+    cy.get('[data-slot="chart-plot"] .truncate.text-center').should(
+      'have.text',
+      '₹100',
+    )
+    // Focus lands on the first slice, Search, and opens its tooltip.
+    cy.get('[data-slot="chart-plot"] [role="img"]').focus()
+    cy.get('[data-slot="chart-tooltip"]').should('contain.text', '₹ 50.00')
+    cy.get('[data-slot="chart-plot"] .truncate.text-center').should(
+      'have.text',
+      '₹50',
+    )
+  })
+
+  it('prints the center with format when there is no centerFormat', () => {
+    mountChart({ format: (value: number) => `₹ ${value}.00` })
+    cy.get('[data-slot="chart-plot"] .truncate.text-center').should(
+      'have.text',
+      '₹ 100.00',
+    )
+  })
+
   /**
    * A ring slice's bounding box is centred on the hole, so neither Cypress nor
    * echarts finds the slice at the point they aim at. Both cases below point at

@@ -783,7 +783,7 @@ function deltaTone: (config: DeltaConfig) => DeltaTone
 type DeltaTone: "positive" | "negative" | "neutral"
 const DonutChart: unknown
 type DonutChartEmits: { 'update:hiddenSlices': [value: string[]]; select: [event: DonutSliceEvent]; }
-type DonutChartProps: ChartBaseProps & { data: Record<string, any>[]; category: string; value: string; maxSlices?: number | undefined; order?: SliceOrder | undefined; hiddenSlices?: string[] | undefined; showDataLabels?: boolean | undefined; centerLabel?: string | undefined; variant?: DonutVariant | undefined; format?: ChartValueFormatter | undefined; palette?: ChartPalette | undefined; colors?: Record<string, string> | undefined; echartOptions?: EchartOptionsOverride | undefined; }
+type DonutChartProps: ChartBaseProps & { data: Record<string, any>[]; category: string; value: string; maxSlices?: number | undefined; order?: SliceOrder | undefined; hiddenSlices?: string[] | undefined; showDataLabels?: boolean | undefined; centerLabel?: string | undefined; variant?: DonutVariant | undefined; format?: ChartValueFormatter | undefined; centerFormat?: ChartValueFormatter | undefined; palette?: ChartPalette | undefined; colors?: Record<string, string> | undefined; echartOptions?: EchartOptionsOverride | undefined; }
 type DonutChartSlots: ChartActionsSlot & ChartTitleSuffixSlot & ChartStateSlots & { center?: ((props: { label: string; value: number; formattedValue: string; percent?: number | undefined; }) => unknown) | undefined; tooltip?: ((props: ChartTooltipSlotProps) => unknown) | undefined; }
 type DonutSliceEvent: { name: string; label: string; value: number; percent: number; rows: Record<string, any>[]; }
 type DonutVariant: "full" | "half"

@@ -98,6 +98,12 @@
     type: 'ChartValueFormatter'
   },
   {
+    name: 'centerFormat',
+    description: 'Prints the readout in the middle instead of `format`, for when a full amount\nis too wide for the hole.',
+    required: false,
+    type: 'ChartValueFormatter'
+  },
+  {
     name: 'palette',
     description: 'Defaults to `\'categorical\'`: slices are unrelated categories, not steps.',
     required: false,
