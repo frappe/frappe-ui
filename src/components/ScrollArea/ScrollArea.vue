@@ -1,6 +1,7 @@
 <template>
   <ScrollAreaRoot
     data-slot="scroll-area"
+    :type="type"
     :scroll-hide-delay="scrollHideDelay"
     class="relative overflow-hidden"
   >
@@ -28,6 +29,7 @@ import type { ScrollAreaExposed, ScrollAreaProps } from './types'
 
 withDefaults(defineProps<ScrollAreaProps>(), {
   orientation: 'vertical',
+  type: 'hover',
   scrollHideDelay: 600,
 })
 

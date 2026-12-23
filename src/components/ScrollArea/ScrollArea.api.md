@@ -14,6 +14,13 @@
     default: '"vertical"'
   },
   {
+    name: 'type',
+    description: 'When the scrollbars show. `\'hover\'` shows them while the pointer is over the\narea. `\'auto\'` keeps them visible while the content overflows.',
+    required: false,
+    type: '"hover" | "auto"',
+    default: '"hover"'
+  },
+  {
     name: 'scrollHideDelay',
     description: 'Idle delay (ms) before the thumb fades out.',
     required: false,
