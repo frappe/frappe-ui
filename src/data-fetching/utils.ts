@@ -1,6 +1,7 @@
 import { MaybeRef, toValue, MaybeRefOrGetter } from 'vue'
 import { FilterMap, FilterTuple, Filters } from './useList/types'
 import { idbStore } from './idbStore'
+import { sessionUser } from '../utils/session'
 
 export function makeGetParams(params: Record<string, any>) {
   let url = new URLSearchParams()
@@ -162,12 +163,4 @@ export async function purgeOtherUsersCache(user: string) {
   )
   await Promise.all(stale.map((key) => idbStore.delete(key)))
   await idbStore.set(LAST_USER_KEY, user)
-}
-
-/** The `user_id` cookie, decoded. Frappe URL-encodes cookie values. */
-function sessionUser(): string | null {
-  if (typeof document === 'undefined') return null
-  return new URLSearchParams(document.cookie.split('; ').join('&')).get(
-    'user_id',
-  )
 }

@@ -1,5 +1,6 @@
 import { getConfig } from './config'
 import { request, type RequestOptions } from './request'
+import { checkSession, trackSession } from './session'
 
 declare global {
   interface Window {
@@ -98,6 +99,7 @@ export function frappeRequest<TResponse = unknown>(
       if (!options.url) {
         throw new Error('[frappeRequest] options.url is required')
       }
+      trackSession()
       let configHeaders = getConfig('requestHeaders') || {}
       if (typeof configHeaders === 'function') {
         configHeaders = configHeaders()
@@ -145,6 +147,7 @@ export function frappeRequest<TResponse = unknown>(
     },
     transformResponse: async (response, options) => {
       let url = options.url
+      checkSession(url, response)
       if (response.ok) {
         const data = (await response.json()) as FrappeResponseBody
         if (data.docs || isLoginUrl(url)) {
