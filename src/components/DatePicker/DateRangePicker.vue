@@ -257,10 +257,23 @@ watch(displayLabel, (val) => {
 
 // ── Input commit / selection ─────────────────────────────────────────────────
 
+// Drops a half-open pick or an emptied input, back to the bound range.
+function restoreRange(): void {
+  initFromValue()
+  inputValue.value = displayLabel.value
+}
+
 function commitInput(close = false): void {
   const raw = inputValue.value.trim()
   if (!raw) {
-    clearSelection()
+    if (props.clearable) clearSelection()
+    else restoreRange()
+    if (close && !shouldKeepOpen.value) isOpen.value = false
+    return
+  }
+  // An unedited blur keeps the range. Reading the shown text back would drop
+  // what the format leaves out, such as the year.
+  if (fromDate.value && toDate.value && raw === displayLabel.value) {
     if (close && !shouldKeepOpen.value) isOpen.value = false
     return
   }
@@ -271,6 +284,11 @@ function commitInput(close = false): void {
     parseRangeInput(raw, coerceToDayjs)
   if (!f || checkUnavailable(f) || (t && checkUnavailable(t))) {
     inputValue.value = displayLabel.value
+    return
+  }
+  // A range without an end is emitted as an empty one.
+  if (!t && !props.clearable) {
+    restoreRange()
     return
   }
   fromDate.value = f.format(DATE_FORMAT)
