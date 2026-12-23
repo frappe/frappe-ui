@@ -13,3 +13,5 @@ List: new parts and props for common list and table patterns.
   and `<ListCell reveal="hover">` for actions that show on hover.
 - `selectable="long-press"`: on touch screens the checkboxes appear once a row
   is held.
+- The header select-all covers every `ListRows` in a grouped list, folded
+  groups included. It used to cover only the last one.

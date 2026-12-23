@@ -494,6 +494,68 @@ describe('ListGroup collapsible', () => {
   })
 })
 
+describe('select all in a grouped list', () => {
+  it('covers every group, folded ones too, and drops a removed group', () => {
+    const selection = ref<string[]>([])
+    const groups = ref([
+      { label: 'One', open: true, items: [{ name: 'a' }, { name: 'b' }] },
+      { label: 'Two', open: true, items: [{ name: 'c' }] },
+      { label: 'Three', open: false, items: [{ name: 'd' }] },
+    ])
+    cy.mount({
+      render: () =>
+        h(
+          List,
+          {
+            columns: ['1fr'],
+            selectable: true,
+            selection: selection.value,
+            'onUpdate:selection': (value: string[]) =>
+              (selection.value = value),
+          },
+          () => [
+            h(ListHeader, () => h(ListHeaderCell, () => 'Name')),
+            groups.value.map((group) =>
+              h(
+                ListGroup,
+                {
+                  key: group.label,
+                  label: group.label,
+                  collapsible: true,
+                  open: group.open,
+                },
+                () =>
+                  h(
+                    ListRows,
+                    { items: group.items },
+                    {
+                      default: ({ item }: { item: { name: string } }) =>
+                        h(ListRow, { value: item.name }, () =>
+                          h(ListCell, () => item.name),
+                        ),
+                    },
+                  ),
+              ),
+            ),
+          ],
+        ),
+    })
+    const all = () => cy.get('[data-slot=list-header] input[type=checkbox]')
+
+    all().click({ force: true })
+    cy.wrap(selection).its('value').should('deep.equal', ['a', 'b', 'c', 'd'])
+    all().should('be.checked')
+    all().click({ force: true })
+    cy.wrap(selection).its('value').should('deep.equal', [])
+
+    cy.then(() => groups.value.pop())
+    cy.contains('Three').should('not.exist')
+    all().click({ force: true })
+    cy.wrap(selection).its('value').should('deep.equal', ['a', 'b', 'c'])
+    all().should('be.checked')
+  })
+})
+
 describe('List selectable="long-press"', () => {
   afterEach(() => setTouch(false))
 

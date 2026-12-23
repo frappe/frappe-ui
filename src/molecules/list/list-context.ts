@@ -26,12 +26,12 @@ export interface ListContext {
   selectedCount: ComputedRef<number>
   clearSelection: () => void
 
-  // Header select-all. <ListRows> feeds the full selectable universe via
-  // `setAllValues` — it holds the complete `items` array even when the rows are
+  // Header select-all. Each <ListRows> adds its row values via
+  // `addRowValues` — it holds the complete `items` array even when the rows are
   // virtualized, so the header checkbox can reflect/toggle "all" without every
   // row being mounted. `selectAllState` drives the header checkbox's
   // checked/indeterminate/empty rendering.
-  setAllValues: (values: string[]) => void
+  addRowValues: (values: () => string[]) => void
   selectAllState: ComputedRef<'none' | 'some' | 'all'>
   toggleSelectAll: () => void
   // How many row values the header select-all covers.

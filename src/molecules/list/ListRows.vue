@@ -25,7 +25,7 @@
 </template>
 
 <script setup lang="ts" generic="T">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   provideInsideListRows,
   useListContext,
@@ -117,7 +117,7 @@ watch(
 // same `getItemValue` as the render `:key` and scoped `value` slot prop, so
 // row identity has one source.
 //
-// Deriving it through a computed keeps the two in step: the watcher then tracks
+// Deriving it through a computed keeps the two in step: the List then tracks
 // what identity is actually made of — the array's entries, the active `rowKey`,
 // and the item fields that key reads — so a push, a splice, a swapped entry, a
 // renamed id or a different `rowKey` all move the universe. Watching
@@ -126,10 +126,7 @@ watch(
 const itemValues = computed(() =>
   props.items.map((item, i) => getItemValue(item, i)),
 )
-watch(itemValues, (values) => context?.setAllValues(values), {
-  immediate: true,
-})
-onBeforeUnmount(() => context?.setAllValues([]))
+context?.addRowValues(() => itemValues.value)
 
 function getItemValue(item: T, index: number) {
   return String(getItemKey(item, index))
