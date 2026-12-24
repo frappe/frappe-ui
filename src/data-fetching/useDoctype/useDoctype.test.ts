@@ -83,6 +83,41 @@ describe('useDoctype', () => {
 
     fetchSpy.mockRestore()
   })
+
+  it.each(['A#1', 'A?x=1', '100%25'])(
+    'encodes %s in setValue, delete, and runDocMethod URLs',
+    async (docName) => {
+      const encoded = encodeURIComponent(docName)
+      const user = useDoctype<User>('User', { baseUrl })
+      const fetchSpy = vi.spyOn(global, 'fetch')
+
+      await user.setValue.submit({ name: docName, email: 'a@example.com' })
+      await user.runDocMethod.submit({
+        name: docName,
+        method: 'reset_password',
+        params: { send_email: true },
+      })
+      await user.delete.submit({ name: docName })
+
+      expect(fetchSpy).toHaveBeenNthCalledWith(
+        1,
+        `${baseUrl}/api/v2/document/User/${encoded}`,
+        expect.objectContaining({ method: 'PUT' }),
+      )
+      expect(fetchSpy).toHaveBeenNthCalledWith(
+        2,
+        `${baseUrl}/api/v2/document/User/${encoded}/method/reset_password`,
+        expect.objectContaining({ method: 'POST' }),
+      )
+      expect(fetchSpy).toHaveBeenNthCalledWith(
+        3,
+        `${baseUrl}/api/v2/document/User/${encoded}`,
+        expect.objectContaining({ method: 'DELETE' }),
+      )
+
+      fetchSpy.mockRestore()
+    },
+  )
 })
 
 describe('useDoctype concurrency', () => {

@@ -92,7 +92,7 @@ export function useDoc<TDoc extends { name: string }, TMethods = {}>(
     if (customUrl) {
       return `${baseUrl}${customUrl}`
     }
-    return `${baseUrl}/api/v2/document/${doctype}/${toValue(name)}`
+    return `${baseUrl}/api/v2/document/${doctype}/${encodeURIComponent(toValue(name) ?? '')}`
   })
 
   type SuccessCallback = (doc: TDoc) => void
@@ -174,7 +174,7 @@ export function useDoc<TDoc extends { name: string }, TMethods = {}>(
         refetch: false,
         url: computed(
           () =>
-            `/api/v2/document/${doctype}/${toValue(name)}/method/${option.name}`,
+            `/api/v2/document/${doctype}/${encodeURIComponent(toValue(name) ?? '')}/method/${option.name}`,
         ),
       }
 
@@ -183,7 +183,10 @@ export function useDoc<TDoc extends { name: string }, TMethods = {}>(
   }
 
   let setValue = useIsolatedCall<TDoc, Partial<TDoc>>({
-    url: computed(() => `/api/v2/document/${doctype}/${toValue(name)}`),
+    url: computed(
+      () =>
+        `/api/v2/document/${doctype}/${encodeURIComponent(toValue(name) ?? '')}`,
+    ),
     method: 'PUT',
     baseUrl,
     immediate: false,
@@ -278,7 +281,10 @@ export function useDoc<TDoc extends { name: string }, TMethods = {}>(
 
   type DeleteResponse = 'ok'
   const delete_ = useIsolatedCall<DeleteResponse>({
-    url: computed(() => `/api/v2/document/${doctype}/${toValue(name)}`),
+    url: computed(
+      () =>
+        `/api/v2/document/${doctype}/${encodeURIComponent(toValue(name) ?? '')}`,
+    ),
     method: 'DELETE',
     baseUrl,
     immediate: false,
