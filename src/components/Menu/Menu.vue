@@ -97,6 +97,8 @@ async function handleItemSelect(item: MenuOption, event: Event) {
               :class="menuClasses.content"
               :style="{ '--menu-max-width': maxWidth }"
               :side-offset="4"
+              :align-offset="-6"
+              :collision-padding="8"
             >
               <Menu
                 :groups="normalizeMenuOptions(item.submenu)"
