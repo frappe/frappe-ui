@@ -2,6 +2,7 @@ import type { Component, VNodeChild } from 'vue'
 import type { RouteDestination } from '../shared/route'
 import type { NormalizedMenuGroup } from './utils'
 import type { PortalTarget } from '../../composables/usePortalTarget'
+import type { BadgeProps } from '../Badge/types'
 
 export type MenuTheme = 'gray' | 'red'
 
@@ -24,6 +25,12 @@ export interface MenuItemSlots<TProps> {
 export interface MenuBaseOption {
   /** Leading icon shown for the item row. */
   icon?: string | Component | null
+
+  /** Badge text displayed alongside the item label. */
+  badge?: string
+
+  /** Visual color theme of the badge. Defaults to gray. */
+  badgeTheme?: BadgeProps['theme']
 
   /** Secondary text shown below the label. */
   description?: string
