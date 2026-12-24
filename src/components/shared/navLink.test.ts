@@ -25,6 +25,7 @@ async function currentItems(
     routes: [
       { path: '/spaces/:space', name: 'Space', component: Page },
       { path: '/inbox/:id?', name: 'Inbox', component: Page },
+      { path: '/files/:parts*', name: 'Files', component: Page },
     ],
   })
   await router.push(at)
@@ -73,5 +74,16 @@ describe.each(items)('$name current page', ({ item, slot }) => {
     expect(
       await currentItems(item, slot, '/inbox/42', [{ name: 'Inbox' }]),
     ).toEqual([false])
+    expect(
+      await currentItems(item, slot, '/files', [{ name: 'Files' }]),
+    ).toEqual([true])
+  })
+
+  it('compares repeated params one segment at a time', async () => {
+    const current = await currentItems(item, slot, '/files/a%2Cb/c', [
+      { name: 'Files', params: { parts: ['a', 'b,c'] } },
+      { name: 'Files', params: { parts: ['a,b', 'c'] } },
+    ])
+    expect(current).toEqual([false, true])
   })
 })

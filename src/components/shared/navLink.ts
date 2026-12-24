@@ -58,10 +58,17 @@ function isSameRoute(a: Place, b: Place): boolean {
     return last?.aliasOf ?? last
   }
   if (!record(a) || record(a) !== record(b)) return false
-  // An optional param left out of the link reads as '' on the page itself, so
-  // missing and empty are the same. vue-router's own exact match misses this.
   const keys = new Set([...Object.keys(a.params), ...Object.keys(b.params)])
-  return [...keys].every(
-    (key) => String(a.params[key] ?? '') === String(b.params[key] ?? ''),
-  )
+  return [...keys].every((key) => {
+    const x = segments(a.params[key])
+    const y = segments(b.params[key])
+    return x.length === y.length && x.every((segment, i) => segment === y[i])
+  })
+}
+
+// A param as its list of path segments. An optional param left out of the link
+// reads as '' on the page itself, so missing, '' and [] are all no segments.
+// vue-router's own exact match misses this.
+function segments(value: string | string[] | undefined): string[] {
+  return value === undefined || value === '' ? [] : [value].flat()
 }
