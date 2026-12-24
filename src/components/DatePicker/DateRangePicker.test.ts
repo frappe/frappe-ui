@@ -3,13 +3,17 @@
  */
 
 import { describe, expect, it, vi } from 'vitest'
-import { createApp, nextTick } from 'vue'
+import { createApp, h, nextTick, ref, type Component } from 'vue'
 import DateRangePicker from './DateRangePicker.vue'
+import type { DateRangeValue } from './types'
 
-function mountPicker(props: Record<string, unknown>) {
+function mountPicker(
+  props: Record<string, unknown>,
+  root: Component = DateRangePicker,
+) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const app = createApp(DateRangePicker, props)
+  const app = createApp(root, props)
   app.mount(host)
   return {
     host,
@@ -18,6 +22,22 @@ function mountPicker(props: Record<string, unknown>) {
       host.remove()
     },
   }
+}
+
+// A parent with `v-model`, which can also set the value itself.
+function mountBound(initial: DateRangeValue) {
+  const model = ref<DateRangeValue>(initial)
+  const onUpdate = vi.fn((value: DateRangeValue) => (model.value = value))
+  const onChange = vi.fn()
+  const { host, unmount } = mountPicker({}, () =>
+    h(DateRangePicker, {
+      modelValue: model.value,
+      'onUpdate:modelValue': onUpdate,
+      onChange,
+    }),
+  )
+  const input = host.querySelector('input')!
+  return { model, input, onUpdate, onChange, unmount }
 }
 
 async function typeAndBlur(input: HTMLInputElement, value: string) {
@@ -82,6 +102,83 @@ describe('DateRangePicker invalid typed input', () => {
     expect(input.value).toBe('2025-01-01 to 2025-01-10')
     expect(onUpdate).not.toHaveBeenCalled()
     expect(onChange).not.toHaveBeenCalled()
+    unmount()
+  })
+})
+
+describe('DateRangePicker value set by the parent after mount', () => {
+  const first: DateRangeValue = ['2025-01-01', '2025-01-10']
+  const second: DateRangeValue = ['2025-02-01', '2025-02-10']
+
+  it('emits when the input is emptied', async () => {
+    const { model, input, onUpdate, onChange, unmount } = mountBound([])
+    model.value = first
+    await nextTick()
+    expect(input.value).toBe('2025-01-01 to 2025-01-10')
+
+    await typeAndBlur(input, '')
+
+    expect(onUpdate).toHaveBeenCalledExactlyOnceWith([])
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([])
+    expect(input.value).toBe('')
+    unmount()
+  })
+
+  it('emits when the earlier range is typed again', async () => {
+    const { model, input, onUpdate, unmount } = mountBound(first)
+    model.value = second
+    await nextTick()
+
+    await typeAndBlur(input, '2025-01-01 to 2025-01-10')
+
+    expect(onUpdate).toHaveBeenCalledExactlyOnceWith(first)
+    unmount()
+  })
+
+  it('does not emit on a blur with no edit', async () => {
+    const { model, input, onUpdate, unmount } = mountBound([])
+    model.value = first
+    await nextTick()
+
+    input.focus()
+    input.dispatchEvent(new FocusEvent('blur', { bubbles: true }))
+    await nextTick()
+
+    expect(onUpdate).not.toHaveBeenCalled()
+    unmount()
+  })
+
+  it.each<[DateRangeValue]>([[[]], [second]])(
+    'shows the new range in a focused input with no edit, from %j',
+    async (initial) => {
+      const { model, input, onUpdate, unmount } = mountBound(initial)
+      input.focus()
+      model.value = first
+      await nextTick()
+      expect(input.value).toBe('2025-01-01 to 2025-01-10')
+
+      input.dispatchEvent(new FocusEvent('blur', { bubbles: true }))
+      await nextTick()
+
+      expect(onUpdate).not.toHaveBeenCalled()
+      expect(model.value).toEqual(first)
+      unmount()
+    },
+  )
+
+  it('keeps the text the user is typing', async () => {
+    const { model, input, onUpdate, unmount } = mountBound([])
+    input.focus()
+    input.value = '2025-02-01 to 2025-02-10'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    model.value = first
+    await nextTick()
+    expect(input.value).toBe('2025-02-01 to 2025-02-10')
+
+    input.dispatchEvent(new FocusEvent('blur', { bubbles: true }))
+    await nextTick()
+
+    expect(onUpdate).toHaveBeenCalledExactlyOnceWith(second)
     unmount()
   })
 })
