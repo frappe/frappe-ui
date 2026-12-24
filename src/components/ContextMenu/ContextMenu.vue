@@ -29,6 +29,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import {
+  ContextMenuCheckboxItem,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuLabel,
@@ -78,6 +79,7 @@ let setOpenRequest = 0
 
 const primitives = {
   Item: ContextMenuItem,
+  CheckboxItem: ContextMenuCheckboxItem,
   Label: ContextMenuLabel,
   Portal: ContextMenuPortal,
   Sub: ContextMenuSub,

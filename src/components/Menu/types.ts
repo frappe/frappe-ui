@@ -129,6 +129,7 @@ export type MenuOptions = Array<MenuItem>
  */
 export interface MenuPrimitives {
   Item: any
+  CheckboxItem: any
   Label: any
   Portal: any
   Sub: any

@@ -118,13 +118,28 @@ const hasItemSlotsSuffix = computed(() => {
   return hasRenderableContent(itemSlotsSuffixContent.value)
 })
 
-function handleSwitchChange(value: boolean) {
-  ;(props.item.onClick as ((value: boolean) => void) | undefined)?.(value)
+// A slot on a switch row can hold its own control, such as a `Switch` in a
+// custom suffix. That control handles the event, so the row must not toggle too.
+// The built-in switch is `inert` and leaves the event to the row.
+const slotControl =
+  ':is(button, a, input, select, textarea, label, [tabindex]):not([inert])'
+
+function keepControlEvent(event: Event) {
+  if (props.trailing !== 'switch') return
+  const control = (event.target as HTMLElement).closest(slotControl)
+  const row = event.currentTarget as HTMLElement
+  if (control && row.contains(control)) event.stopPropagation()
 }
 </script>
 
 <template>
-  <ItemListRow :selected="isSelected" :disabled="item.disabled">
+  <ItemListRow
+    :selected="isSelected"
+    :disabled="item.disabled"
+    @click="keepControlEvent"
+    @keydown.enter="keepControlEvent"
+    @keydown.space="keepControlEvent"
+  >
     <template #prefix>
       <MenuRenderContent v-if="hasUserPrefix" :content="userPrefixContent" />
       <MenuRenderContent
@@ -189,12 +204,13 @@ function handleSwitchChange(value: boolean) {
         v-else-if="hasItemSlotsSuffix"
         :content="itemSlotsSuffixContent"
       />
+      <!-- The row is the control. This switch only shows its value. -->
       <Switch
         v-else-if="trailing === 'switch'"
         class="ms-auto"
+        inert
         :disabled="item.disabled"
         :model-value="item.switchValue || false"
-        @update:model-value="handleSwitchChange"
       />
       <span
         v-else-if="trailing === 'submenu'"
