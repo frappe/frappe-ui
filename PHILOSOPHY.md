@@ -373,6 +373,8 @@ supported for existing callers. Other components continue to use only `icon`.
 
 **The Rating exception:** Rating pairs its `icon` prop with an `#icon` slot. The star glyph *is* the component's content — `#prefix`/`#suffix` don't exist on it — and the slot receives per-star fill state (`state`, `previewValue`, …) that a prop cannot carry, which P7 requires for state-driven rendering (e.g. per-position emoji scales).
 
+**The EmptyState exception:** EmptyState pairs its `icon` prop with an `#icon` slot. The icon circle is the component's only icon spot and it sits above the title, not beside other content, so `#prefix`/`#suffix` have nothing to attach to. The slot replaces what sits inside the circle (an avatar, a logo, a custom illustration); the circle itself stays.
+
 **Forbidden:**
 - Structured icon-config objects (`icon: { name, theme, … }`). Identity is one value; theme/size are component-level concerns, not fields packed inside the icon prop.
 - Bare un-namespaced names (`icon="edit"`) — collides the moment a second icon set ships.

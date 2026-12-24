@@ -152,6 +152,9 @@ type DurationExposed: DurationExposed
 type DurationFormat: DurationFormatPreset | (string & {})
 type DurationProps: DurationProps
 type DurationUnits: DurationUnits
+const EmptyState: unknown
+type EmptyStateProps: EmptyStateProps
+type EmptyStateSlots: EmptyStateSlots
 const ErrorMessage: unknown
 type ErrorMessageProps: ErrorMessageProps
 type ErrorMessageValue: string | string[] | (Error & { messages?: string | string[] | undefined; })
