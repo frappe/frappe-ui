@@ -34,7 +34,7 @@
         ref="inputRef"
         :type="type"
         :placeholder="placeholder"
-        :class="inputClasses"
+        :class="[inputClasses, inputAlignment]"
         :disabled="disabled"
         :id="inputId"
         :value="modelValue"
@@ -91,6 +91,7 @@ defineOptions({
 })
 
 const props = withDefaults(defineProps<TextInputProps>(), {
+  align: 'start',
   type: 'text',
   size: 'sm',
   variant: 'subtle',
@@ -194,6 +195,18 @@ defineExpose<TextInputExposed>({
 
 const textColor = computed(() => {
   return props.disabled ? 'text-ink-gray-5' : 'text-ink-gray-8'
+})
+
+const inputAlignment = computed(() => {
+  // Tailwind text alignment classes
+  switch (props.align) {
+    case 'center':
+      return 'text-center'
+    case 'end':
+      return 'text-end'
+    default: // start
+      return 'text-start'
+  }
 })
 
 const inputClasses = computed(() => {
