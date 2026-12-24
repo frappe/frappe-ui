@@ -44,13 +44,15 @@ export function createListResource(options, vm) {
   // Decides if a late answer is out of date. A full load is, when any newer
   // call was answered first. A "load more" page is only when a newer full load
   // used another query: after a plain reload, the page still belongs in the list.
+  // With `append: false` every answer is a full load.
   function onListAnswer(params, callId) {
     let query = queries.get(params)
-    isReplaced = params.start
+    let isAdded = out.append && params.start
+    isReplaced = isAdded
       ? callId < lastFullLoad.callId && query !== lastFullLoad.query
       : callId < lastAnsweredId
     lastAnsweredId = Math.max(lastAnsweredId, callId)
-    if (!isReplaced && !params.start) {
+    if (!isReplaced && !isAdded) {
       lastFullLoad = { callId, query }
     }
   }
@@ -63,6 +65,7 @@ export function createListResource(options, vm) {
     orderBy: options.orderBy,
     start: options.start || 0,
     pageLength: options.pageLength || 20,
+    append: options.append ?? true,
     groupBy: options.groupBy,
     parent: options.parent,
     debug: options.debug || 0,
@@ -106,12 +109,14 @@ export function createListResource(options, vm) {
           out.hasPreviousPage = !!out.start
           out.hasNextPage = data.length < out.pageLength ? false : true
           let pagedData
-          if (!out.start || out.start == 0) {
+          if (!out.append || !out.start || out.start == 0) {
             pagedData = data
           } else if (out.start > 0) {
             pagedData = out.originalData.concat(data)
           }
-          saveLocal(cacheKey, pagedData)
+          // The list starts at its first page again after a page load, so do not
+          // store another page on its own.
+          if (out.append || !out.start) saveLocal(cacheKey, pagedData)
           setData(pagedData)
           options.onSuccess?.call(vm, out.data)
         },
@@ -247,6 +252,7 @@ export function createListResource(options, vm) {
   }
 
   function reload() {
+    if (!out.append) return out.list.fetch()
     let _start = out.start
     let _pageLength = out.pageLength
     if (out.start > 0) {
