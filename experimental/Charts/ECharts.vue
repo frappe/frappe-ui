@@ -32,6 +32,7 @@ onMounted(() => {
   }
 
   const resizeDebounce = debounce(() => {
+    if (chart.isDisposed()) return
     chart.resize({
       animation: {
         duration: 300,
@@ -39,9 +40,16 @@ onMounted(() => {
     })
   }, 250)
 
-  let resizeObserver = new ResizeObserver(resizeDebounce)
-  setTimeout(() => resizeObserver.observe(chartDiv.value!), 500)
-  onBeforeUnmount(() => resizeObserver.unobserve(chartDiv.value!))
+  const resizeObserver = new ResizeObserver(resizeDebounce)
+  const observeTimer = setTimeout(() => {
+    if (chartDiv.value) resizeObserver.observe(chartDiv.value)
+  }, 500)
+  onBeforeUnmount(() => {
+    clearTimeout(observeTimer)
+    resizeObserver.disconnect()
+    resizeDebounce.cancel()
+    chart.dispose()
+  })
 })
 
 watch(
