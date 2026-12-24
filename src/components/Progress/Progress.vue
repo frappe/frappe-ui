@@ -51,7 +51,7 @@
         :class="
           index <= filledIntervalCount
             ? 'bg-surface-gray-10'
-            : 'bg-surface-gray-2'
+            : 'bg-surface-gray-3'
         "
       ></div>
     </ProgressRoot>
@@ -80,7 +80,7 @@ const indicatorContainerClasses = computed(() => {
     xl: 'h-3',
   }[props.size]
 
-  const layoutClasses = props.intervals ? 'flex gap-1' : 'bg-surface-gray-2'
+  const layoutClasses = props.intervals ? 'flex gap-1' : 'bg-surface-gray-3'
 
   return [heightClass, layoutClasses]
 })
