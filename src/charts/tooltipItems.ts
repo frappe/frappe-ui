@@ -1,3 +1,4 @@
+import { toNumber } from './axisChartCommon'
 import { formatValue } from './format'
 import { seriesLabel, type ResolvedTooltipColumn } from './seriesData'
 import type { AxisChartSeriesConfig, ChartTooltipItem } from './types'
@@ -28,24 +29,25 @@ function seriesItems(args: TooltipItemsArgs): ChartTooltipItem[] {
   return (
     args.series
       .filter((series) => !args.hiddenSeries.includes(series.name))
-      .map((series) => {
-        const value = Number(args.row[series.name])
-        return {
-          name: series.name,
-          label: seriesLabel(series),
-          color: args.colors[series.name],
-          value,
-          formattedValue: args.formatSeries(series, value),
-          // A normalized plot draws the share, so the tooltip is the only place
-          // the measured number survives — it carries both.
-          percent: args.shares?.get(series.name)?.[args.index] ?? undefined,
-          kind: 'series' as const,
-        }
-      })
+      .map((series) => ({ series, value: toNumber(args.row[series.name]) }))
       // A series that silently drops out of the tooltip reads as a bug, so a zero
-      // stays. Only a blank cell is dropped.
-      .filter((item) => !isNaN(item.value as number))
-      .sort((a, b) => (b.value as number) - (a.value as number))
+      // stays. Only a blank cell is dropped, as the plot leaves a gap for it.
+      .filter(
+        (entry): entry is { series: AxisChartSeriesConfig; value: number } =>
+          entry.value !== null,
+      )
+      .map(({ series, value }) => ({
+        name: series.name,
+        label: seriesLabel(series),
+        color: args.colors[series.name],
+        value,
+        formattedValue: args.formatSeries(series, value),
+        // A normalized plot draws the share, so the tooltip is the only place
+        // the measured number survives — it carries both.
+        percent: args.shares?.get(series.name)?.[args.index] ?? undefined,
+        kind: 'series' as const,
+      }))
+      .sort((a, b) => b.value - a.value)
   )
 }
 

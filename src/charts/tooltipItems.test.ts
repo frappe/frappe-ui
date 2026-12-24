@@ -104,6 +104,39 @@ describe('a tooltip-only column', () => {
   })
 })
 
+describe('a blank series cell', () => {
+  it.each([
+    ['null', null],
+    ['undefined', undefined],
+    ['an empty string', ''],
+    ['text', 'n/a'],
+  ])(
+    'is left out when it holds %s, and never reaches formatSeries',
+    (_, cell) => {
+      const formatSeries = vi.fn((_series, value: number) => {
+        if (Number.isNaN(value)) throw new Error('NaN reached the formatter')
+        return `${value}%`
+      })
+      const rows = items({ row: { ...ROW, refund_rate: cell }, formatSeries })
+      expect(labels(rows)).toEqual(['Conversion', 'Orders'])
+      expect(formatSeries).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it('keeps a zero, which the plot draws', () => {
+    const rows = items({ row: { ...ROW, refund_rate: 0 } })
+    expect(rows.find((row) => row.name === 'refund_rate')).toMatchObject({
+      value: 0,
+      formattedValue: '0%',
+    })
+  })
+
+  it('reads a number sent as text, as the plot does', () => {
+    const rows = items({ row: { ...ROW, refund_rate: '3.5' } })
+    expect(rows.find((row) => row.name === 'refund_rate')?.value).toBe(3.5)
+  })
+})
+
 describe('the series rows are untouched by it', () => {
   it('still ranks the series by magnitude', () => {
     const rows = items({ row: { ...ROW, conversion: 1, refund_rate: 50 } })
