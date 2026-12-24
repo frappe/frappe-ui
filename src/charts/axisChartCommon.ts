@@ -373,7 +373,7 @@ export function buildAxisGrid(opts: {
 
   return {
     top: 8,
-    bottom: 0,
+    bottom: 4,
     left: EDGE_PAD,
     right: xAxisTitle && horizontal ? 24 : EDGE_PAD,
     // What `containLabel` did until echarts 6, plus the two things it never did:
