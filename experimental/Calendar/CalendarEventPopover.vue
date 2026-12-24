@@ -52,7 +52,7 @@
 <script setup lang="ts">
 import { inject } from 'vue'
 import Popover from '#components/Popover/Popover.vue'
-import type { PopoverSide } from '#components/Popover/types'
+import type { PopoverSide } from '#components/Popover/types.ts'
 import EventModalContent from './EventModalContent.vue'
 import { CALENDAR_CONFIG_KEY, type CalendarEvent } from './types'
 

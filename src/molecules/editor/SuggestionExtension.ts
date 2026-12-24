@@ -3,7 +3,7 @@ import Suggestion from '@tiptap/suggestion'
 import { PluginKey } from '@tiptap/pm/state'
 import type { Component } from 'vue'
 import type { Editor } from './useEditor'
-import { warnRemoved } from '#utils/warnDeprecated'
+import { warnRemoved } from '#utils/warnDeprecated.ts'
 import {
   createSuggestionRenderer,
   type SuggestionFloatingOptions,

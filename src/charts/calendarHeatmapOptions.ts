@@ -5,8 +5,8 @@ import {
   CATEGORY_LABEL_GAP,
   toNumber,
 } from './axisChartCommon'
-import { dayjs } from '#utils/dayjs'
-import { WEEKDAYS } from '#utils/weekdays'
+import { dayjs } from '#utils/dayjs.ts'
+import { WEEKDAYS } from '#utils/weekdays.ts'
 import { estimateTextWidth } from './format'
 import { interpolateRamp } from './colorMath'
 import {

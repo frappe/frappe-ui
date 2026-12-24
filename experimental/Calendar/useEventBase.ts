@@ -1,5 +1,5 @@
 import { ref, inject, computed, watch, reactive, onUnmounted } from 'vue'
-import { isTargetEditable } from '#composables/useKeyboardShortcut'
+import { isTargetEditable } from '#composables/useKeyboardShortcut.ts'
 import { activeEvent, hoveredEvent } from './composables/useCalendarData'
 import { colorMap } from './calendarUtils'
 import {

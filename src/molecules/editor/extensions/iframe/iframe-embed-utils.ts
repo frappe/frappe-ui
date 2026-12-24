@@ -12,7 +12,7 @@
  *
  * Everything is side-effect-free and unit-testable.
  */
-import { matchesHostname } from '#utils/url-safety'
+import { matchesHostname } from '#utils/url-safety.ts'
 
 const EDITOR_PADDING = 40
 

@@ -131,8 +131,8 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Button } from '#components/Button'
-import { usePortalTarget } from '#composables/usePortalTarget'
+import { Button } from '#components/Button/index.ts'
+import { usePortalTarget } from '#composables/usePortalTarget.ts'
 import { useFloatingWindow } from './useFloatingWindow'
 import type { ResizeDir, WindowMode } from './types'
 

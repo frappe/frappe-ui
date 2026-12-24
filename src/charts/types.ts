@@ -1,7 +1,7 @@
 import type { ComputedRef } from 'vue'
 import type { ECharts } from 'echarts/core'
 import type { TimeGrain } from './format'
-import type { Weekday } from '#utils/weekdays'
+import type { Weekday } from '#utils/weekdays.ts'
 
 export type ChartDir = 'ltr' | 'rtl'
 

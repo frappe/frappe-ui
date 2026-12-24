@@ -4,13 +4,13 @@ import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
 import MediaToolbar from '#molecules/editor/components/MediaToolbar.vue'
 import MediaResizeHandle from '#molecules/editor/components/MediaResizeHandle.vue'
 import MediaResizeGuide from '#molecules/editor/components/MediaResizeGuide.vue'
-import { SELECTED_MEDIA_RING } from '#molecules/editor/components/media-node-view-utils'
-import { useNodeViewEditable } from '#molecules/editor/composables/useNodeViewEditable'
+import { SELECTED_MEDIA_RING } from '#molecules/editor/components/media-node-view-utils.ts'
+import { useNodeViewEditable } from '#molecules/editor/composables/useNodeViewEditable.ts'
 import {
   useNodeViewResize,
   type ResizeEdge,
-} from '#molecules/editor/composables/useNodeViewResize'
-import { safeGetPos } from '#molecules/editor/extensions/shared/node-view'
+} from '#molecules/editor/composables/useNodeViewResize.ts'
+import { safeGetPos } from '#molecules/editor/extensions/shared/node-view.ts'
 import {
   IFRAME_SANDBOX,
   getIframeAllowlist,

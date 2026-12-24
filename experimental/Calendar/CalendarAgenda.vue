@@ -343,7 +343,7 @@ import { daysList, daysListFull, monthList, parseDate } from './calendarUtils'
 import { shortMonth } from './monthStrip'
 import { useNow } from './composables/useNow'
 import CalendarEventRow from './CalendarEventRow.vue'
-import { Spinner } from '#components/Spinner'
+import { Spinner } from '#components/Spinner/index.ts'
 import {
   CALENDAR_ACTIONS_KEY,
   CALENDAR_CONFIG_KEY,

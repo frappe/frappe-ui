@@ -48,7 +48,7 @@ import {
   useCommandPaletteGroupContext,
   useCommandPaletteListContext,
 } from './context'
-import { safeHref } from '#utils/url-safety'
+import { safeHref } from '#utils/url-safety.ts'
 import type {
   CommandPaletteItemEmits,
   CommandPaletteItemProps,

@@ -10,7 +10,7 @@ import {
 import { init, use, setPlatformAPI } from 'echarts/core'
 import { SVGRenderer } from 'echarts/renderers'
 import type { ECharts, EChartsCoreOption } from 'echarts/core'
-import debounce from '#utils/debounce'
+import debounce from '#utils/debounce.ts'
 import { installTextMeasurer } from '../measureText'
 import { prefersReducedMotion } from '../utils'
 

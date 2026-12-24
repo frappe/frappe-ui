@@ -14,7 +14,7 @@ import { verticalScrollParent } from './extensions/table/drag-scroll'
 import MenuItems from './MenuItems.vue'
 import TableContextMenu from './components/TableContextMenu.vue'
 import { tableToolbar } from './menu'
-import { usePortalTarget } from '#composables/usePortalTarget'
+import { usePortalTarget } from '#composables/usePortalTarget.ts'
 import type { Editor } from './useEditor'
 import { useResolvedEditor } from './editor-context'
 import {

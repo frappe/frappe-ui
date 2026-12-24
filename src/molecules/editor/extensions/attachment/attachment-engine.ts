@@ -16,16 +16,16 @@
  * re-read it after a terminal error.
  */
 import type { Editor } from '@tiptap/core'
-import { fileSizeLimitMessage } from '#utils/fileSize'
-import { isSafeUrl } from '#utils/url-safety'
-import { findNodeByUploadId } from '#molecules/editor/extensions/shared/node-view'
+import { fileSizeLimitMessage } from '#utils/fileSize.ts'
+import { isSafeUrl } from '#utils/url-safety.ts'
+import { findNodeByUploadId } from '#molecules/editor/extensions/shared/node-view.ts'
 import {
   applyUploadError,
   applyUploadSuccess,
   insertPlaceholder,
   removeNodeByUploadId,
-} from '#molecules/editor/extensions/shared/media-node-ops'
-import { createUploadId } from '#molecules/editor/extensions/shared/upload-id'
+} from '#molecules/editor/extensions/shared/media-node-ops.ts'
+import { createUploadId } from '#molecules/editor/extensions/shared/upload-id.ts'
 import {
   deleteLocalFile,
   deleteUploadProgress,
@@ -33,9 +33,9 @@ import {
   setLocalFile,
   setUploadProgress,
   updateUploadProgress,
-} from '#molecules/editor/extensions/shared/media-upload-state'
-import type { MediaUploadOptions } from '#molecules/editor/extensions/shared/media-upload-engine'
-import type { InsertMode } from '#molecules/editor/extensions/shared/media-upload-types'
+} from '#molecules/editor/extensions/shared/media-upload-state.ts'
+import type { MediaUploadOptions } from '#molecules/editor/extensions/shared/media-upload-engine.ts'
+import type { InsertMode } from '#molecules/editor/extensions/shared/media-upload-types.ts'
 
 /** Schema node name this engine inserts/updates. */
 export const ATTACHMENT_NODE_NAME = 'attachment'

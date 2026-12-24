@@ -14,7 +14,7 @@ export type {
   UploadFunction,
   UploadResult,
   UploadedMedia,
-} from '#molecules/editor/extensions/shared/media-upload-types'
+} from '#molecules/editor/extensions/shared/media-upload-types.ts'
 
 /**
  * An image already present in the document (or a freshly-uploaded one rendered

@@ -1,5 +1,5 @@
 import { createApp, h, type App } from 'vue'
-import { PageDirection } from '#components/FrappeUIProvider/PageDirection'
+import { PageDirection } from '#components/FrappeUIProvider/PageDirection.ts'
 import ImageViewerModal from '../../components/ImageViewerModal.vue'
 import type { ViewableImage } from './collectImages'
 

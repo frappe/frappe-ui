@@ -1,5 +1,5 @@
 import { type App, type Component, createApp, h } from 'vue'
-import { PageDirection } from '#components/FrappeUIProvider/PageDirection'
+import { PageDirection } from '#components/FrappeUIProvider/PageDirection.ts'
 import {
   autoUpdate,
   computePosition,

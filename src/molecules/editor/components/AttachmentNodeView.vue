@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, toRaw } from 'vue'
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
-import { formatBytes } from '#utils/fileSize'
+import { formatBytes } from '#utils/fileSize.ts'
 import {
   abortUpload,
   getUploadProgress,
-} from '#molecules/editor/extensions/shared/media-upload-state'
-import { useNodeViewEditable } from '#molecules/editor/composables/useNodeViewEditable'
+} from '#molecules/editor/extensions/shared/media-upload-state.ts'
+import { useNodeViewEditable } from '#molecules/editor/composables/useNodeViewEditable.ts'
 
 const props = defineProps(nodeViewProps)
 

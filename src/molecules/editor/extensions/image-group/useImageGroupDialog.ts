@@ -1,21 +1,21 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import type { Editor } from '@tiptap/core'
-import { fileSizeLimitMessage } from '#utils/fileSize'
+import { fileSizeLimitMessage } from '#utils/fileSize.ts'
 import {
   resolveUploadOptions,
   uploadFile,
-} from '#molecules/editor/extensions/shared/media-upload-engine'
+} from '#molecules/editor/extensions/shared/media-upload-engine.ts'
 import {
   abortUpload,
   deleteUploadProgress,
   setUploadProgress,
   updateUploadProgress,
-} from '#molecules/editor/extensions/shared/media-upload-state'
+} from '#molecules/editor/extensions/shared/media-upload-state.ts'
 import type {
   ExistingImage,
   MediaUploadOptions,
   UploadResult,
-} from '#molecules/editor/extensions/shared/upload-types'
+} from '#molecules/editor/extensions/shared/upload-types.ts'
 import {
   existingItemId,
   fileItemId,

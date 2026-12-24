@@ -61,8 +61,8 @@ import {
   type PropType,
   type ComponentPublicInstance,
 } from 'vue'
-import type { BaseSuggestionItem } from '#molecules/editor/extensions/shared/suggestion-types'
-import { useSuggestionList } from '#molecules/editor/composables/useSuggestionList'
+import type { BaseSuggestionItem } from '#molecules/editor/extensions/shared/suggestion-types.ts'
+import { useSuggestionList } from '#molecules/editor/composables/useSuggestionList.ts'
 import SuggestionListItem from './SuggestionListItem.vue'
 import EditorPopover from '#molecules/editor/components/EditorPopover.vue'
 

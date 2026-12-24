@@ -6,7 +6,7 @@ import {
 } from '@tiptap/core'
 import type { MarkType, ResolvedPos } from '@tiptap/pm/model'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
-import { isRemoteChange } from '#molecules/editor/extensions/shared/collaboration'
+import { isRemoteChange } from '#molecules/editor/extensions/shared/collaboration.ts'
 
 /**
  * Options for {@link exitLinkOnSpacePlugin}.

@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue'
 import type { Node } from '@tiptap/pm/model'
 import Dropdown from '#components/Dropdown/Dropdown.vue'
-import type { DropdownOptions } from '#components/Dropdown/types'
+import type { DropdownOptions } from '#components/Dropdown/types.ts'
 import { MEDIA_CHROME_BUTTON, type MediaAlign } from './media-node-view-utils'
 
 const props = defineProps<{

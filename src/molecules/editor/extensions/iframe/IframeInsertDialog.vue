@@ -44,7 +44,7 @@ import type { Editor } from '@tiptap/core'
 import Dialog from '#components/Dialog/Dialog.vue'
 import Button from '#components/Button/Button.vue'
 import Textarea from '#components/Textarea/Textarea.vue'
-import type { TextInputExposed } from '#components/TextInput/types'
+import type { TextInputExposed } from '#components/TextInput/types.ts'
 import { useIframeDialog } from './useIframeDialog'
 import { platformByName } from './iframe-embed-utils'
 

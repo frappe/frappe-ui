@@ -2,19 +2,19 @@ import { Extension, type Editor, type Range } from '@tiptap/core'
 import Suggestion, { type SuggestionOptions } from '@tiptap/suggestion'
 import type { PluginKey } from '@tiptap/pm/state'
 import type { Component as VueComponent } from 'vue'
-import type { BaseSuggestionItem } from '#molecules/editor/extensions/shared/suggestion-types'
+import type { BaseSuggestionItem } from '#molecules/editor/extensions/shared/suggestion-types.ts'
 import {
   createSuggestionRenderer,
   type SuggestionFloatingOptions,
-} from '#molecules/editor/extensions/shared/suggestion-renderer'
+} from '#molecules/editor/extensions/shared/suggestion-renderer.ts'
 import {
   isInCode,
   getSuggestionOptions,
-} from '#molecules/editor/extensions/shared/suggestion-helpers'
+} from '#molecules/editor/extensions/shared/suggestion-helpers.ts'
 import {
   autoOpenCleanupPlugin,
   insertSuggestionTrigger,
-} from '#molecules/editor/extensions/shared/suggestion-open'
+} from '#molecules/editor/extensions/shared/suggestion-open.ts'
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {

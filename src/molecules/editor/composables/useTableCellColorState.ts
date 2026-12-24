@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/core'
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 import { CellSelection, isInTable, selectionCell } from '@tiptap/pm/tables'
-import { PALETTE_NAMES } from '#molecules/editor/extensions/shared/color-palette'
+import { PALETTE_NAMES } from '#molecules/editor/extensions/shared/color-palette.ts'
 
 export interface TableCellColorState {
   /** Named background of the anchor cell, or `null` when none / not in a table. */

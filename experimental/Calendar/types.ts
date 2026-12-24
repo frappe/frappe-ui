@@ -1,5 +1,5 @@
 import type { Component, InjectionKey, Ref } from 'vue'
-import type { BadgeProps } from '#components/Badge/types'
+import type { BadgeProps } from '#components/Badge/types.ts'
 
 export type CalendarMode = 'Day' | 'Week' | 'Month' | 'Agenda'
 export type CalendarTimeFormat = '12h' | '24h'

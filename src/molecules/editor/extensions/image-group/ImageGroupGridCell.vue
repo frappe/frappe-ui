@@ -105,11 +105,11 @@
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import Button from '#components/Button/Button.vue'
 import UploadProgressIndicator from '#molecules/editor/components/UploadProgressIndicator.vue'
-import { useObjectUrl } from '#molecules/editor/composables/useObjectUrl'
+import { useObjectUrl } from '#molecules/editor/composables/useObjectUrl.ts'
 import {
   abortUpload,
   getUploadProgress,
-} from '#molecules/editor/extensions/shared/media-upload-state'
+} from '#molecules/editor/extensions/shared/media-upload-state.ts'
 import { isImageSupported } from './image-group-utils'
 import type { ImageItem } from './useImageGroupDialog'
 

@@ -244,8 +244,8 @@ import {
 import { useElementSize } from '@vueuse/core'
 import CalendarEventPopover from './CalendarEventPopover.vue'
 import NewEventModal from './NewEventModal.vue'
-import type { PopoverSide } from '#components/Popover/types'
-import { documentDir } from '#utils/document'
+import type { PopoverSide } from '#components/Popover/types.ts'
+import { documentDir } from '#utils/document.ts'
 import { useEventBase } from './useEventBase'
 import {
   calculateMinutes,

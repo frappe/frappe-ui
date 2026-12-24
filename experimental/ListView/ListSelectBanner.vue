@@ -70,7 +70,7 @@
 
 <script setup>
 import Checkbox from '#components/Checkbox/Checkbox.vue'
-import { Button } from '#components/Button'
+import { Button } from '#components/Button/index.ts'
 import { computed, inject } from 'vue'
 
 defineOptions({
