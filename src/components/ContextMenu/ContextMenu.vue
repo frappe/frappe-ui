@@ -1,6 +1,11 @@
 <template>
   <ContextMenuRoot v-model:open="openModel">
-    <ContextMenuTrigger ref="triggerRef" as-child data-slot="trigger">
+    <ContextMenuTrigger
+      ref="triggerRef"
+      as-child
+      data-slot="trigger"
+      @pointerdown.capture="rememberFocus"
+    >
       <slot v-if="$slots.trigger" name="trigger" v-bind="triggerSlotProps" />
       <slot v-else v-bind="triggerSlotProps" />
     </ContextMenuTrigger>
@@ -12,6 +17,7 @@
         data-motion="instant"
         :class="menuClasses.content"
         :style="{ '--menu-max-width': maxWidth }"
+        @close-auto-focus="restoreFocus"
       >
         <Menu
           :groups="groups"
@@ -142,6 +148,30 @@ function setOpen(value: boolean) {
   openModel.value = true
 }
 
+// Reka returns focus to the element that had it when the menu opened. The press
+// that opens the menu can move focus to `body` before that: always on plain
+// content, and in Safari on buttons and links too. So keep the element that had
+// focus before the press, and return to it when Reka has only `body`.
+let focusedBeforePress: Element | null = null
+let openedFromBody = false
+
+function rememberFocus() {
+  // During a second press, focus is still in the open menu.
+  if (!openModel.value) focusedBeforePress = document.activeElement
+}
+
+function restoreFocus() {
+  if (!openedFromBody) return
+  // Like Reka, wait for the click that closed the menu to finish: its mousedown
+  // moves focus too. Leave focus alone when an item has moved it by then.
+  setTimeout(() => {
+    if (document.activeElement !== document.body) return
+    if (focusedBeforePress instanceof HTMLElement) {
+      focusedBeforePress.focus({ preventScroll: true })
+    }
+  })
+}
+
 const triggerSlotProps = computed<ContextMenuTriggerSlotProps>(() => ({
   open: openModel.value,
   setOpen,
@@ -165,6 +195,8 @@ watch(
     removeScrollLock = null
 
     if (isOpen) {
+      openedFromBody = document.activeElement === document.body
+
       // Lock scroll
       window.addEventListener('wheel', preventScroll, {
         passive: false,
