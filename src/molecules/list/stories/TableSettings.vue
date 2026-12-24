@@ -20,7 +20,7 @@ const roleOptions = ['Admin', 'Editor', 'Member', 'Guest'].map((role) => ({
 const members = ref([
   {
     name: 'Jayaprakash',
-    email: 'jayaprakash@frappe.io',
+    email: 'jayaprakash@example.com',
     face: face8,
     role: 'Member',
     notify: true,
@@ -28,7 +28,7 @@ const members = ref([
   },
   {
     name: 'Ella Thompson',
-    email: 'ellathompson@frappe.io',
+    email: 'ellathompson@example.com',
     face: face11,
     role: 'Admin',
     notify: true,
@@ -36,7 +36,7 @@ const members = ref([
   },
   {
     name: 'Olivia Martinez',
-    email: 'oliviamartinez@frappe.io',
+    email: 'oliviamartinez@example.com',
     face: face11,
     role: 'Member',
     notify: false,
@@ -44,7 +44,7 @@ const members = ref([
   },
   {
     name: 'Ryan Scott',
-    email: 'ryanscott@frappe.io',
+    email: 'ryanscott@example.com',
     face: face8,
     role: 'Guest',
     notify: false,
@@ -52,7 +52,7 @@ const members = ref([
   },
   {
     name: 'Emma Brown',
-    email: 'emma.b@frappe.io',
+    email: 'emma.b@example.com',
     role: 'Editor',
     notify: false,
     inactive: true,
