@@ -110,8 +110,8 @@ Ranges (`DateRangePicker`):
 
 `clearable` is `true` by default, and an empty input clears the value. On
 `DatePicker` and `DateTimePicker`, `:clearable="false"` fills an empty input
-with today's date (and the current time) instead. `DateRangePicker` does not
-read `clearable`: emptying its input always clears the range.
+with today's date (and the current time) instead. On `DateRangePicker`, an
+empty input or a range without an end restores the last range.
 
 ### Closing
 
