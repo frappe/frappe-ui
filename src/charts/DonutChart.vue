@@ -394,7 +394,8 @@ function formatMeasure(value: number) {
 
 /** The hole is small; a full-precision total would not fit in it. */
 function shorten(value: number) {
-  return props.format ? props.format(value) : formatValue(value, 1, true)
+  const format = props.centerFormat ?? props.format
+  return format ? format(value) : formatValue(value, 1, true)
 }
 
 // Slices that disappear while hidden shouldn't stay in the hidden list forever.
