@@ -49,6 +49,36 @@ describe('<ScrollArea />', () => {
     cy.get('[data-orientation=horizontal]').should('exist')
   })
 
+  it('keeps the scrollbars visible without a pointer when type is auto', () => {
+    cy.mount(ScrollArea, {
+      props: { class: 'h-40 w-40', orientation: 'both', type: 'auto' },
+      slots: {
+        default: () => h('div', { style: 'height: 2000px; width: 2000px' }),
+      },
+    })
+    cy.get('[data-slot=scroll-area-thumb]')
+      .should('have.length', 2)
+      .and('have.css', 'opacity', '1')
+    cy.get('[data-slot=scroll-area]')
+      .trigger('pointerenter')
+      .trigger('pointerleave')
+    // Longer than the thumb's fade.
+    cy.wait(300)
+    cy.get('[data-slot=scroll-area-thumb]')
+      .should('have.length', 2)
+      .and('have.css', 'opacity', '1')
+  })
+
+  it('draws no scrollbar for content that fits when type is auto', () => {
+    cy.mount(ScrollArea, {
+      props: { class: 'h-40 w-40', orientation: 'both', type: 'auto' },
+      slots: { default: () => h('div', { style: 'height: 20px' }, 'short') },
+    })
+    // Longer than reka-ui's overflow check, which is debounced.
+    cy.wait(100)
+    cy.get('[data-slot=scroll-area-thumb]').should('not.exist')
+  })
+
   it('the viewport is keyboard-focusable so arrow/page keys can scroll it', () => {
     cy.mount(ScrollArea, {
       slots: { default: () => h('div', { style: 'height: 2000px' }, 'tall') },
