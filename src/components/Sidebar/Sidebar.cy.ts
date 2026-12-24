@@ -589,6 +589,29 @@ describe('<SidebarCollapseToggle />', () => {
     cy.contains('Collapse').click()
     cy.contains('Expand').should('exist')
   })
+
+  it('shows the labels it is given', () => {
+    const collapsed = ref(false)
+    cy.mount(
+      () =>
+        h(
+          Sidebar,
+          {
+            collapsed: collapsed.value,
+            'onUpdate:collapsed': (v: boolean | null) => (collapsed.value = v),
+          },
+          () =>
+            h(SidebarCollapseToggle, {
+              expandLabel: 'Развернуть',
+              collapseLabel: 'Свернуть',
+            }),
+        ),
+      { global: { plugins: [createTestRouter()] } },
+    )
+    cy.contains('Свернуть').click()
+    cy.contains('Развернуть').should('exist')
+    cy.contains('Collapse').should('not.exist')
+  })
 })
 
 describe('<SidebarItem /> collapsed tooltip side', () => {
