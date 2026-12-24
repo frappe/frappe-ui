@@ -73,38 +73,7 @@ defineSlots<{
   default?: (props: { active: boolean }) => any
 }>()
 
-const { globals, linkComponent, linkAttrs, resolvedRoute } = useNavLink(props)
-
-// Is this item's target the exact current route? Drives scroll-vs-navigate and
-// aria-current — distinct from `active`, which may span a whole section.
-const isCurrent = computed(() => {
-  const target = resolvedRoute.value
-  const current = globals?.$route
-  if (!target || !current) return false
-  // Vue Router treats trailing slashes as equivalent with non-strict routes.
-  // Compare route records and params so tabs sharing a named record remain distinct.
-  if (current.matched.length !== target.matched.length) return false
-  if (!current.matched.every((record, index) => record === target.matched[index]))
-    return false
-
-  const currentKeys = Object.keys(current.params)
-  const targetKeys = Object.keys(target.params)
-  if (currentKeys.length !== targetKeys.length) return false
-
-  return currentKeys.every((key) => {
-    const actual = current.params[key]
-    const expected = target.params[key]
-    if (Array.isArray(actual) || Array.isArray(expected)) {
-      return (
-        Array.isArray(actual) &&
-        Array.isArray(expected) &&
-        actual.length === expected.length &&
-        actual.every((value, index) => value === expected[index])
-      )
-    }
-    return actual === expected
-  })
-})
+const { linkComponent, linkAttrs, isCurrent } = useNavLink(props)
 
 // Explicit `active` wins (broad section highlight); otherwise fall back to the
 // current-route match so simple navs light up the current item automatically.

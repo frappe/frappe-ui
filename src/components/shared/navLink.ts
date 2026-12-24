@@ -1,7 +1,10 @@
 import { computed, getCurrentInstance } from 'vue'
 import { RouterLink } from 'vue-router'
+import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { safeHref } from '../../utils/url-safety'
 import type { RouteDestination } from './route'
+
+type Place = Pick<RouteLocationNormalizedLoaded, 'matched' | 'params'>
 
 interface NavLinkProps {
   route?: RouteDestination
@@ -35,11 +38,30 @@ export function useNavLink(props: NavLinkProps) {
       : { href: safeHref(props.href) },
   )
 
-  const resolvedRoute = computed(() =>
-    props.route && globals?.$router
-      ? globals.$router.resolve(props.route)
-      : null,
-  )
+  // Is `route` the page we are on? It is when both land on the same route with
+  // the same params. The query and a trailing slash do not count. Comparing
+  // route names alone made every list page current on any other list page.
+  const isCurrent = computed(() => {
+    const router = globals?.$router
+    const current = globals?.$route
+    if (!props.route || !router || !current) return false
+    return isSameRoute(router.resolve(props.route), current)
+  })
 
-  return { globals, linkComponent, linkAttrs, resolvedRoute }
+  return { linkComponent, linkAttrs, isCurrent }
+}
+
+function isSameRoute(a: Place, b: Place): boolean {
+  // An alias leads to the route it is an alias of.
+  const record = (location: Place) => {
+    const last = location.matched.at(-1)
+    return last?.aliasOf ?? last
+  }
+  if (!record(a) || record(a) !== record(b)) return false
+  // An optional param left out of the link reads as '' on the page itself, so
+  // missing and empty are the same. vue-router's own exact match misses this.
+  const keys = new Set([...Object.keys(a.params), ...Object.keys(b.params)])
+  return [...keys].every(
+    (key) => String(a.params[key] ?? '') === String(b.params[key] ?? ''),
+  )
 }
