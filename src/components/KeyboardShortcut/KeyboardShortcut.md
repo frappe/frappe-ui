@@ -16,8 +16,8 @@ The shortcut that opens search, at the end of a search button.
 
 ### Command palette hints
 
-Hints at the bottom of a command palette. `bg` draws each key as a chip, and
-`alt-combos` lists another combo that does the same thing.
+Hints at the bottom of a command palette. `variant="subtle"` draws each key as
+a chip, and `alt-combos` lists another combo that does the same thing.
 
 <ComponentPreview name="KeyboardShortcut-PaletteFooter" />
 
@@ -47,12 +47,25 @@ the value is known.
 ### Icons
 
 `useIcons` controls the icons on the arrow, Enter, Backspace and Delete keys, in
-both `bg` and plain mode. ⌘ is always an icon. Plain mode draws Shift and Alt
-as icons, and `bg` mode draws them as text.
+every variant. ⌘ is always an icon. `ghost` draws Shift and Alt as icons, and
+the chip variants draw them as text.
 
-In plain mode, a `+` appears only between two keys drawn as text, as in
+In `ghost`, a `+` appears only between two keys drawn as text, as in
 "Ctrl+K". A key drawn as an icon needs none, so `Mod+K` shows "⌘K" on macOS.
-`bg` mode draws no `+`.
+The chip variants draw no `+`.
+
+### Variant and size
+
+`variant` sets the key style. `ghost`, the default, draws plain glyphs.
+`subtle` draws each key as a grey chip and `outline` as a bordered chip. `bg`
+still works as `variant="subtle"`, and warns in development that it is
+deprecated.
+
+`size` sets the chip size on `Badge`'s scale, and the text grows with it: `sm`
+is 16px with 11px text, `md`, the default, is 20px with 12px text, and `lg` is
+24px with 13px text. Use `sm` inside an input, `md` in menu rows and
+footers. `ghost` has no chip, so `size` sets its text instead: 12, 13 and 14px,
+with icons to match.
 
 ### Alternative combos
 

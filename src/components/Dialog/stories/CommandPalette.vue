@@ -129,7 +129,7 @@ function onEnter() {
           <KeyboardShortcut
             v-if="cmd.combo"
             :combo="cmd.combo"
-            bg
+            variant="subtle"
           />
         </li>
       </ul>
@@ -138,16 +138,16 @@ function onEnter() {
         class="flex items-center gap-4 border-t border-outline-elevation-2 px-4 py-2 text-p-xs text-ink-gray-5"
       >
         <span class="flex items-center gap-1.5">
-          <KeyboardShortcut combo="ArrowUp" bg />
-          <KeyboardShortcut combo="ArrowDown" bg />
+          <KeyboardShortcut combo="ArrowUp" variant="subtle" />
+          <KeyboardShortcut combo="ArrowDown" variant="subtle" />
           Navigate
         </span>
         <span class="flex items-center gap-1.5">
-          <KeyboardShortcut combo="Enter" bg />
+          <KeyboardShortcut combo="Enter" variant="subtle" />
           Select
         </span>
         <span class="ml-auto flex items-center gap-1.5">
-          <KeyboardShortcut combo="Escape" bg />
+          <KeyboardShortcut combo="Escape" variant="subtle" />
           Close
         </span>
       </div>
