@@ -1,7 +1,7 @@
 <template>
   <div
     data-slot="mobile-shell"
-    class="fixed inset-0 flex touch-none flex-col overflow-hidden"
+    class="fixed inset-0 flex touch-pinch-zoom flex-col overflow-hidden"
   >
     <!-- Pages teleport their headers here. Extra top padding clears the notch /
          status bar when running as an installed PWA (display-mode: standalone). -->
