@@ -43,7 +43,9 @@ function measuringElement(): HTMLElement {
   const style = element.style
   style.position = 'absolute'
   style.top = '-9999px'
-  style.left = '-9999px'
+  // Off the start side: on an RTL page a box past the left edge widens the
+  // scrollable area, while one past the right edge does not.
+  style.insetInlineStart = '-9999px'
   style.visibility = 'hidden'
   style.whiteSpace = 'pre'
   style.margin = '0'

@@ -1,7 +1,7 @@
 # Composables
 
 Composition API helpers that don't belong to one component: page title, color
-scheme, shell scrolling and keyboard shortcuts.
+scheme, shell scrolling, Back for overlays, keyboard shortcuts and long-press.
 
 ## usePageMeta
 
@@ -155,6 +155,45 @@ globally registered shell instead.
 Without a mounted shell, `scrolled` stays `false` and the composable warns once
 in development.
 
+## useDismissOnBack
+
+Makes the browser's Back (the phone's Back button or gesture) close an overlay
+instead of leaving the page. `BottomSheet`, and `Dialog` below the `sm`
+breakpoint, already call it. Call it yourself for an overlay that is neither,
+such as a full-screen editor or a settings page drawn over the app.
+
+```vue
+<script setup>
+import { ref } from 'vue'
+import { useDismissOnBack } from 'frappe-ui'
+
+const isWriting = ref(false)
+
+useDismissOnBack(isWriting, () => (isWriting.value = false))
+</script>
+```
+
+The first argument is a ref or getter that is `true` while the overlay is open.
+The second closes it. Call it in `setup`.
+
+- Opening the overlay adds one history entry on the same URL. The URL and the
+  router's own state stay as they are.
+- Back removes that entry and calls the second argument. With several overlays
+  open, each Back closes the top one.
+- An overlay closed another way (a button, `Escape`, a swipe) removes its own
+  entry, so the next Back leaves the page. When the same tap also started a
+  `router.push`, the entry stays until that navigation ends, so it never
+  removes the new page's entry.
+- An overlay that opens as another closes, such as a menu item that opens a
+  dialog, takes over the closed overlay's entry.
+- If the second argument leaves the overlay open, for example to ask "Discard
+  changes?" first, the overlay gets its entry back.
+
+It works with or without Vue Router. With a router, it follows the app's
+`router.push` and `router.replace` calls. On the server it does nothing.
+
+<ComponentPreview name="BottomSheet-BackCloses" />
+
 ## useKeyboardShortcut
 
 Registers a global keyboard shortcut while the calling component is mounted. It
@@ -252,3 +291,73 @@ shortcut and the active one.
 [`KeyboardShortcutsDialog`](../components/keyboardshortcutsdialog) shows every
 registered shortcut as a searchable list. It reads the registry itself, and its
 default slot gives the grouped shortcuts to an app that wants its own layout.
+
+## useLongPress
+
+Runs a callback when a touch or pen press on an element is held. Use it for the
+phone's context actions: hold a list row to start selecting, or hold a title to
+open its action sheet.
+
+<ComponentPreview name="composables-LongPress" />
+
+```vue
+<script setup>
+import { useTemplateRef } from 'vue'
+import { useLongPress } from 'frappe-ui'
+
+const row = useTemplateRef('row')
+
+useLongPress(row, () => startSelecting())
+</script>
+
+<template>
+  <button ref="row" @click="open()">…</button>
+</template>
+```
+
+`target` is an element ref, or a getter such as `() => button.value?.$el` for a
+component. `onLongPress` gets the `pointerdown` event that started the press.
+Read `event.target` from it: by the time the press fires, `currentTarget` is
+`null`.
+
+| Option  | Type     | Default | Description                                                            |
+| ------- | -------- | ------- | ---------------------------------------------------------------------- |
+| `delay` | `number` | `400`   | How long the press is held before `onLongPress` runs, in milliseconds. |
+
+It returns:
+
+| Member       | Type                     | Description                                                                                                          |
+| ------------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `isPressing` | `Readonly<Ref<boolean>>` | `true` from the touch going down until the press fires, is cancelled or is released.                                 |
+| `stop()`     | `() => void`             | Removes the listener and ends a press in progress. The listener is also removed when the calling component unmounts. |
+
+How a press behaves:
+
+- A mouse is ignored. It has right-click, so a held mouse button stays a click
+  or a text selection.
+- The press is cancelled by a move of more than 10 px, a scroll anywhere on the
+  page, a `pointercancel`, a second finger, or lifting before the delay. So a
+  scroll that starts on a row never fires it.
+- While the finger is down, the element shows no iOS callout and selects no text
+  (`-webkit-touch-callout` and `user-select` are set to `none` inline). The
+  element's own inline values come back when the press ends.
+- While the finger is down, the browser's own context menu does not open, such
+  as Android's link menu. A right-click with a mouse is not affected.
+- When the press fires, the phone vibrates for 10 ms where the browser supports
+  it (Android; iOS Safari has no vibration). Chrome allows it only after the
+  page has had its first tap.
+- The click that ends a fired press is swallowed, so the element's `@click` does
+  not also run. A tap shorter than the delay is a normal click.
+
+For a long list, put one `useLongPress` on the list and find the row from the
+event target, as the demo at the top of this section does:
+
+```ts
+useLongPress(list, (event) => {
+  const row = (event.target as Element).closest<HTMLElement>('[data-name]')
+  if (row) select(row.dataset.name)
+})
+```
+
+A long-press has no keyboard equivalent. Give every action it starts another way
+in too, such as a Select button or a `⋯` menu.

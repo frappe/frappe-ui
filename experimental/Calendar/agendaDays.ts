@@ -56,7 +56,7 @@ export function agendaMonths(anchor: Date): { start: Date; end: Date } {
  * The list groups its days under the week they fall in, and a week label names
  * seven days. Ending the span at a month boundary left the first and last of
  * those labels naming days the list had never been given: "Last week ·
- * Aug 30 – Sep 5" over a card list that began on the 1st, with the Sunday and
+ * 30 Aug – 5 Sep" over a card list that began on the 1st, with the Sunday and
  * Monday of that week missing rather than empty. A week is either listed or it
  * is not.
  *
@@ -71,9 +71,15 @@ export function agendaMonths(anchor: Date): { start: Date; end: Date } {
  * comes from `agendaMonths` instead — the reader chose three months, and the
  * days either side are how the view draws them, not what it is showing.
  */
-export function agendaRange(anchor: Date): { start: Date; end: Date } {
+export function agendaRange(
+  anchor: Date,
+  firstDay = 0,
+): { start: Date; end: Date } {
   const { start, end } = agendaMonths(anchor)
-  return { start: weekStart(start), end: addDays(weekStart(end), 6) }
+  return {
+    start: weekStart(start, firstDay),
+    end: addDays(weekStart(end, firstDay), 6),
+  }
 }
 
 /**
@@ -85,8 +91,9 @@ export function agendaRows(
   events: CalendarEvent[],
   anchor: Date,
   today: Date = new Date(),
+  firstDay = 0,
 ): AgendaRow[] {
-  const { start, end } = agendaRange(anchor)
+  const { start, end } = agendaRange(anchor, firstDay)
   const todayKey = parseDate(today)
   const rows: AgendaRow[] = []
 
@@ -119,9 +126,9 @@ export function agendaRows(
  * walks the weeks and, inside each, its days.
  */
 export interface AgendaWeek {
-  /** The Sunday the week starts on, as `YYYY-MM-DD`. */
+  /** The day the week starts on, as `YYYY-MM-DD`. */
   key: string
-  /** Sunday to Saturday, the same week the Month view draws as a row. */
+  /** Seven days, the same week the Month view draws as a row. */
   start: Date
   end: Date
   /** The week today falls in — the one that reads "This week". */
@@ -158,15 +165,17 @@ export function agendaWeeks(
   events: CalendarEvent[],
   anchor: Date,
   today: Date = new Date(),
+  firstDay = 0,
 ): AgendaWeek[] {
-  const rows = agendaRows(events, anchor, today)
-  const currentWeek = parseDate(weekStart(today))
-  const nextWeek = parseDate(addDays(weekStart(today), 7))
-  const lastWeek = parseDate(addDays(weekStart(today), -7))
+  const rows = agendaRows(events, anchor, today, firstDay)
+  const thisWeek = weekStart(today, firstDay)
+  const currentWeek = parseDate(thisWeek)
+  const nextWeek = parseDate(addDays(thisWeek, 7))
+  const lastWeek = parseDate(addDays(thisWeek, -7))
   const weeks: AgendaWeek[] = []
 
   for (const row of rows) {
-    const start = weekStart(row.date)
+    const start = weekStart(row.date, firstDay)
     const key = parseDate(start)
     let week = weeks[weeks.length - 1]
 
@@ -192,15 +201,16 @@ export function agendaWeeks(
 }
 
 /**
- * "Sep 6 – 12", or "Sep 27 – Oct 3" where the range crosses a month end. The
- * month is named once when both ends share it: the second is the same word the
- * reader just read.
+ * "6 – 12 Sep", or "27 Sep – 3 Oct" where the range crosses a month end. Day
+ * first, as the Month view writes its dates. The month is named once, at the
+ * end, when both ends share it: the first would be the same word the reader is
+ * about to read.
  */
 export function agendaRangeLabel(start: Date, end: Date): string {
-  const from = `${shortMonth(start)} ${start.getDate()}`
-  const to =
+  const to = `${end.getDate()} ${shortMonth(end)}`
+  const from =
     start.getMonth() === end.getMonth()
-      ? `${end.getDate()}`
-      : `${shortMonth(end)} ${end.getDate()}`
+      ? `${start.getDate()}`
+      : `${start.getDate()} ${shortMonth(start)}`
   return `${from} – ${to}`
 }

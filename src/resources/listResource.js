@@ -1,4 +1,4 @@
-import { reactive } from 'vue'
+import { reactive, unref, watchEffect } from 'vue'
 import { getCacheKey, createResource } from './resources'
 import { saveLocal, getLocal } from './local'
 import { onDocUpdate } from './realtime'
@@ -34,6 +34,27 @@ export function createListResource(options, vm) {
   let defaultRunDocMethodUrl =
     getConfig('defaultRunDocMethodUrl') || 'run_doc_method'
 
+  // The query of each request, as text, because apps can change `out.filters`
+  // in place while the request is running.
+  let queries = new WeakMap()
+  let lastAnsweredId = 0
+  let lastFullLoad = { callId: 0, query: null }
+  let isReplaced = false
+
+  // Decides if a late answer is out of date. A full load is, when any newer
+  // call was answered first. A "load more" page is only when a newer full load
+  // used another query: after a plain reload, the page still belongs in the list.
+  function onListAnswer(params, callId) {
+    let query = queries.get(params)
+    isReplaced = params.start
+      ? callId < lastFullLoad.callId && query !== lastFullLoad.query
+      : callId < lastAnsweredId
+    lastAnsweredId = Math.max(lastAnsweredId, callId)
+    if (!isReplaced && !params.start) {
+      lastFullLoad = { callId, query }
+    }
+  }
+
   let out = reactive({
     doctype: options.doctype,
     fields: options.fields,
@@ -56,8 +77,9 @@ export function createListResource(options, vm) {
     list: createResource(
       {
         url: options.url || defaultListUrl,
+        resourceFetcher: options.resourceFetcher,
         makeParams() {
-          return {
+          let params = {
             doctype: out.doctype,
             fields: out.fields,
             filters: out.filters,
@@ -71,8 +93,16 @@ export function createListResource(options, vm) {
             parent: out.parent,
             debug: out.debug,
           }
+          queries.set(params, getQueryKey(params))
+          return params
         },
+        _onAnswer: onListAnswer,
         onSuccess(data) {
+          if (isReplaced) {
+            transform(data)
+            options.onSuccess?.call(vm, out.data)
+            return
+          }
           out.hasPreviousPage = !!out.start
           out.hasNextPage = data.length < out.pageLength ? false : true
           let pagedData
@@ -92,6 +122,7 @@ export function createListResource(options, vm) {
     fetchOne: createResource(
       {
         url: options.url || defaultListUrl,
+        resourceFetcher: options.resourceFetcher,
         makeParams(name) {
           return {
             doctype: out.doctype,
@@ -114,6 +145,7 @@ export function createListResource(options, vm) {
     insert: createResource(
       {
         url: defaultDocInsertUrl,
+        resourceFetcher: options.resourceFetcher,
         makeParams(values) {
           return {
             doc: {
@@ -133,6 +165,7 @@ export function createListResource(options, vm) {
     setValue: createResource(
       {
         url: defaultDocUpdateUrl,
+        resourceFetcher: options.resourceFetcher,
         makeParams(options) {
           let { name, ...values } = options
           return {
@@ -152,6 +185,7 @@ export function createListResource(options, vm) {
     delete: createResource(
       {
         url: defaultDocDeleteUrl,
+        resourceFetcher: options.resourceFetcher,
         makeParams(name) {
           return {
             doctype: out.doctype,
@@ -169,6 +203,7 @@ export function createListResource(options, vm) {
     runDocMethod: createResource(
       {
         url: defaultRunDocMethodUrl,
+        resourceFetcher: options.resourceFetcher,
         makeParams({ method, name, ...values }) {
           return {
             dt: out.doctype,
@@ -293,6 +328,25 @@ export function createListResource(options, vm) {
   resourcesByDocType[out.doctype].push(out)
 
   return out
+}
+
+// The query without its page, as text. The effect stops at once. It keeps an
+// app's own watcher, which may be running this fetch, from tracking the filters.
+function getQueryKey(params) {
+  let { start, limit, limit_start, limit_page_length, ...query } = params
+  let key = null
+  let stop = watchEffect(
+    () => {
+      try {
+        key = JSON.stringify(query, (_, value) => unref(value))
+      } catch {
+        // a custom resourceFetcher may accept values that JSON does not
+      }
+    },
+    { flush: 'sync' },
+  )
+  stop()
+  return key
 }
 
 export function getCachedListResource(cacheKey) {

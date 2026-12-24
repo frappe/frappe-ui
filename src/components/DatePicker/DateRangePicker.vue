@@ -269,9 +269,12 @@ function commitInput(close = false): void {
   const [f, t] = (props.naturalLanguage &&
     parseNaturalRange(raw, dayjsLocal())) ||
     parseRangeInput(raw, coerceToDayjs)
-  if (f && !checkUnavailable(f)) fromDate.value = f.format(DATE_FORMAT)
-  if (t && !checkUnavailable(t)) toDate.value = t.format(DATE_FORMAT)
-  else if (!t) toDate.value = ''
+  if (!f || checkUnavailable(f) || (t && checkUnavailable(t))) {
+    inputValue.value = displayLabel.value
+    return
+  }
+  fromDate.value = f.format(DATE_FORMAT)
+  toDate.value = t ? t.format(DATE_FORMAT) : ''
   setOrdered([fromDate.value, toDate.value])
   emitIfChanged()
   inputValue.value = displayLabel.value

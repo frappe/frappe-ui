@@ -32,6 +32,7 @@ export * from './components/Divider'
 export * from './components/Icon'
 export * from './components/LoadingIndicator'
 export * from './components/LoadingText'
+export * from './components/Markdown'
 export * from './components/Progress'
 export * from './components/Rating'
 export * from './components/Skeleton'
@@ -108,6 +109,7 @@ export * from './components/DesktopShell/index.ts'
 export * from './components/MobileNav/index.ts'
 export * from './components/MobileShell/index.ts'
 export * from './components/PageHeader'
+export * from './components/PullToRefresh'
 export * from './components/ScrollArea'
 export * from './components/SettingsDialog'
 export * from './components/Sidebar/index.ts'
@@ -155,6 +157,13 @@ export {
   shellScrollContainer,
   useShellScrolled,
 } from './composables/useShellScrolled'
+export {
+  useLongPress,
+  type UseLongPressOptions,
+  type UseLongPressReturn,
+} from './composables/useLongPress'
+// Phone Back dismisses an overlay that is neither a BottomSheet nor a Dialog (#1400).
+export { useDismissOnBack } from './composables/useDismissOnBack'
 // `useSheetDrag` is not exported (SHELL-Q7). `BottomSheet` is the only caller,
 // its thresholds are fixed constants, and no app used it. It can come back when
 // a second surface needs it.
