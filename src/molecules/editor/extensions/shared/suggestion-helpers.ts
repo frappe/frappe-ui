@@ -1,7 +1,7 @@
 import type { Editor, Range } from '@tiptap/core'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import type { EditorState } from '@tiptap/pm/state'
-import { rankMatch } from '#utils/rankMatch'
+import { rankMatch } from '#utils/rankMatch.ts'
 
 /**
  * Shared helpers for slash/emoji/mention/tag suggesters: DRY node-insertion,

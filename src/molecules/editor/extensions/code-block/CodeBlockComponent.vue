@@ -55,10 +55,10 @@ import { createLowlight } from 'lowlight'
 import { TooltipProvider, TooltipRoot, TooltipTrigger } from 'reka-ui'
 import Button from '#components/Button/Button.vue'
 import Combobox from '#components/Combobox/Combobox.vue'
-import type { ComboboxOption } from '#components/Combobox/types'
+import type { ComboboxOption } from '#components/Combobox/types.ts'
 import TooltipBubble from '#components/Tooltip/TooltipBubble.vue'
-import { useNodeViewEditable } from '#molecules/editor/composables/useNodeViewEditable'
-import { listEditorLanguages } from '#molecules/editor/extensions/shared/lowlight-languages'
+import { useNodeViewEditable } from '#molecules/editor/composables/useNodeViewEditable.ts'
+import { listEditorLanguages } from '#molecules/editor/extensions/shared/lowlight-languages.ts'
 import './CodeBlockComponent.css'
 
 type Lowlight = ReturnType<typeof createLowlight>

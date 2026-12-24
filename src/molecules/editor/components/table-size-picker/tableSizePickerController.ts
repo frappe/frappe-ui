@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/core'
-import { useFloatingPopup } from '#molecules/editor/composables/useFloatingPopup'
+import { useFloatingPopup } from '#molecules/editor/composables/useFloatingPopup.ts'
 import TableSizePicker from './TableSizePicker.vue'
 
 let activePopup: ReturnType<typeof useFloatingPopup> | null = null

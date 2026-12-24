@@ -1,5 +1,5 @@
 import { ref, watch, type Ref } from 'vue'
-import type { SuggestionListExpose } from '#molecules/editor/extensions/shared/suggestion-types'
+import type { SuggestionListExpose } from '#molecules/editor/extensions/shared/suggestion-types.ts'
 
 /**
  * Selection + keyboard state machine shared by `SuggestionList.vue`.

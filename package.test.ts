@@ -380,6 +380,27 @@ describe('shipped imports', () => {
     }
   })
 
+  it('names a file in the first target of every `#` self-import', () => {
+    const unresolved = new Map<string, string>()
+
+    for (const file of shippedFiles()) {
+      const source = fs.readFileSync(path.join(root, file), 'utf8')
+      for (const pattern of IMPORT_PATTERNS) {
+        pattern.lastIndex = 0
+        let match: RegExpExecArray | null
+        while ((match = pattern.exec(source))) {
+          const specifier = match[1]
+          if (!specifier.startsWith('#')) continue
+          const target = path.join(root, specifier.replace('#', './src/'))
+          if (fs.existsSync(target) && fs.statSync(target).isFile()) continue
+          if (!unresolved.has(specifier)) unresolved.set(specifier, file)
+        }
+      }
+    }
+
+    expect(Object.fromEntries(unresolved)).toEqual({})
+  })
+
   it('keeps the packages it only imports at build time out of dependencies', () => {
     for (const name of ['vite', 'vitepress', 'tailwindcss']) {
       expect(pkg.dependencies[name]).toBeUndefined()

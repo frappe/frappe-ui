@@ -13,11 +13,11 @@ import {
   getActiveTabId,
   getActiveTabRange,
   type HeadingInfo,
-} from '#molecules/editor/extensions/shared/heading-scope'
+} from '#molecules/editor/extensions/shared/heading-scope.ts'
 import {
   foldHeadings,
   type HeadingTreeNode,
-} from '#molecules/editor/extensions/shared/heading-tree-utils'
+} from '#molecules/editor/extensions/shared/heading-tree-utils.ts'
 
 export type TocAnchorTree = HeadingTreeNode<HeadingInfo>[]
 

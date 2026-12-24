@@ -9,7 +9,7 @@
  * dot-boundary suffix — never substring).
  */
 import type { Editor } from '@tiptap/core'
-import { isSafeUrl, matchesHostname } from '#utils/url-safety'
+import { isSafeUrl, matchesHostname } from '#utils/url-safety.ts'
 import { processEmbedUrl } from './iframe-embed-utils'
 
 /**

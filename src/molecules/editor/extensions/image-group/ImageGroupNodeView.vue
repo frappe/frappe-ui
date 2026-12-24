@@ -114,8 +114,8 @@ import type { NodeViewProps } from '@tiptap/vue-3'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import Tooltip from '#components/Tooltip/Tooltip.vue'
 import ImageViewerModal from '#molecules/editor/components/ImageViewerModal.vue'
-import { SELECTED_MEDIA_RING } from '#molecules/editor/components/media-node-view-utils'
-import { useNodeViewEditable } from '#molecules/editor/composables/useNodeViewEditable'
+import { SELECTED_MEDIA_RING } from '#molecules/editor/components/media-node-view-utils.ts'
+import { useNodeViewEditable } from '#molecules/editor/composables/useNodeViewEditable.ts'
 import ImageGroupUploadDialog from './ImageGroupUploadDialog.vue'
 import { ALLOWED_COLUMNS, clampColumns } from './image-group-utils'
 import {
@@ -123,7 +123,7 @@ import {
   replaceImageGroup,
   setImageGroupColumns,
 } from './image-group-commands'
-import type { ExistingImage } from '#molecules/editor/extensions/shared/upload-types'
+import type { ExistingImage } from '#molecules/editor/extensions/shared/upload-types.ts'
 
 const props = defineProps<NodeViewProps & { editor: Editor }>()
 

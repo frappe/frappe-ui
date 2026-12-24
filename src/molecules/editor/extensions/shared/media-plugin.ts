@@ -13,14 +13,14 @@ import { isHistoryTransaction } from '@tiptap/pm/history'
 import type { Transaction, EditorState } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
 import type { Editor } from '@tiptap/core'
-import { dispatchIfAlive } from '#molecules/editor/extensions/shared/node-view'
-import { isRemoteChange } from '#molecules/editor/extensions/shared/collaboration'
-import { resolveUploadOptions } from '#molecules/editor/extensions/shared/media-upload-engine'
+import { dispatchIfAlive } from '#molecules/editor/extensions/shared/node-view.ts'
+import { isRemoteChange } from '#molecules/editor/extensions/shared/collaboration.ts'
+import { resolveUploadOptions } from '#molecules/editor/extensions/shared/media-upload-engine.ts'
 import type {
   MediaUploadConfig,
   MediaUploadEngine,
   MediaUploadOptions,
-} from '#molecules/editor/extensions/shared/media-upload-types'
+} from '#molecules/editor/extensions/shared/media-upload-types.ts'
 
 /** Bridge to read the live extension `editor`/`options` at event time. */
 export interface MediaPluginHost {

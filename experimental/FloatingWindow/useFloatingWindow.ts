@@ -12,7 +12,7 @@ import {
   useStorage,
   useWindowSize,
 } from '@vueuse/core'
-import { documentDir } from '#utils/document'
+import { documentDir } from '#utils/document.ts'
 import type {
   FloatingWindowOptions,
   Rect,

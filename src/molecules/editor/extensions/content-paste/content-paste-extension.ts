@@ -21,11 +21,11 @@ import { Extension } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Slice } from '@tiptap/pm/model'
 import type { EditorView } from '@tiptap/pm/view'
-import { imageEngine } from '#molecules/editor/extensions/image/image-engine'
+import { imageEngine } from '#molecules/editor/extensions/image/image-engine.ts'
 import {
   resolveUploadOptions,
   type UploadFunction,
-} from '#molecules/editor/extensions/shared/media-upload-engine'
+} from '#molecules/editor/extensions/shared/media-upload-engine.ts'
 import { absolutizeMediaSrcs } from './media-src-utils'
 import { htmlContainsImage } from './paste-html-utils'
 import { tryMarkdownSlice } from './paste-markdown-utils'

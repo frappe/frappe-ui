@@ -240,7 +240,7 @@ import {
   watch,
 } from 'vue'
 import CalendarTimeMarker from './CalendarTimeMarker.vue'
-import { Button } from '#components/Button'
+import { Button } from '#components/Button/index.ts'
 import { parseDate } from './calendarUtils'
 import useCalendarData from './composables/useCalendarData'
 import { useHourGrid } from './composables/useHourGrid'

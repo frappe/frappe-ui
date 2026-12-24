@@ -7,7 +7,7 @@ import type {
 import { isHistoryTransaction } from '@tiptap/pm/history'
 import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state'
 import { canJoin, Mapping } from '@tiptap/pm/transform'
-import { isRemoteChange } from '#molecules/editor/extensions/shared/collaboration'
+import { isRemoteChange } from '#molecules/editor/extensions/shared/collaboration.ts'
 
 const listTypeCache = new WeakMap<Schema, Set<NodeType>>()
 

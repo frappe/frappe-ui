@@ -14,12 +14,12 @@ import {
   type BaseSuggestionItem,
 } from '../suggestion/createSuggestionExtension'
 import SuggestionList from '../suggestion/SuggestionList.vue'
-import { warnRemoved } from '#utils/warnDeprecated'
+import { warnRemoved } from '#utils/warnDeprecated.ts'
 import {
   insertSuggestionNode,
   rankByQuery,
   getSuggestionOptions,
-} from '#molecules/editor/extensions/shared/suggestion-helpers'
+} from '#molecules/editor/extensions/shared/suggestion-helpers.ts'
 import './style.css'
 
 /**

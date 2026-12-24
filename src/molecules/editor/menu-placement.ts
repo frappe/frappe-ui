@@ -1,5 +1,5 @@
-import type { PopoverAlign, PopoverSide } from '#components/Popover/types'
-import { physicalSide } from '#utils/document'
+import type { PopoverAlign, PopoverSide } from '#components/Popover/types.ts'
+import { physicalSide } from '#utils/document.ts'
 import type { EditorMenuOptions } from './menu'
 
 /**

@@ -19,13 +19,13 @@ import {
 } from '@tiptap/core'
 import { VueNodeViewRenderer } from '@tiptap/vue-3'
 import AttachmentNodeView from '#molecules/editor/components/AttachmentNodeView.vue'
-import { pickFiles } from '#molecules/editor/extensions/shared/file-picker'
+import { pickFiles } from '#molecules/editor/extensions/shared/file-picker.ts'
 import {
   resolveUploadOptions,
   type MediaUploadOptions,
   type UploadFunction,
-} from '#molecules/editor/extensions/shared/media-upload-engine'
-import { findNodeByUploadId } from '#molecules/editor/extensions/shared/node-view'
+} from '#molecules/editor/extensions/shared/media-upload-engine.ts'
+import { findNodeByUploadId } from '#molecules/editor/extensions/shared/node-view.ts'
 import {
   uploadAttachment,
   uploadAttachmentFiles,

@@ -6,7 +6,7 @@
  * ProseMirror {@link Slice}. Returns `null` when the text is not markdown.
  */
 import type { Schema, Slice } from '@tiptap/pm/model'
-import { detectMarkdown, markdownToHTML } from '#utils/markdown'
+import { detectMarkdown, markdownToHTML } from '#utils/markdown.ts'
 import { parseHtmlToSlice } from './paste-html-utils'
 
 /**
