@@ -13,8 +13,8 @@ interface NavLinkProps {
 
 /**
  * The link half of a nav item: which element to render, the attributes it
- * takes, and the route it points at. Every href passes through `safeHref`
- * here, so a nav item cannot render an unchecked one.
+ * takes, and whether its route is the page we are on. Every href passes
+ * through `safeHref` here, so a nav item cannot render an unchecked one.
  */
 export function useNavLink(props: NavLinkProps) {
   // Read the router/route off global properties instead of useRouter()/useRoute()

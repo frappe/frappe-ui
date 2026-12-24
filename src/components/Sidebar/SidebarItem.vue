@@ -213,10 +213,7 @@ const { linkComponent, linkAttrs, isCurrent } = useNavLink(props)
 
 // Explicit `active` wins; otherwise infer from the current route so
 // router-driven items light up without extra wiring.
-const resolvedActive = computed(() => {
-  if (props.active !== undefined) return props.active
-  return isCurrent.value
-})
+const resolvedActive = computed(() => props.active ?? isCurrent.value)
 
 function handleClick(event: MouseEvent) {
   props.onClick?.(event)

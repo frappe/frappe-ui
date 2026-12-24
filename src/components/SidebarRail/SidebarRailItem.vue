@@ -111,10 +111,7 @@ const indicatorClasses = computed(() =>
 
 const { linkComponent, linkAttrs, isCurrent } = useNavLink(props)
 
-const resolvedActive = computed(() => {
-  if (props.active !== undefined) return props.active
-  return isCurrent.value
-})
+const resolvedActive = computed(() => props.active ?? isCurrent.value)
 
 // The indicator bar, on the rail's outer edge, is the `subtle` variant's
 // active affordance; `ghost`
