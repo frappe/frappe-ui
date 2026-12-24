@@ -131,7 +131,7 @@ failure.
 ### Configuration
 
 `call`, `frappeRequest` and the `useCall`, `useDoc` and `useList` composables
-read `requestHeaders` from `setConfig`; `call` and `frappeRequest` also read
+read `requestHeaders` and `sessionExpiredHandler` from `setConfig`; `call` and `frappeRequest` also read
 the other settings below. `getConfig`
 reads a value back, for code that depends on a value set elsewhere in the app.
 
@@ -149,6 +149,19 @@ setConfig('serverMessagesHandler', (messages) => messages.forEach(toast))
 getConfig('requestBaseUrl') // 'https://my-site.frappe.cloud'
 </script>
 ```
+
+When a request fails because the user's session ended, the app opens
+`/login?redirect-to=<current page>`. This covers a session that expired and a
+logout in another tab. The request still rejects. Set `sessionExpiredHandler` to
+do something else, such as open a login dialog:
+
+```ts
+setConfig('sessionExpiredHandler', () => router.push('/account/login'))
+```
+
+It runs once per sign-in. It does not run for a visitor who was never signed in,
+for a signed-in user who lacks a permission, or when the page cannot read
+Frappe's `user_id` cookie, such as with `requestBaseUrl` or a token header.
 
 With `requestBaseUrl` set, relative requests go to another origin and default
 to `credentials: 'include'`. The server must then send
