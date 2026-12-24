@@ -884,6 +884,43 @@ describe('List (column mode)', () => {
   })
 })
 
+describe('ListHeaderCellSort tooltip', () => {
+  const mountSort = (props: Record<string, unknown> = {}) =>
+    cy.mount(ListHeaderCellSort, {
+      props,
+      slots: { default: () => 'Name' },
+    })
+  const hover = () =>
+    cy.get('[data-slot="list-header-cell"] button').trigger('pointermove')
+
+  it('names the column by default', () => {
+    mountSort()
+    hover()
+    cy.get('[role="tooltip"]').should('contain.text', 'Order by name')
+  })
+
+  it('shows the app’s own text', () => {
+    mountSort({ tooltip: 'Rendezés név szerint' })
+    hover()
+    cy.get('[role="tooltip"]').should('have.text', 'Rendezés név szerint')
+  })
+
+  it('follows the text when the app changes its language', () => {
+    mountSort({ tooltip: 'Rendezés név szerint' }).then(({ wrapper }) =>
+      wrapper.setProps({ tooltip: 'Nach Name sortieren' }),
+    )
+    hover()
+    cy.get('[role="tooltip"]').should('have.text', 'Nach Name sortieren')
+  })
+
+  it('shows no tooltip for an empty text', () => {
+    mountSort({ tooltip: '' })
+    hover()
+    cy.wait(700)
+    cy.get('[role="tooltip"]').should('not.exist')
+  })
+})
+
 describe('List (styling hooks)', () => {
   // The v1 CSS-var contract (ADR-0017): --list-gap and --list-row-padding-x
   // are the public hooks. Defaults live in var() fallbacks at the use sites,

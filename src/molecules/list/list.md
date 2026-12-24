@@ -202,10 +202,10 @@ whether rows are sorted in the browser or through `useList`'s `orderBy`.
 
 The `#sort-indicator` slot receives `{ direction }` and draws the direction
 icon. The cell renders a real button with a tooltip ("Order by name"), and
-shows an inactive column's indicator on hover. `align="end"` right-aligns the
-cell for a number column and moves the indicator before the label, so the
-label lines up with the values below. Plain and sortable cells can sit in the
-same header.
+shows an inactive column's indicator on hover. Pass `tooltip` to translate or
+replace that text. `align="end"` right-aligns the cell for a number column and
+moves the indicator before the label, so the label lines up with the values
+below. Plain and sortable cells can sit in the same header.
 
 ### Responsive columns
 
