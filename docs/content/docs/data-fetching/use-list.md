@@ -137,10 +137,10 @@ time.
 | `hasPreviousPage`               | `boolean`                 | `true` if `start` is above `0`.                                                                     |
 | `start`                         | `number`                  | The offset of the current page.                                                                    |
 | `limit`                         | `number`                  | The page size.                                                                                      |
-| `url`                           | `string`                  | The full request URL.                                                                               |
+| `url`                           | `string`                  | The full request URL of the current page. `reload()` asks for all loaded pages.                     |
 | `canAbort`                      | `boolean`                 | `true` while a fetch that can be aborted is in flight.                                              |
 | `aborted`                       | `boolean`                 | `true` if the last fetch was aborted.                                                               |
-| `reload()`                      | `() => Promise`           | Fetches again from `start`. Resolves even if it fails, so check `error`. Also available as `execute()` and `fetch()`. |
+| `reload()`                      | `() => Promise`           | Fetches all loaded pages again. Resolves even if it fails, so check `error`. Also available as `execute()` and `fetch()`. |
 | `abort()`                       | `() => void`              | Aborts the fetch in flight. This sets `error` and calls `onError`.                                  |
 | `next()`                        | `() => void`              | Moves `start` forward one page and fetches it.                                                      |
 | `previous()`                    | `() => void`              | Moves `start` back one page and fetches it.                                                         |
