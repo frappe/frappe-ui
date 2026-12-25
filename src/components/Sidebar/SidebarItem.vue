@@ -209,20 +209,11 @@ const ariaLabel = computed(
   () => (attrs['aria-label'] as string) || tooltipText.value || undefined,
 )
 
-const { globals, linkComponent, linkAttrs, resolvedRoute } = useNavLink(props)
+const { linkComponent, linkAttrs, isCurrent } = useNavLink(props)
 
 // Explicit `active` wins; otherwise infer from the current route so
 // router-driven items light up without extra wiring.
-const resolvedActive = computed(() => {
-  if (props.active !== undefined) return props.active
-
-  const target = resolvedRoute.value
-  const current = globals?.$route
-  if (!target || !current) return false
-  return target.name
-    ? current.name === target.name
-    : current.path === target.path
-})
+const resolvedActive = computed(() => props.active ?? isCurrent.value)
 
 function handleClick(event: MouseEvent) {
   props.onClick?.(event)

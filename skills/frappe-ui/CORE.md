@@ -13,9 +13,9 @@ Five colour categories. `ink`, `surface` and `outline` cover almost every case; 
 | Category | Utilities | Steps |
 |---|---|---|
 | `ink` | `text-ink-*`, `fill-ink-*`, `placeholder-ink-*` | `base`, `blue-link`, `gray-1..9`, `<color>-1..9` |
-| `surface` | `bg-surface-*` | `base`, `sidebar`, `elevation-1..3`, `gray-1..10`, `<color>-1..10` |
+| `surface` | `bg-surface-*`, `ring-surface-*`, `ring-offset-surface-*` | `base`, `sidebar`, `elevation-1..3`, `gray-1..10`, `<color>-1..10` |
 | `outline` | `border-outline-*`, `ring-outline-*`, `divide-outline-*` | `base`, `elevation-1..2`, `gray-1..9`, `<color>-1..10` |
-| `surface-alpha` | `bg-surface-alpha-*` | `base`, `sidebar`, `elevation-1..3`, `gray-1..10` |
+| `surface-alpha` | `bg-surface-alpha-*`, `ring-surface-alpha-*` | `base`, `sidebar`, `elevation-1..3`, `gray-1..10` |
 | `outline-alpha` | `border-outline-alpha-*` | `base`, `elevation-1..2`, `gray-1..9` |
 
 `<color>` is one of `red green blue amber orange yellow teal cyan violet purple pink`. Higher step = stronger contrast. Steps are not interchangeable across categories: in light mode `ink-red-5` resolves to red/500 while `surface-red-5` resolves to red/400.
@@ -31,7 +31,7 @@ Five colour categories. `ink`, `surface` and `outline` cover almost every case; 
 - `bg-surface-elevation-3` — active nav item and active tab; pair with `shadow-sm`. A plain card is `bg-surface-base` plus a border.
 - Tinted status block: `bg-surface-<color>-2` with `text-ink-<color>-7` and `border-outline-<color>-3`. Solid: `bg-surface-<color>-7` with `text-white`.
 
-**Outline.** `border-outline-gray-1` / `-gray-2` are the default and stronger borders; a bare `border` already resolves to `--outline-gray-1`. `border-outline-red-3` / `-green-3` are error and success borders. Focus rings are automatic: a global `:focus-visible` outline covers every focusable element. Retheme with `focus-visible:focus-ring-<name>` (`red | green | amber | blue | violet`), suppress with `focus-visible:outline-none`, and apply the default ring outside focus with `data-[state=open]:focus-ring`.
+**Outline.** `border-outline-gray-1` / `-gray-2` are the default and stronger borders; a bare `border` or `ring` already resolves to `--outline-gray-1`. To cut an avatar or badge out of what's under it, use `ring-2 ring-surface-base`. `border-outline-red-3` / `-green-3` are error and success borders. Focus rings are automatic: a global `:focus-visible` outline covers every focusable element. Retheme with `focus-visible:focus-ring-<name>` (`red | green | amber | blue | violet`), suppress with `focus-visible:outline-none`, and apply the default ring outside focus with `data-[state=open]:focus-ring`.
 
 ### Type
 

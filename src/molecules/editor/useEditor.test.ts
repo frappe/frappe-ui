@@ -35,20 +35,12 @@ vi.mock('@tiptap/core', () => {
     }
     content: any
 
-    // `useEditor` normalizes the parsed document through a chain, guarded by
-    // `can()`; the real behaviour is covered against a real editor in
-    // list-join.test.ts, so nothing to join is the right answer here.
-    can() {
-      return { joinAdjacentLists: () => false }
-    }
-
     chain() {
       const api: any = {
         setContent: (content: any, options?: any) => {
           this.commands.setContent(content, options)
           return api
         },
-        joinAdjacentLists: () => api,
         setMeta: () => api,
         run: () => true,
       }

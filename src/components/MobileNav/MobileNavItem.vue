@@ -73,18 +73,7 @@ defineSlots<{
   default?: (props: { active: boolean }) => any
 }>()
 
-const { globals, linkComponent, linkAttrs, resolvedRoute } = useNavLink(props)
-
-// Is this item's target the exact current route? Drives scroll-vs-navigate and
-// aria-current — distinct from `active`, which may span a whole section.
-const isCurrent = computed(() => {
-  const target = resolvedRoute.value
-  const current = globals?.$route
-  if (!target || !current) return false
-  return target.name
-    ? current.name === target.name
-    : current.path === target.path
-})
+const { linkComponent, linkAttrs, isCurrent } = useNavLink(props)
 
 // Explicit `active` wins (broad section highlight); otherwise fall back to the
 // current-route match so simple navs light up the current item automatically.
