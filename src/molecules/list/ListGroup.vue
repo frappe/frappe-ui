@@ -26,7 +26,7 @@
         <slot name="label">{{ label }}</slot>
         <span
           data-slot="list-group-count"
-          class="ml-1.5 text-sm tabular-nums text-ink-gray-5"
+          class="ms-1.5 text-sm tabular-nums text-ink-gray-5"
         >
           {{ rowCount }}
         </span>
