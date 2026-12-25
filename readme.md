@@ -127,6 +127,7 @@ dev-server proxy.
 | `frappe-ui/editor`      | TipTap-based rich text editor, kits and extensions                     |
 | `frappe-ui/code-editor` | CodeMirror-based code editor and `CodeKit`                             |
 | `frappe-ui/list`        | Composable `List` family: rows, cells, headers, groups, sorting        |
+| `frappe-ui/kanban`      | Composable `Kanban` board: columns, cards, drag and keyboard moves     |
 | `frappe-ui/charts`      | ECharts-based area, bar, line, donut, funnel, heatmap, sankey, scatter |
 | `frappe-ui/icons`       | Frappe's own icons, such as `StepsIcon` and `LightningIcon`            |
 | `frappe-ui/vite`        | Vite plugins                                                           |

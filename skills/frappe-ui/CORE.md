@@ -2,7 +2,7 @@
 
 Component APIs, design tokens and page composition. When this file does not answer a prop, slot or option question, read the shipped source before guessing: the npm package includes all of `src/`. `node_modules/frappe-ui/src/components/<Name>/` holds `types.ts`, a generated `<Name>.api.md` prop/slot/emit table, and `stories/*.vue`; the chart tables sit in `src/charts/docs/*.api.md` and the molecules under `src/molecules/<family>/`. Grep for the name if the path does not match. Read these from disk; do not import from `frappe-ui/src/*`, which the `exports` map blocks. With no `node_modules` on disk, fetch https://ui.frappe.io/llms.txt. Copy an existing Frappe app (Gameplan, CRM, Helpdesk, Drive, Insights) rather than invent.
 
-Import from `'frappe-ui'`. Four families ship on their own subpaths: `frappe-ui/list`, `frappe-ui/editor`, `frappe-ui/charts`, `frappe-ui/experimental`.
+Import from `'frappe-ui'`. Five families ship on their own subpaths: `frappe-ui/list`, `frappe-ui/kanban`, `frappe-ui/editor`, `frappe-ui/charts`, `frappe-ui/experimental`.
 
 ## Tokens
 

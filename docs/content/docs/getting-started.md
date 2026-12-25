@@ -184,6 +184,7 @@ Import only from the paths frappe-ui exports. Deeper paths such as
 | ---------------------------------- | ------------------------------------------------------------ |
 | `frappe-ui`                        | Components, composables and data fetching                    |
 | `frappe-ui/list`                   | The list components                                          |
+| `frappe-ui/kanban`                 | The kanban board components                                  |
 | `frappe-ui/editor`                 | The rich text editor                                         |
 | `frappe-ui/code-editor`            | The code editor                                              |
 | `frappe-ui/charts`                 | Charts                                                       |
