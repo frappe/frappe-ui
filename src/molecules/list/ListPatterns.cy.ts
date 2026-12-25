@@ -761,7 +761,9 @@ describe('List selectable="long-press"', () => {
 // the real pointer through the Chrome DevTools Protocol (as Checkbox.cy.ts).
 type MouseEventType = 'mouseMoved'
 
-function pointer(type: MouseEventType, selector: string) {
+// Moves again until the element is hovered: after `cy.viewport` the frame can
+// still be resizing, so the first move may land beside it.
+function pointer(type: MouseEventType, selector: string, tries = 20) {
   cy.get(selector).then(($el) => {
     const frame = window.top!.document.querySelector('iframe.aut-iframe')!
     const frameRect = frame.getBoundingClientRect()
@@ -771,6 +773,12 @@ function pointer(type: MouseEventType, selector: string) {
       frameRect.left + (rect.left + rect.width / 4) * scale,
       frameRect.top + (rect.top + rect.height / 2) * scale,
     )
+  })
+  cy.get(selector).then(($el) => {
+    if ($el[0].matches(':hover')) return
+    expect(tries, 'tries left to hover').to.be.greaterThan(0)
+    cy.wait(50)
+    pointer(type, selector, tries - 1)
   })
 }
 
