@@ -10,6 +10,7 @@ import {
 } from 'vue'
 import {
   AfterFetchContext,
+  BeforeFetchContext,
   OnFetchErrorContext,
   UseFetchOptions,
 } from '@vueuse/core'
@@ -120,11 +121,15 @@ export function useList<T extends { name: string }>(
 
   // `error` is destructured below, after `fetchOptions` is built.
   const requests = trackNewestRequest(() => error.value)
+  const pages = trackPages(_start.value)
 
   const fetchOptions: UseFetchOptions = {
     immediate,
     refetch,
-    beforeFetch: requests.beforeFetch,
+    beforeFetch(ctx) {
+      requests.beforeFetch(ctx)
+      return { url: pages.requestUrl(ctx) }
+    },
     initialData: initialData || null,
     afterFetch: handleAfterFetch<T>({
       ...options,
@@ -133,8 +138,7 @@ export function useList<T extends { name: string }>(
         hasResponse = true
         return setRows(rows)
       },
-      _start,
-      _limit,
+      settlePage: pages.settle,
       hasNextPage,
     }),
     onFetchError: requests.onFetchError(handleFetchError<T>(options)),
@@ -367,18 +371,69 @@ function canUseCachedFallback(error: unknown, staleOnError: boolean) {
   return !error || (staleOnError && !(error instanceof FrappeResponseError))
 }
 
+interface PageRequest {
+  /** The list params without the page: a new filter makes a new query. */
+  query: string
+  start: number
+  /** The number of rows asked for. More than one page on a reload. */
+  count: number
+  /** The rows continue the ones already loaded, so they go after them. */
+  append: boolean
+}
+
+/**
+ * Decides which rows each request asks for. Only the page right after the last
+ * loaded one, of the same query, adds to the rows. Every other request (a
+ * reload, a refetch after a write, a new filter) asks for all pages from the
+ * first one up to `start`, and its rows replace the loaded ones.
+ *
+ * The request is changed in `beforeFetch`, not in the `url` computed: `url`
+ * would then change after each response, and `refetch` would fetch again.
+ */
+function trackPages(firstStart: number) {
+  let loaded: PageRequest | null = null
+  const pageRequests = new WeakMap<object, PageRequest>()
+
+  return {
+    requestUrl({ url, options }: BeforeFetchContext) {
+      const queryStart = url.lastIndexOf('?') + 1
+      const params = new URLSearchParams(url.slice(queryStart))
+      const start = Number(params.get('start'))
+      const limit = Number(params.get('limit'))
+      params.delete('start')
+      params.delete('limit')
+      const query = params.toString()
+
+      const append = loaded?.query === query && start === loaded.start + limit
+      // `previous()` can go below the `start` the list was created with.
+      firstStart = Math.min(firstStart, start)
+      const from = append ? start : firstStart
+      const count = start + limit - from
+      pageRequests.set(options, { query, start, count, append })
+      if (from === start) return url
+
+      params.set('start', String(from))
+      params.set('limit', String(count))
+      return url.slice(0, queryStart) + params
+    },
+    /** Marks the page of this response as loaded, and returns its request. */
+    settle({ context }: AfterFetchContext) {
+      loaded = pageRequests.get(context.options)!
+      return loaded
+    },
+  }
+}
+
 function handleAfterFetch<T extends { name: string }>({
   onSuccess,
   getRawRows,
   setRows,
-  _start,
-  _limit,
+  settlePage,
   hasNextPage,
 }: UseListOptions<T> & {
   getRawRows: () => T[] | null
   setRows: (rows: T[]) => T[]
-  _start: Ref<number>
-  _limit: Ref<number>
+  settlePage: (ctx: AfterFetchContext) => PageRequest
   hasNextPage: Ref<boolean>
 }) {
   return function (
@@ -389,6 +444,7 @@ function handleAfterFetch<T extends { name: string }>({
   ) {
     if (ctx.data) {
       let resultData = ctx.data.data
+      let page = settlePage(ctx)
       if (resultData[0]?.name) {
         for (let row of resultData) {
           row.name = String(row.name)
@@ -397,13 +453,12 @@ function handleAfterFetch<T extends { name: string }>({
       if (ctx.data.has_next_page != null) {
         hasNextPage.value = ctx.data.has_next_page
       } else {
-        hasNextPage.value = resultData.length < _limit.value ? false : true
+        hasNextPage.value = resultData.length >= page.count
       }
 
-      let rawRows =
-        _start.value === 0
-          ? resultData
-          : [...(getRawRows() || []), ...resultData]
+      let rawRows = page.append
+        ? [...(getRawRows() || []), ...resultData]
+        : resultData
       let rows = setRows(rawRows)
       ctx.data.data = rows
       if (onSuccess) {
