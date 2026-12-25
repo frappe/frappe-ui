@@ -1,7 +1,10 @@
 import { computed, getCurrentInstance } from 'vue'
 import { RouterLink } from 'vue-router'
+import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { safeHref } from '../../utils/url-safety'
 import type { RouteDestination } from './route'
+
+type Place = Pick<RouteLocationNormalizedLoaded, 'matched' | 'params'>
 
 interface NavLinkProps {
   route?: RouteDestination
@@ -10,8 +13,8 @@ interface NavLinkProps {
 
 /**
  * The link half of a nav item: which element to render, the attributes it
- * takes, and the route it points at. Every href passes through `safeHref`
- * here, so a nav item cannot render an unchecked one.
+ * takes, and whether its route is the page we are on. Every href passes
+ * through `safeHref` here, so a nav item cannot render an unchecked one.
  */
 export function useNavLink(props: NavLinkProps) {
   // Read the router/route off global properties instead of useRouter()/useRoute()
@@ -35,11 +38,37 @@ export function useNavLink(props: NavLinkProps) {
       : { href: safeHref(props.href) },
   )
 
-  const resolvedRoute = computed(() =>
-    props.route && globals?.$router
-      ? globals.$router.resolve(props.route)
-      : null,
-  )
+  // Is `route` the page we are on? It is when both land on the same route with
+  // the same params. The query and a trailing slash do not count. Comparing
+  // route names alone made every list page current on any other list page.
+  const isCurrent = computed(() => {
+    const router = globals?.$router
+    const current = globals?.$route
+    if (!props.route || !router || !current) return false
+    return isSameRoute(router.resolve(props.route), current)
+  })
 
-  return { globals, linkComponent, linkAttrs, resolvedRoute }
+  return { linkComponent, linkAttrs, isCurrent }
+}
+
+function isSameRoute(a: Place, b: Place): boolean {
+  // An alias leads to the route it is an alias of.
+  const record = (location: Place) => {
+    const last = location.matched.at(-1)
+    return last?.aliasOf ?? last
+  }
+  if (!record(a) || record(a) !== record(b)) return false
+  const keys = new Set([...Object.keys(a.params), ...Object.keys(b.params)])
+  return [...keys].every((key) => {
+    const x = segments(a.params[key])
+    const y = segments(b.params[key])
+    return x.length === y.length && x.every((segment, i) => segment === y[i])
+  })
+}
+
+// A param as its list of path segments. An optional param left out of the link
+// reads as '' on the page itself, so missing, '' and [] are all no segments.
+// vue-router's own exact match misses this.
+function segments(value: string | string[] | undefined): string[] {
+  return value === undefined || value === '' ? [] : [value].flat()
 }

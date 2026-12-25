@@ -26,6 +26,7 @@ import {
   type UploadFunction,
 } from '#molecules/editor/extensions/shared/media-upload-engine'
 import { imageEngine, imageUploadConfig } from './image-engine'
+import { figureParseRules, installFigureSerializer } from './image-figure'
 
 export interface ImageExtensionOptions {
   /**
@@ -153,7 +154,7 @@ export const ImageExtension = NodeExtension.create<ImageExtensionOptions>({
   // Every attribute is read by its own `parseHTML` (TipTap injects those into
   // the rule and they take precedence), so the rule itself only has to match.
   parseHTML() {
-    return [{ tag: 'img[src]' }]
+    return [{ tag: 'img[src]' }, ...figureParseRules]
   },
 
   renderHTML({ HTMLAttributes }) {
@@ -161,6 +162,10 @@ export const ImageExtension = NodeExtension.create<ImageExtensionOptions>({
       'img',
       mergeAttributes(this.options.HTMLAttributes || {}, HTMLAttributes),
     ]
+  },
+
+  onBeforeCreate() {
+    installFigureSerializer(this.editor.schema)
   },
 
   addNodeView() {

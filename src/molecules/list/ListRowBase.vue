@@ -14,10 +14,10 @@
     :class="[
       interactive && 'cursor-pointer select-none',
       (interactive || hoverable) && 'rounded-[10px]',
-      // Active is a persistent, stronger surface; suppress the hover/active
-      // wash on it so pointing at the open row doesn't read as de-selecting it.
+      // The open row keeps the pressed surface; no hover wash on it, so
+      // pointing at it doesn't read as de-selecting it.
       active
-        ? 'bg-surface-gray-3'
+        ? 'bg-surface-gray-2'
         : (interactive || hoverable) &&
           'active:bg-surface-gray-2 sm:hover:bg-surface-gray-1',
     ]"

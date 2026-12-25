@@ -74,6 +74,13 @@ them the hover fill.
 
 <ComponentPreview name="List-Events" />
 
+### Inbox with a reading pane
+
+`v-model:active` marks the open thread. The open row keeps a light surface
+while the reading pane shows the thread.
+
+<ComponentPreview name="List-Inbox" />
+
 ### Open row and selection
 
 Click a row to open it. `v-model:active` tracks the open row, which keeps its

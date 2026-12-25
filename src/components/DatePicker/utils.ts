@@ -213,7 +213,12 @@ export function parseRangeInput(
   if (!text) return [null, null]
   const parts = splitRangeText(text, coerce)
   if (!parts.length) return [null, null]
-  return [coerce(parts[0]), coerce(parts[1])]
+  const from = coerce(parts[0])
+  const to = coerce(parts[1])
+  // An end that is not a date makes the whole text invalid. Without this, the
+  // caller cannot tell it from text that has only a start date.
+  if (parts.length > 1 && !to) return [null, null]
+  return [from, to]
 }
 
 function splitRangeText(

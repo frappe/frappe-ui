@@ -101,7 +101,11 @@ export const ContentPasteExtension = Extension.create<ContentPasteOptions>({
             if (!text) return false
             const slice = tryMarkdownSlice(text, view.state.schema)
             if (!slice) return false
-            view.dispatch(view.state.tr.replaceSelection(slice))
+            // Mark it as a paste, as ProseMirror does. Leave out its `uiEvent`
+            // meta: that runs TipTap's paste rules over the rendered markdown.
+            view.dispatch(
+              view.state.tr.replaceSelection(slice).setMeta('paste', true),
+            )
             return true
           },
         },
