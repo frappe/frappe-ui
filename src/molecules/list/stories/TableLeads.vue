@@ -139,7 +139,7 @@ function deleteSelected() {
         </template>
       </ListRows>
       <ListSelectionBar
-        class="left-0 w-[100cqw]"
+        class="start-0 w-[100cqw]"
         :total="leads.length"
         @select-all="selection = leads.map((l) => l.name)"
       >

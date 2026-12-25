@@ -88,7 +88,7 @@ function memberActions(name: string) {
     <ListHeader>
       <ListHeaderCell class="col-span-2">Name</ListHeaderCell>
       <!-- The ghost Select insets its value by 8px; the label follows. -->
-      <ListHeaderCell class="pl-2">Role</ListHeaderCell>
+      <ListHeaderCell class="ps-2">Role</ListHeaderCell>
       <ListHeaderCell class="max-sm:hidden">Notify</ListHeaderCell>
       <ListHeaderCell><span class="sr-only">Actions</span></ListHeaderCell>
     </ListHeader>

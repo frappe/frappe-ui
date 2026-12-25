@@ -244,7 +244,7 @@ and keep their names for screen readers, as the [Leads](./table#leads) example
 does.
 
 When the table also scrolls sideways, make the scroll box a size container and
-give the bar `class="left-0 w-[100cqw]"`, so it stays in view.
+give the bar `class="start-0 w-[100cqw]"`, so it stays in view.
 
 ```vue
 <List v-model:selection="selection" selectable>
