@@ -50,6 +50,21 @@ describe('List (SSR)', () => {
     expect(html).not.toContain('--_list-columns-sm')
   })
 
+  it('renders long-press selection the same for every device', async () => {
+    // What hides on a touch screen is decided in CSS, so the server markup
+    // carries the checkboxes and the mode, and hydration has nothing to fix.
+    const html = await render({ selectable: 'long-press' })
+    expect(html).toContain('data-select-mode="long-press"')
+    expect(html).not.toContain('data-selecting')
+    expect(html).toContain('data-slot="list-row-checkbox"')
+    expect(html).not.toContain('--_list-checkbox-width')
+    const preset = await render({
+      selectable: 'long-press',
+      selection: ['1'],
+    })
+    expect(preset).toMatch(/data-selecting[ >]/)
+  })
+
   it('renders the array form as the base tier', async () => {
     const html = await render({ columns: ['50px', 'minmax(0, 1fr)'] })
     expect(html).toContain('--_list-columns-base:50px minmax(0, 1fr)')

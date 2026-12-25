@@ -4,7 +4,7 @@ A list or table built from parts, imported from `frappe-ui/list`. It is not
 the config-driven `ListView` in `frappe-ui/experimental`, which is a separate
 component.
 
-<ComponentPreview name="List-Feed" />
+<ComponentPreview name="List-Email" />
 
 ## Anatomy
 
@@ -13,7 +13,11 @@ component.
 and each `ListRow` holds one `ListCell` per column. `ListGroup` puts a label
 above a set of rows. The list draws the columns, dividers, hover surfaces,
 checkboxes and sort buttons. You write everything inside the cells: text,
-avatars, badges and unread emphasis.
+avatars, badges and unread emphasis. `ListSelectionBar` floats bulk actions over
+the rows while any are selected.
+
+A table is a List with columns and a header. The [Table](./table) page shows
+table patterns: sorting, bulk selection, badges, groups and controls in cells.
 
 ```vue
 <List v-model:selection="selection" :columns="['minmax(0,1fr)', '8rem']" selectable>
@@ -37,13 +41,38 @@ avatars, badges and unread emphasis.
 
 ## Examples
 
-### Member table
+For a table with sorting, a checkbox column and bulk actions, see the
+[Leads](./table#leads) example on the Table page.
 
-Explicit `columns` and a `ListHeader` turn the list into a table.
-`ListHeaderCellSort` makes a column sortable, and `v-model:active` highlights
-the row that was clicked last.
+### Sites with thumbnails
 
-<ComponentPreview name="List-Columns" />
+A large thumbnail leads each row. Each row opens its site and also holds a ⋯
+menu. A row cannot be a link or button and also hold buttons, so the rows stay
+static, a stretched button covers each one, and `hoverable` gives them the hover
+fill. See [Clickable rows with buttons](#clickable-rows-with-buttons).
+
+<ComponentPreview name="List-Sites" />
+
+### Tasks
+
+A checkbox marks a task done and strikes it through. The ⋯ menu shows on hover
+with `reveal="hover"`.
+
+<ComponentPreview name="List-Tasks" />
+
+### Notifications
+
+The avatar moves to the top of the row when a comment or a course card sits
+under the message. Rows with only a message stay on one line.
+
+<ComponentPreview name="List-Notifications" />
+
+### Events
+
+Each row holds its own RSVP buttons, so the rows are static. `hoverable` gives
+them the hover fill.
+
+<ComponentPreview name="List-Events" />
 
 ### Inbox with a reading pane
 
@@ -52,18 +81,18 @@ while the reading pane shows the thread.
 
 <ComponentPreview name="List-Inbox" />
 
-### Documents with a star button
+### Open row and selection
 
-Each row opens its document on click and has a star button. A row cannot be a
-link or button and also hold buttons, so the rows stay static and a stretched
-button covers each one.
+Click a row to open it. `v-model:active` tracks the open row, which keeps its
+fill. Press Select to show the checkboxes and pick several rows instead.
 
-<ComponentPreview name="List-RowActions" />
+<ComponentPreview name="List-OpenRow" />
 
 ### Table on a phone
 
-`columns` keyed by breakpoint gives the table two columns on a phone and three
-from `md` up. Resize the window to see it switch.
+Give the list a `min-w-*` inside an `overflow-x-auto` box, and a wide table keeps
+every column and scrolls sideways on a phone. To drop columns instead, see
+[Responsive columns](#responsive-columns).
 
 <ComponentPreview name="List-Responsive" />
 
@@ -71,6 +100,8 @@ from `md` up. Resize the window to see it switch.
 
 `virtual` on `ListRows` mounts only the rows near the visible part of the
 scroll area.
+Each row is a fixed `rowHeight`, with the title and description on the left and
+the due date on the right.
 
 <ComponentPreview name="List-Virtual" csr="true" />
 
@@ -113,11 +144,20 @@ siblings, not its children, so their clicks never reach it and you do not
 need `stopPropagation`. Give the stretched button `type="button"` so it does
 not submit a surrounding form, and the row's corner radius so its focus
 outline follows the row's corners.
+The sites example works this way.
 
-A static row has no hover surface or content inset of its own, so add hover
-and active classes as the documents example does. Dividers hide around a
-hovered row only when the row itself is clickable, so here the divider stays
-at the top of the hover surface. Leave it, or pass `divider="none"`.
+A static row has no hover surface or content inset of its own. Pass `hoverable`
+to give it the same hover fill, inset and rounded corners as a clickable row.
+The dividers around a hoverable row hide while it is hovered, as they do around
+a clickable one.
+
+### Actions that show on hover
+
+`<ListCell reveal="hover">` hides a cell's content until the row is hovered or
+holds keyboard focus. The cell keeps its space, so nothing shifts when it
+appears. It stays visible while a menu opened from it is open, and always on
+touch screens, which have no hover. Use it for a trailing ⋯ menu, as the tasks
+example does.
 
 ### Dividers
 
@@ -126,6 +166,19 @@ layout and `full` when `columns` is set. An `inset` divider starts at the
 content column, the text edge. There is no divider above the first row, and
 the dividers around a hovered clickable row hide so its rounded surface
 stands apart.
+
+### Space between rows
+
+Rows that can show a fill (clickable, selectable, active or `hoverable`) sit
+2px apart by default, so a hovered row never touches the open or a selected
+row next to it. Static rows stack edge to edge. The divider sits centred in
+the space and hides next to a filled row. Group labels and the header add no
+extra space.
+
+`gap="none"` stacks every row edge to edge, as static rows do.
+
+Virtual rows step by `rowHeight` plus the gap, so the scroll height stays
+exact.
 
 ### Row padding and gap
 
@@ -163,6 +216,52 @@ With a `ListHeader`, a select-all checkbox appears in the header. It is
 checked when every row is selected and mixed when only some are, and it
 selects or clears all rows. It counts every item passed to `ListRows`, so it
 covers rows that virtual scrolling has not mounted.
+
+On a touch screen a selected row also takes a light gray fill. With a mouse the
+checkbox alone shows the selection.
+
+`selectable="long-press"` is `selectable` with a mouse. On a touch screen the
+checkboxes stay hidden and a tap opens the row. Holding a row selects it and
+brings the checkboxes in; taps then toggle rows until the last one is unticked
+or the selection is cleared. Long press is hard to find, so also offer another
+way in, such as a Select button that sets `selectable` to `true`.
+
+### Selection bar
+
+`ListSelectionBar`, placed inside the `List` after the rows, floats at the
+bottom centre of the scroll area while any row is selected. It slides up as it
+appears, and appears at once under reduced motion. It shows how many rows are
+selected, then your bulk actions from its `#actions` slot, then a button that
+clears the selection. Escape clears it too, unless focus is in a menu or dialog.
+
+Pass `total`, the number of rows the selection could cover, to add a "Select
+all" button while fewer rows are selected. It emits `select-all`, and your code
+selects the rows, including any not loaded yet.
+
+On a phone the button steps aside when the list has a header whose select-all
+already covers `total` rows. Room is still tight, so show actions as icons there
+and keep their names for screen readers, as the [Leads](./table#leads) example
+does.
+
+When the table also scrolls sideways, make the scroll box a size container and
+give the bar `class="start-0 w-[100cqw]"`, so it stays in view.
+
+```vue
+<List v-model:selection="selection" selectable>
+  <ListRows :items="leads" v-slot="{ item, value }">…</ListRows>
+  <ListSelectionBar :total="leads.length" @select-all="selectAll">
+    <template #actions>
+      <Button variant="ghost" icon-left="lucide-trash-2">Delete</Button>
+    </template>
+  </ListSelectionBar>
+</List>
+```
+
+### Empty list
+
+The `#empty` slot of `ListRows` renders in place of the rows when `items` is
+empty. It has no default content: write the message that fits, such as "No leads
+yet" for a new account or "No results" for a search.
 
 ### Active row
 
@@ -302,6 +401,14 @@ panel or the page, and keeps that parent's scrollbar.
 replace it with the `#label` slot. `sticky` pins the label to the top of the
 scroll area while its rows scroll under it.
 
+`collapsible` turns the whole label row into a toggle, by click or by Enter and
+Space. A chevron before the label turns as the group opens, and the number of
+rows in the group follows the label. Bind `v-model:open` to control it; groups
+start open. The rows fold with a short height transition, at once under reduced
+motion. In a `selectable` list the chevron sits in the checkbox column, so the
+label stays over the row text. See the grouped table on the [Table](./table)
+page.
+
 ## Accessibility
 
 The roles follow the header. Without a `ListHeader`, the list has
@@ -311,5 +418,10 @@ The roles follow the header. Without a `ListHeader`, the list has
 The active row has `aria-current`. The select-all checkbox is named "Select
 all" and reports a mixed state when only some rows are selected. A
 `ListGroup` has `role="rowgroup"` and is named by its label.
+A collapsible group's toggle is a button with `aria-expanded`, and its folded
+rows are `inert`, so focus skips them.
+
+`ListSelectionBar` is a `toolbar` named "Selected rows", and announces its count
+as it changes.
 
 <!-- @include: ./list.api.md -->

@@ -4,6 +4,8 @@
     data-slot="list"
     :role="hasHeader ? 'table' : 'list'"
     :style="style"
+    :data-select-mode="longPressMode ? 'long-press' : undefined"
+    :data-selecting="longPressMode && selection.length ? '' : undefined"
   >
     <slot />
   </div>
@@ -13,10 +15,13 @@
 import {
   computed,
   getCurrentInstance,
+  onBeforeUnmount,
   ref,
+  shallowReactive,
   useTemplateRef,
   watchEffect,
 } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 import { provideListContext } from './list-context'
 import type { ListProps } from './types'
 
@@ -68,8 +73,11 @@ const style = computed(() => {
       }
     }
   }
-  if (props.selectable) vars['--_list-checkbox-width'] = '32px'
+  // In long-press mode the stylesheet sets the checkbox column, so a touch
+  // screen can hide it until selecting starts without any JS at render time.
+  if (props.selectable === true) vars['--_list-checkbox-width'] = '32px'
   if (props.rowHeight) vars['--_list-row-height'] = `${props.rowHeight}px`
+  if (props.gap === 'none') vars['--_list-row-gap'] = '0px'
   return vars
 })
 
@@ -144,6 +152,10 @@ function toggleSelection(value: string) {
     : [...selection.value, value]
 }
 
+function clearSelection() {
+  selection.value = []
+}
+
 function isActive(value: string) {
   return active.value === value
 }
@@ -152,48 +164,65 @@ function activate(value: string) {
   active.value = value
 }
 
-// The full set of selectable row values, fed by <ListRows>. Drives the header
-// select-all without depending on which rows are currently mounted.
-const allValues = ref<string[]>([])
-function setAllValues(values: string[]) {
-  allValues.value = values
+// The full set of selectable row values, across every <ListRows> in the list
+// (a grouped list has one per group). Drives the header select-all without
+// depending on which rows are currently mounted.
+const rowValues = shallowReactive(new Set<() => string[]>())
+const allValues = computed(
+  () => new Set([...rowValues].flatMap((values) => values())),
+)
+function addRowValues(values: () => string[]) {
+  rowValues.add(values)
+  onBeforeUnmount(() => rowValues.delete(values))
 }
 
 const selectAllState = computed<'none' | 'some' | 'all'>(() => {
   const universe = allValues.value
-  if (!universe.length) return 'none'
+  if (!universe.size) return 'none'
   const selected = selectionSet.value
   let selectedCount = 0
   for (const value of universe) {
     if (selected.has(value)) selectedCount++
   }
   if (selectedCount === 0) return 'none'
-  return selectedCount === universe.length ? 'all' : 'some'
+  return selectedCount === universe.size ? 'all' : 'some'
 })
 
 function toggleSelectAll() {
   if (selectAllState.value === 'all') {
     // Clear only the current universe; preserve any selected values outside it
     // (e.g. carried over from a previous filter or page).
-    const universe = new Set(allValues.value)
+    const universe = allValues.value
     selection.value = selection.value.filter((value) => !universe.has(value))
   } else {
     selection.value = [...new Set([...selection.value, ...allValues.value])]
   }
 }
 
+// `selectable="long-press"`. What shows is decided in CSS by the same media
+// query (so server markup and the first paint are right on every device);
+// JS only needs it for what a tap and a hold do.
+const longPressMode = computed(() => props.selectable === 'long-press')
+const isTouch = useMediaQuery('(hover: none) and (pointer: coarse)')
+const longPress = computed(() => longPressMode.value && isTouch.value)
+
 provideListContext({
   divider: computed(() => props.divider ?? (props.columns ? 'full' : 'inset')),
   selectable: computed(() => !!props.selectable),
+  longPress,
+  tapToggles: computed(() => !longPress.value || selection.value.length > 0),
   rowHeight: computed(() => props.rowHeight),
   hasHeader,
   isSelected,
   toggleSelection,
+  selectedCount: computed(() => selection.value.length),
+  clearSelection,
   activatable,
   isActive,
   activate,
-  setAllValues,
+  addRowValues,
   selectAllState,
   toggleSelectAll,
+  selectAllCount: computed(() => allValues.value.size),
 })
 </script>

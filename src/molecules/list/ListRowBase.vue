@@ -1,20 +1,25 @@
 <template>
   <NativeElement
+    ref="row"
     :tag="tag"
     data-slot="list-row"
     :role="context?.hasHeader.value ? 'row' : 'listitem'"
     :data-interactive="interactive || undefined"
+    :data-hoverable="hoverable || undefined"
     :data-selected="selected || undefined"
+    :data-pressed="pressed || undefined"
     :data-state="active ? 'active' : 'inactive'"
     :aria-current="active || undefined"
     :type="tag === 'button' ? 'button' : undefined"
     :class="[
-      interactive && 'cursor-pointer select-none sm:rounded-[10px]',
+      interactive && 'cursor-pointer select-none',
+      (interactive || hoverable) && 'rounded-[10px]',
       // The open row keeps the pressed surface; no hover wash on it, so
       // pointing at it doesn't read as de-selecting it.
       active
         ? 'bg-surface-gray-2'
-        : interactive && 'active:bg-surface-gray-2 sm:hover:bg-surface-gray-1',
+        : (interactive || hoverable) &&
+          'active:bg-surface-gray-2 sm:hover:bg-surface-gray-1',
     ]"
   >
     <slot />
@@ -58,9 +63,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineComponent, h } from 'vue'
+import { computed, defineComponent, h, useTemplateRef } from 'vue'
 import Checkbox from '../../components/Checkbox/Checkbox.vue'
 import { useListContext } from './list-context'
+import { useRowLongPress } from './useRowLongPress'
 
 // `<component :is="'button'">` resolves the string through the consumer app's
 // component registry (capitalized to 'Button'), so an app that globally
@@ -76,6 +82,7 @@ const NativeElement = defineComponent({
 const props = defineProps<{
   tag: 'a' | 'button' | 'div'
   value?: string
+  hoverable?: boolean
 }>()
 
 const context = useListContext()
@@ -95,6 +102,12 @@ const active = computed(
 )
 const interactive = computed(
   () => props.tag !== 'div' || selectable.value || active.value,
+)
+
+const { pressed } = useRowLongPress(
+  useTemplateRef('row'),
+  () => props.value,
+  context,
 )
 
 function toggle() {
