@@ -6,7 +6,7 @@ Built on Vue 3, TailwindCSS, Headless UI, reka-ui, TipTap, echarts, and lucide i
 
 Three cross-cutting conventions to know before reading anything else:
 
-- **Not everything is on the root entry.** The package ships one export per family: `frappe-ui` (components, data fetching, utilities), `frappe-ui/list`, `frappe-ui/charts`, `frappe-ui/editor`, `frappe-ui/code-editor`, `frappe-ui/experimental`, `frappe-ui/icons`, `frappe-ui/tailwind`, `frappe-ui/vite`, `frappe-ui/vitepress`, `frappe-ui/style.css`. Importing a list or a chart from `'frappe-ui'` does not resolve.
+- **Not everything is on the root entry.** The package ships one export per family: `frappe-ui` (components, data fetching, utilities), `frappe-ui/list`, `frappe-ui/kanban`, `frappe-ui/charts`, `frappe-ui/editor`, `frappe-ui/code-editor`, `frappe-ui/experimental`, `frappe-ui/icons`, `frappe-ui/tailwind`, `frappe-ui/vite`, `frappe-ui/vitepress`, `frappe-ui/style.css`. Importing a list or a chart from `'frappe-ui'` does not resolve.
 - **Color = `variant` + `theme`.** `variant` is visual style (`solid | subtle | outline | ghost`); `theme` is color tone (`gray | blue | red | green | …`). No `intent` / `severity` / `appearance` axis.
 - **Icons are CSS classes.** Render as `<span class="lucide-<name> size-4" aria-hidden="true" />`. Frappe-ui props that accept icons take the namespaced string `"lucide-edit"`.
 
@@ -52,7 +52,6 @@ All from the `frappe-ui` root entry.
 - [HoverCard](https://ui.frappe.io/docs/components/hovercard): floating panel on pointer rest or focus, for profile and link previews. Sighted-only context.
 - [Icon](https://ui.frappe.io/docs/components/icon): renders one icon from any accepted form (a `lucide-*` string, an emoji, or a component). Most components take an icon prop and render it through `Icon` internally.
 - [ItemListRow](https://ui.frappe.io/docs/components/itemlistrow): single-row list item primitive.
-- [Kanban](https://ui.frappe.io/docs/components/kanban): board of stage columns with a count each; `:columns`, `:items` grouped by `group-by`, `@move` `{ item, from, to, index }` or `v-model:items`; `#card`, `#column-header`, `#column-footer`, `#empty`; pointer, touch and keyboard moves; `loading` and `disabled`.
 - [KeyboardShortcut](https://ui.frappe.io/docs/components/keyboardshortcut): renders a combo such as `Mod+K` as styled keys; `Mod` resolves per platform.
 - [KeyboardShortcutsDialog](https://ui.frappe.io/docs/components/keyboardshortcutsdialog): lists every shortcut registered with `useKeyboardShortcut`. Mount once, bind `v-model:open`; it has no trigger of its own.
 - [LoadingText](https://ui.frappe.io/docs/components/loadingtext): Spinner with a label, for inline "Loading…" states.
@@ -62,6 +61,7 @@ All from the `frappe-ui` root entry.
 - [Password](https://ui.frappe.io/docs/components/password): masked input with show/hide.
 - [Popover](https://ui.frappe.io/docs/components/popover): anchored floating panel; `v-model:open`, a `#trigger` slot and the default slot for the body, positioned with `side` + `align`. The v0 `#target` / `#body` slots and `placement` are gone.
 - [Progress](https://ui.frappe.io/docs/components/progress): linear progress bar.
+- [PullToRefresh](https://ui.frappe.io/docs/components/pulltorefresh): touch scroll area that calls `@refresh` on a pull down from the top and keeps a spinner until the returned promise settles; hint text via `pullText`/`releaseText`/`refreshingText`.
 - [Radio](https://ui.frappe.io/docs/components/radio): single choice from a set; `RadioGroup` owns the value, each `Radio` declares one.
 - [Rating](https://ui.frappe.io/docs/components/rating): star-rating input.
 - [ScrollArea](https://ui.frappe.io/docs/components/scrollarea): styled cross-browser scroll container with overlay scrollbars. A general primitive, not app-shell specific.
@@ -113,6 +113,7 @@ Eleven chart components on the `frappe-ui/charts` subpath, drawn with echarts. P
 - [Editor](https://ui.frappe.io/docs/molecules/editor): TipTap-based rich editor, from the `frappe-ui/editor` subpath (heavy, and not SSR-safe, so use only when needed).
 - [CodeEditor](https://ui.frappe.io/docs/molecules/code-editor): CodeMirror 6 family, from the `frappe-ui/code-editor` subpath: the `useCodeEditor` engine, a renderless `CodeEditor`, `CodeEditorContent`, the `CodeKit` bundle, and `loadLanguage` for the ten optional `@codemirror/lang-*` peers. Renderless: the label, the field chrome and the expand affordance belong to the app.
 - [List](https://ui.frappe.io/docs/molecules/list): the list family, from the `frappe-ui/list` subpath: `List`, `ListHeader`, `ListHeaderCell`, `ListHeaderCellSort`, `ListRows`, `ListRow`, `ListCell`, `ListGroup`. Feed or table mode.
+- [Kanban](https://ui.frappe.io/docs/molecules/kanban): board of stage columns with a count each, from the `frappe-ui/kanban` subpath, built from parts: `Kanban` (`:items` grouped by `group-by`, `variant` `ghost` (default, columns wash on hover) or `subtle` (gray columns), `@move` `{ item, from, to, index }` or `v-model:items`, `@activate`) > `KanbanColumn` (`value`, `label`, `color` or `icon`; `#header-actions`, `#header`, `#footer`) > `KanbanCards` (`v-slot="{ item, index }"`, `#empty`) > `KanbanCard :item` (card box, content in its slot); pointer, touch and keyboard moves; `loading` and `disabled`.
 
 ## Foundations
 
