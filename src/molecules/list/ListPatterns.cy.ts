@@ -286,6 +286,62 @@ describe('ListRows empty slot', () => {
   })
 })
 
+// Keep this above every test that calls `setTouch`: on a machine without a
+// mouse, as in CI, turning touch off again leaves hover fills switched off.
+describe('ListRow hoverable', () => {
+  function mountRows(hoverable: boolean) {
+    cy.mount({
+      render: () =>
+        h(List, () =>
+          ['1', '2', '3'].map((id) =>
+            h(ListRow, { key: id, hoverable }, () => [
+              h(ListCell, () => 'Lead'),
+              h(ListCell, () => `Row ${id}`),
+              h(ListCell, () => 'Trail'),
+            ]),
+          ),
+        ),
+    })
+  }
+
+  it('gives a static row the hover fill, inset and divider hiding', () => {
+    // Hover fills need a mouse, which CI only pretends to have.
+    cy.window().then((win) =>
+      expect(win.matchMedia('(hover: hover)').matches, 'has a mouse').to.equal(
+        true,
+      ),
+    )
+    // The hover fill starts at `sm`.
+    cy.viewport(1024, 600)
+    mountRows(true)
+    cy.get('[data-slot=list-row]').eq(1).should('match', 'div')
+    cy.get('[data-slot=list-row]')
+      .eq(1)
+      .should('not.have.attr', 'data-interactive')
+    cy.get('[data-slot=list-row]').eq(1).should('have.attr', 'data-hoverable')
+    cy.get('[data-slot=list-row]')
+      .eq(1)
+      .should('have.css', 'padding-inline-start', '12px')
+    pointer('mouseMoved', '[data-slot=list-row]:eq(1)')
+    cy.get('[data-slot=list-row]')
+      .eq(1)
+      .should('not.have.css', 'background-color', 'rgba(0, 0, 0, 0)')
+    cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'opacity', '0')
+    cy.get('[data-slot=list-divider]').eq(2).should('have.css', 'opacity', '0')
+    pointerAt(0, 0)
+  })
+
+  it('leaves a plain static row alone', () => {
+    mountRows(false)
+    pointer('mouseMoved', '[data-slot=list-row]:eq(1)')
+    cy.get('[data-slot=list-row]')
+      .eq(1)
+      .should('have.css', 'background-color', 'rgba(0, 0, 0, 0)')
+    cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'opacity', '1')
+    pointerAt(0, 0)
+  })
+})
+
 describe('ListCell reveal="hover"', () => {
   function mountReveal() {
     cy.mount({
@@ -358,54 +414,6 @@ describe('ListCell reveal="hover"', () => {
     mountReveal()
     cy.get('[data-testid=reveal-1]').should('have.css', 'opacity', '1')
     setTouch(false)
-  })
-})
-
-describe('ListRow hoverable', () => {
-  function mountRows(hoverable: boolean) {
-    cy.mount({
-      render: () =>
-        h(List, () =>
-          ['1', '2', '3'].map((id) =>
-            h(ListRow, { key: id, hoverable }, () => [
-              h(ListCell, () => 'Lead'),
-              h(ListCell, () => `Row ${id}`),
-              h(ListCell, () => 'Trail'),
-            ]),
-          ),
-        ),
-    })
-  }
-
-  it('gives a static row the hover fill, inset and divider hiding', () => {
-    // The hover fill starts at `sm`.
-    cy.viewport(1024, 600)
-    mountRows(true)
-    cy.get('[data-slot=list-row]').eq(1).should('match', 'div')
-    cy.get('[data-slot=list-row]')
-      .eq(1)
-      .should('not.have.attr', 'data-interactive')
-    cy.get('[data-slot=list-row]').eq(1).should('have.attr', 'data-hoverable')
-    cy.get('[data-slot=list-row]')
-      .eq(1)
-      .should('have.css', 'padding-inline-start', '12px')
-    pointer('mouseMoved', '[data-slot=list-row]:eq(1)')
-    cy.get('[data-slot=list-row]')
-      .eq(1)
-      .should('not.have.css', 'background-color', 'rgba(0, 0, 0, 0)')
-    cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'opacity', '0')
-    cy.get('[data-slot=list-divider]').eq(2).should('have.css', 'opacity', '0')
-    pointerAt(0, 0)
-  })
-
-  it('leaves a plain static row alone', () => {
-    mountRows(false)
-    pointer('mouseMoved', '[data-slot=list-row]:eq(1)')
-    cy.get('[data-slot=list-row]')
-      .eq(1)
-      .should('have.css', 'background-color', 'rgba(0, 0, 0, 0)')
-    cy.get('[data-slot=list-divider]').eq(1).should('have.css', 'opacity', '1')
-    pointerAt(0, 0)
   })
 })
 
@@ -761,9 +769,7 @@ describe('List selectable="long-press"', () => {
 // the real pointer through the Chrome DevTools Protocol (as Checkbox.cy.ts).
 type MouseEventType = 'mouseMoved'
 
-// Moves again until the element is hovered: after `cy.viewport` the frame can
-// still be resizing, so the first move may land beside it.
-function pointer(type: MouseEventType, selector: string, tries = 20) {
+function pointer(type: MouseEventType, selector: string) {
   cy.get(selector).then(($el) => {
     const frame = window.top!.document.querySelector('iframe.aut-iframe')!
     const frameRect = frame.getBoundingClientRect()
@@ -773,12 +779,6 @@ function pointer(type: MouseEventType, selector: string, tries = 20) {
       frameRect.left + (rect.left + rect.width / 4) * scale,
       frameRect.top + (rect.top + rect.height / 2) * scale,
     )
-  })
-  cy.get(selector).then(($el) => {
-    if ($el[0].matches(':hover')) return
-    expect(tries, 'tries left to hover').to.be.greaterThan(0)
-    cy.wait(50)
-    pointer(type, selector, tries - 1)
   })
 }
 
