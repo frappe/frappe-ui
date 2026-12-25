@@ -1,5 +1,6 @@
 import { ref, h, defineComponent } from 'vue'
 import Dialog from './Dialog.vue'
+import Alert from '../Alert/Alert.vue'
 import Button from '../Button/Button.vue'
 import Dropdown from '../Dropdown/Dropdown.vue'
 import { _resetWarnUnsupportedIconObject } from '../../utils/iconString'
@@ -566,6 +567,42 @@ describe('Dialog', () => {
       'have.class',
       'bg-surface-gray-2',
     )
+  })
+
+  // ---- Surface -----------------------------------------------------------
+
+  describe('surface', () => {
+    const setTheme = (theme: string) =>
+      cy.document().then((doc) => {
+        doc.documentElement.setAttribute('data-theme', theme)
+      })
+
+    // In a hook, so a failing test cannot leave dark mode on for the next one.
+    afterEach(() => {
+      cy.document().then((doc) => {
+        doc.documentElement.removeAttribute('data-theme')
+      })
+    })
+
+    for (const theme of ['light', 'dark']) {
+      for (const bare of [false, true]) {
+        it(`keeps an Alert visible in ${theme} mode${bare ? ' when bare' : ''}`, () => {
+          setTheme(theme)
+          cy.mount(Dialog, {
+            props: { open: true, bare, title: bare ? undefined : 'Heads up' },
+            slots: { default: () => h(Alert, { title: 'Payment failed' }) },
+          })
+
+          cy.get('[role=dialog] [role=status]').then(($alert) => {
+            // The nearest painted surface: the panel, or the body over it.
+            const surface = $alert.parent().closest('[class*=bg-surface]')
+            expect(surface.css('background-color')).not.to.eq(
+              $alert.css('background-color'),
+            )
+          })
+        })
+      }
+    }
   })
 
   // ---- Escape ------------------------------------------------------------
