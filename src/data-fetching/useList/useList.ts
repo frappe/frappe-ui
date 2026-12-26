@@ -263,7 +263,8 @@ export function useList<T extends { name: string }>(
   })
 
   const setValueAction = useAction<T, Partial<T> & { name: string }>({
-    url: ({ name }) => `/api/v2/document/${doctype}/${name}`,
+    url: ({ name }) =>
+      `/api/v2/document/${doctype}/${encodeURIComponent(name)}`,
     method: 'PUT',
     baseUrl,
     key: ({ name }) => name,
@@ -292,7 +293,8 @@ export function useList<T extends { name: string }>(
   type DeleteParams = { name: string }
 
   const deleteAction = useAction<DeleteResponse, DeleteParams>({
-    url: ({ name }) => `/api/v2/document/${doctype}/${name}`,
+    url: ({ name }) =>
+      `/api/v2/document/${doctype}/${encodeURIComponent(name)}`,
     method: 'DELETE',
     baseUrl,
     key: ({ name }) => name,
