@@ -5,7 +5,7 @@
     covers a bottom border of the header's own content (column labels) instead
     of doubling it. It sits inside the side padding to line up with the rows.
   -->
-  <div class="shrink-0 px-[4.4rem] pt-10">
+  <div class="shrink-0 px-4 pt-10 sm:px-[4.4rem]">
     <div
       class="relative after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:border-b after:border-transparent after:transition-colors data-[scrolled]:after:border-outline-gray-2"
       :data-scrolled="scrolled || undefined"

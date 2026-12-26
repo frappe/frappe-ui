@@ -157,6 +157,15 @@ describe('SettingsDialog', () => {
     })
   })
 
+  it('keeps the sidebar and panel inside the dialog width on phones', () => {
+    cy.viewport(390, 844)
+    cy.mount(Harness)
+    cy.get('[role=dialog]').should(($dialog) => {
+      const dialog = $dialog[0]
+      expect(dialog.scrollWidth).to.equal(dialog.clientWidth)
+    })
+  })
+
   it('shows the first tab content by default', () => {
     cy.mount(Harness)
     cy.get('[role=dialog] .tab-panel').should('have.text', 'Profile content')
