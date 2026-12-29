@@ -150,4 +150,16 @@ describe('BottomSheet', () => {
     cy.then(() => (open.value = false))
     cy.get('@afterLeave').should('have.been.called')
   })
+
+  it('overlaps the block under it, so a pulled-up sheet shows no seam', () => {
+    const { Harness, open } = harness()
+    cy.mount(Harness)
+    cy.then(() => (open.value = true))
+
+    cy.get('[role="dialog"]').then(($sheet) => {
+      const sheet = $sheet[0]
+      const top = parseFloat(getComputedStyle(sheet, '::after').top)
+      expect(top).to.be.closeTo(sheet.offsetHeight - 1, 0.5)
+    })
+  })
 })
