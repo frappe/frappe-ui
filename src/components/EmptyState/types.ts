@@ -8,11 +8,11 @@ export interface EmptyStateProps {
   description?: string
 
   /**
-   * Icon shown in a circle above the title. Supported forms:
+   * Icon shown in a tile above the title. Supported forms:
    * - `lucide-*` string
    * - emoji / symbol string
    * - Vue component
-   * Any other string is unsupported: it shows no circle and warns once in
+   * Any other string is unsupported: it shows no tile and warns once in
    * dev. The `#icon` slot replaces it.
    */
   icon?: string | Component
@@ -22,7 +22,7 @@ export interface EmptyStateProps {
 }
 
 export interface EmptyStateSlots {
-  /** Content of the circle above the title (an illustration or an Avatar); replaces `icon` */
+  /** Content of the tile above the title (an illustration or an Avatar); replaces `icon` */
   icon?: () => any
 
   /** Buttons under the description, centered and wrapping */

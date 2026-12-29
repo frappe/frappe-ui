@@ -11,7 +11,7 @@
     <span
       v-if="hasIcon"
       data-slot="icon"
-      class="mx-auto mb-3 grid size-9 place-items-center rounded-full bg-surface-gray-2 text-ink-gray-5"
+      class="mx-auto mb-3 grid size-9 place-items-center rounded-6 bg-surface-gray-2 text-ink-gray-5"
       aria-hidden="true"
     >
       <slot name="icon">
@@ -55,13 +55,13 @@ const props = withDefaults(defineProps<EmptyStateProps>(), {
 defineSlots<EmptyStateSlots>()
 const slots = useSlots()
 
-// An unsupported string never reaches Icon (no circle is drawn for it), so
+// An unsupported string never reaches Icon (no tile is drawn for it), so
 // warn here instead.
 watchEffect(() => {
   warnUnsupportedIconString('EmptyState', 'icon', props.icon)
 })
 
-// The circle shows only for something Icon can draw, or for the #icon slot.
+// The tile shows only for something Icon can draw, or for the #icon slot.
 const hasIcon = computed(() => {
   if (slots.icon) return true
   if (typeof props.icon === 'string')

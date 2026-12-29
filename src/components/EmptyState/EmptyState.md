@@ -47,7 +47,7 @@ centered, so long copy stays readable at any container width.
 ### Icon
 
 `icon` takes a `lucide-*` string, an emoji or a component, the same as Button's
-`icon`. The `#icon` slot replaces the content of the circle, for an illustration
+`icon`. The `#icon` slot replaces the content of the tile, for an illustration
 or an `Avatar`. The icon is decorative and hidden from screen readers.
 
 ### Actions

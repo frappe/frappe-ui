@@ -44,7 +44,7 @@ describe('<EmptyState />', () => {
     cy.get('[data-slot="icon"]').should('have.text', '📦')
   })
 
-  it('draws no circle for an unsupported icon string', () => {
+  it('draws no tile for an unsupported icon string', () => {
     cy.mount(EmptyState, { props: { title: 'x', icon: 'database' } })
     cy.get('[data-slot="icon"]').should('not.exist')
     cy.contains('database').should('not.exist')

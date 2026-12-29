@@ -19,7 +19,7 @@
   },
   {
     name: 'icon',
-    description: 'Icon shown in a circle above the title. Supported forms:\n- `lucide-*` string\n- emoji / symbol string\n- Vue component\nAny other string is unsupported: it shows no circle and warns once in\ndev. The `#icon` slot replaces it.',
+    description: 'Icon shown in a tile above the title. Supported forms:\n- `lucide-*` string\n- emoji / symbol string\n- Vue component\nAny other string is unsupported: it shows no tile and warns once in\ndev. The `#icon` slot replaces it.',
     required: false,
     type: 'string | Component'
   },
@@ -35,7 +35,7 @@
   const slotsData = [
   {
     name: 'icon',
-    description: 'Content of the circle above the title (an illustration or an Avatar); replaces `icon`',
+    description: 'Content of the tile above the title (an illustration or an Avatar); replaces `icon`',
     type: 'any'
   },
   {
