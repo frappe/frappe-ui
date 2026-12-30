@@ -146,6 +146,12 @@
     description: 'Horizontal alignment of the header content. `\'end\'` right-aligns the cell\n(for numeric/right-aligned columns) *and* moves the sort glyph to the\nleading side, so the label stays flush with the column\'s right edge and\nlines up with the values below. Defaults to `\'start\'`.',
     required: false,
     type: '"start" | "end"'
+  },
+  {
+    name: 'tooltip',
+    description: 'Tooltip text of the sort button, for an app that translates it. Defaults\nto "Order by" and the column label. An empty string shows no tooltip.',
+    required: false,
+    type: 'string'
   }
 ]
 

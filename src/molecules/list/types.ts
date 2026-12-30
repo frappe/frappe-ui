@@ -116,4 +116,10 @@ export interface ListHeaderCellSortProps {
    * lines up with the values below. Defaults to `'start'`.
    */
   align?: 'start' | 'end'
+
+  /**
+   * Tooltip text of the sort button, for an app that translates it. Defaults
+   * to "Order by" and the column label. An empty string shows no tooltip.
+   */
+  tooltip?: string
 }

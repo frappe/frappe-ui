@@ -315,7 +315,7 @@ The parts:
 - `ListRows` — props `{ items: T[], rowKey?: string | ((item, index) => PropertyKey), virtual?: boolean, overscan?: number }`. Height comes from `List.rowHeight`. Its scoped slot gives `{ item, index, value, selected, active }`. `rowKey` defaults to the item's `name`, then `id`, then the index.
 - `ListCell` — default slot only.
 - `ListHeaderCell` — **the column label goes in the default slot**, not a prop. Optional `#prefix` / `#suffix`.
-- `ListHeaderCellSort` — props `{ direction?: 'asc' | 'desc' | null, align?: 'start' | 'end' }`, emits `click`, label in the default slot, scoped `#sort-indicator="{ direction }"` for a custom glyph. It is controlled: sort state and comparators are app code; `align="end"` keeps the indicator on the leading edge.
+- `ListHeaderCellSort` — props `{ direction?: 'asc' | 'desc' | null, align?: 'start' | 'end', tooltip?: string }`, emits `click`, label in the default slot, scoped `#sort-indicator="{ direction }"` for a custom glyph. It is controlled: sort state and comparators are app code; `align="end"` keeps the indicator on the leading edge.
 - `ListHeader` — default slot holds the header cells. Its presence flips the list into table semantics; there is no mode prop.
 - `ListGroup` — props `{ label?: string, sticky?: boolean }`, slots `#label` and default.
 - `ListRowBase` hooks — `data-state="active|inactive"`; boolean `data-selected` and `data-interactive`. Active and selected are independent.

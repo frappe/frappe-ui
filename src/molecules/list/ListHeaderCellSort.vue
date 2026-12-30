@@ -102,7 +102,9 @@ const label = ref('')
 onMounted(() => {
   label.value = buttonEl.value?.textContent?.trim() ?? ''
 })
-const tooltipText = computed(() =>
-  label.value ? `Order by ${label.value.toLowerCase()}` : undefined,
+const tooltipText = computed(
+  () =>
+    props.tooltip ??
+    (label.value ? `Order by ${label.value.toLowerCase()}` : undefined),
 )
 </script>
