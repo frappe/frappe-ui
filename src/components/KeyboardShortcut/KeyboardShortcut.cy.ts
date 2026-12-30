@@ -7,8 +7,10 @@ describe('<KeyboardShortcut />', () => {
     cy.contains('K').should('exist')
   })
 
-  it('renders bg chip style with kbd elements', () => {
-    cy.mount(KeyboardShortcut, { props: { combo: 'Mod+Shift+K', bg: true } })
+  it('renders subtle chips with kbd elements', () => {
+    cy.mount(KeyboardShortcut, {
+      props: { combo: 'Mod+Shift+K', variant: 'subtle' },
+    })
     cy.get('kbd').should('have.length', 3)
   })
 
@@ -59,7 +61,7 @@ describe('<KeyboardShortcut />', () => {
       2,
     )
 
-    cy.mount(KeyboardShortcut, { props: { combo: 'Mod+K', bg: true } })
+    cy.mount(KeyboardShortcut, { props: { combo: 'Mod+K', variant: 'subtle' } })
     cy.get('[data-slot=keyboard-shortcut]').should(
       'have.attr',
       'data-bg',
@@ -90,7 +92,7 @@ describe('<KeyboardShortcut />', () => {
 
   it('drops the non-modifier icons when useIcons is false, in both modes', () => {
     cy.mount(KeyboardShortcut, {
-      props: { combo: 'Mod+Enter', bg: true, useIcons: false },
+      props: { combo: 'Mod+Enter', variant: 'subtle', useIcons: false },
     })
     cy.get('[data-slot=key]').last().should('contain.text', '\u21b5')
     cy.get('[data-slot=key] .lucide-corner-down-left').should('not.exist')
@@ -100,7 +102,7 @@ describe('<KeyboardShortcut />', () => {
       .should('exist')
 
     cy.mount(KeyboardShortcut, {
-      props: { combo: 'Mod+Enter', bg: true, useIcons: true },
+      props: { combo: 'Mod+Enter', variant: 'subtle', useIcons: true },
     })
     cy.get('[data-slot=key] .lucide-corner-down-left').should('exist')
   })

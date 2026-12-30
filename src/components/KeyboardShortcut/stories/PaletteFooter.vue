@@ -20,7 +20,7 @@ const hints = [
       <KeyboardShortcut
         :combo="hint.combo"
         :alt-combos="hint.altCombos"
-        bg
+        variant="subtle"
       />
       <span>{{ hint.label }}</span>
     </div>

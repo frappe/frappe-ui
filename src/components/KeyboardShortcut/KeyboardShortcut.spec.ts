@@ -7,6 +7,8 @@ import {
   parseCombo,
   spellOut,
 } from '../../utils/keyboardShortcutCombo'
+import { _resetResolvePropValue } from '../../utils/resolvePropValue'
+import { _resetWarnDeprecated } from '../../utils/warnDeprecated'
 
 function render(props: Record<string, unknown>): HTMLElement {
   const host = document.createElement('div')
@@ -22,7 +24,11 @@ function keys(host: HTMLElement): string[] {
   )
 }
 
-beforeEach(() => _resetComboWarnings())
+beforeEach(() => {
+  _resetComboWarnings()
+  _resetResolvePropValue()
+  _resetWarnDeprecated()
+})
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -131,12 +137,10 @@ describe('parseCombo', () => {
 
 describe('<KeyboardShortcut />', () => {
   it('renders the grammar key names as chips', () => {
-    expect(keys(render({ combo: 'Mod+Shift+Digit1', bg: true }))).toEqual([
-      'Ctrl',
-      'Shift',
-      '1',
-    ])
-    expect(keys(render({ combo: 'Slash', bg: true }))).toEqual(['/'])
+    expect(
+      keys(render({ combo: 'Mod+Shift+Digit1', variant: 'subtle' })),
+    ).toEqual(['Ctrl', 'Shift', '1'])
+    expect(keys(render({ combo: 'Slash', variant: 'subtle' }))).toEqual(['/'])
   })
 
   it('names the alternatives once, on a role that replaces the subtree', () => {
@@ -160,7 +164,7 @@ describe('<KeyboardShortcut />', () => {
     // ones the chips carried were the glyph, not the word: `↵`, not `Enter`.
     for (const props of [
       { combo: 'Mod+Shift+Alt+Enter' },
-      { combo: 'Mod+Shift+Alt+Enter', bg: true },
+      { combo: 'Mod+Shift+Alt+Enter', variant: 'subtle' },
     ]) {
       const host = render(props)
       expect(host.querySelectorAll('[data-slot=key] [role=img]').length).toBe(0)
@@ -177,15 +181,19 @@ describe('<KeyboardShortcut />', () => {
     expect(root?.hasAttribute('aria-label')).toBe(false)
   })
 
-  it('honours useIcons in bg mode, for the keys the prop names', () => {
-    const withIcons = render({ combo: 'Mod+Enter', bg: true, useIcons: true })
+  it('honours useIcons on chips, for the keys the prop names', () => {
+    const withIcons = render({
+      combo: 'Mod+Enter',
+      variant: 'subtle',
+      useIcons: true,
+    })
     expect(
       withIcons.querySelector('[data-slot=key] .lucide-corner-down-left'),
     ).not.toBe(null)
 
     const withoutIcons = render({
       combo: 'Mod+Enter',
-      bg: true,
+      variant: 'subtle',
       useIcons: false,
     })
     expect(
@@ -265,7 +273,7 @@ describe('<KeyboardShortcut />', () => {
     expect(plus({ showPlus: false })).toBe(0)
   })
 
-  it('marks the bg variant with data-bg', () => {
+  it('marks the subtle variant with data-bg', () => {
     const plain = render({ combo: 'Mod+K' })
     expect(
       plain
@@ -273,11 +281,102 @@ describe('<KeyboardShortcut />', () => {
         ?.hasAttribute('data-bg'),
     ).toBe(false)
 
-    const bg = render({ combo: 'Mod+K', bg: true })
+    const bg = render({ combo: 'Mod+K', variant: 'subtle' })
     expect(
       bg
         .querySelector('[data-slot=keyboard-shortcut]')
         ?.getAttribute('data-bg'),
     ).toBe('true')
+  })
+
+  it('draws subtle and outline as chips, and ghost as plain glyphs', () => {
+    const root = (props: Record<string, unknown>) =>
+      render({ combo: 'Mod+K', ...props }).querySelector(
+        '[data-slot=keyboard-shortcut]',
+      )!
+    const chip = (props: Record<string, unknown>) =>
+      render({ combo: 'K', ...props }).querySelector('kbd')
+
+    expect(chip({})).toBeNull()
+    expect(chip({ variant: 'ghost' })).toBeNull()
+    expect(chip({ variant: 'subtle' })!.classList).toContain(
+      'bg-surface-gray-2',
+    )
+    expect(chip({ variant: 'outline' })!.classList).toContain('border')
+    expect(chip({ variant: 'outline' })!.classList).not.toContain(
+      'bg-surface-gray-2',
+    )
+    expect(root({}).getAttribute('data-variant')).toBe('ghost')
+    expect(root({ variant: 'outline' }).getAttribute('data-variant')).toBe(
+      'outline',
+    )
+  })
+
+  it('sizes chips with size, in the sans font and ink-gray-5', () => {
+    const chip = (props: Record<string, unknown>) =>
+      render({ combo: 'K', variant: 'subtle', ...props }).querySelector('kbd')!
+        .classList
+
+    expect(chip({})).toContain('h-5')
+    expect(chip({ size: 'sm' })).toContain('h-4')
+    expect(chip({ size: 'lg' })).toContain('h-6')
+    expect(chip({ size: 'sm' })).toContain('text-2xs')
+    expect(chip({})).toContain('text-xs')
+    expect(chip({ size: 'lg' })).toContain('text-sm')
+    for (const size of ['sm', 'md', 'lg']) {
+      expect(chip({ size })).toContain('font-[inherit]')
+      expect(chip({ size })).toContain('text-ink-gray-5')
+    }
+    expect(
+      render({ combo: 'K', variant: 'outline', size: 'sm' })
+        .querySelector('[data-slot=keyboard-shortcut]')!
+        .getAttribute('data-size'),
+    ).toBe('sm')
+  })
+
+  it('sizes ghost text and icons with size, md unchanged', () => {
+    const ghost = (size?: string) =>
+      render({ combo: 'Shift+K', ...(size && { size }) }).querySelector(
+        '[data-slot=keyboard-shortcut]',
+      )!
+    expect(ghost().classList).toContain('text-sm')
+    expect(ghost().querySelector('.lucide-arrow-big-up')!.classList).toContain(
+      'size-3',
+    )
+    expect(ghost('sm').classList).toContain('text-xs')
+    expect(ghost('lg').classList).toContain('text-base')
+    expect(
+      ghost('lg').querySelector('.lucide-arrow-big-up')!.classList,
+    ).toContain('size-3.5')
+    expect(ghost('lg').getAttribute('data-size')).toBe('lg')
+  })
+
+  it('falls back to defaults for unknown variant and size values', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(
+      render({ combo: 'K', variant: 'solid' }).querySelector('kbd'),
+    ).toBeNull()
+    expect(
+      render({ combo: 'K', variant: 'subtle', size: 'xl' }).querySelector(
+        'kbd',
+      )!.classList,
+    ).toContain('h-5')
+    expect(warn).toHaveBeenCalled()
+  })
+
+  it('keeps bg working as variant="subtle" and warns that it is deprecated', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const host = render({ combo: 'K', bg: true })
+    expect(host.querySelector('kbd')!.classList).toContain('bg-surface-gray-2')
+    expect(host.querySelector('kbd')!.classList).toContain('h-6')
+    expect(
+      render({ combo: 'K', bg: true, size: 'sm' }).querySelector('kbd')!
+        .classList,
+    ).toContain('h-4')
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('bg'))
+    expect(
+      render({ combo: 'K', bg: true, variant: 'outline' }).querySelector('kbd')!
+        .classList,
+    ).toContain('border')
   })
 })

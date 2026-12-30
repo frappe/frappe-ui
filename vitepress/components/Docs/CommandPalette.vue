@@ -260,13 +260,13 @@ const onFilterKeydown = (e: KeyboardEvent) => {
               <KeyboardShortcut
                 :combo="hint.combo"
                 :alt-combos="hint.altCombos"
-                bg
+                variant="subtle"
               />
               <span class="whitespace-nowrap">{{ hint.label }}</span>
             </div>
           </div>
           <div class="flex items-center gap-1.5">
-            <KeyboardShortcut combo="Mod+K" bg />
+            <KeyboardShortcut combo="Mod+K" variant="subtle" />
             <span class="whitespace-nowrap">to open</span>
           </div>
         </div>

@@ -76,7 +76,7 @@
                 <KeyboardShortcut
                   :combo="shortcut.combo"
                   :alt-combos="shortcut.altCombos"
-                  bg
+                  variant="subtle"
                 />
               </div>
             </div>
