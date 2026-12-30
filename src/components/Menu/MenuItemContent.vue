@@ -11,6 +11,7 @@ import Switch from '../Switch/Switch.vue'
 import MenuRenderContent from './MenuRenderContent.vue'
 import type { MenuOption } from './types'
 import { menuClasses, getMenuIconColor, getMenuTextColor } from './utils'
+import Badge from '../Badge/Badge.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -184,27 +185,47 @@ function handleSwitchChange(value: boolean) {
     </template>
 
     <template #suffix>
-      <MenuRenderContent v-if="hasUserSuffix" :content="userSuffixContent" />
-      <MenuRenderContent
-        v-else-if="hasItemSlotsSuffix"
-        :content="itemSlotsSuffixContent"
-      />
-      <Switch
-        v-else-if="trailing === 'switch'"
-        class="ms-auto"
-        :disabled="item.disabled"
-        :model-value="item.switchValue || false"
-        @update:model-value="handleSwitchChange"
-      />
-      <span
-        v-else-if="trailing === 'submenu'"
-        :class="[
-          'lucide-chevron-right rtl:rotate-180',
-          menuClasses.chevronIcon,
-          getMenuIconColor(item),
-        ]"
-        aria-hidden="true"
-      />
+      <div
+        v-if="
+          item.badge ||
+          hasUserSuffix ||
+          hasItemSlotsSuffix ||
+          trailing !== 'none'
+        "
+        class="flex items-center gap-2"
+      >
+        <Badge
+          v-if="item.badge"
+          :label="item.badge"
+          :theme="item.badgeTheme ?? 'gray'"
+          size="sm"
+        />
+
+        <MenuRenderContent v-if="hasUserSuffix" :content="userSuffixContent" />
+
+        <MenuRenderContent
+          v-else-if="hasItemSlotsSuffix"
+          :content="itemSlotsSuffixContent"
+        />
+
+        <Switch
+          v-else-if="trailing === 'switch'"
+          class="ms-auto"
+          :disabled="item.disabled"
+          :model-value="item.switchValue || false"
+          @update:model-value="handleSwitchChange"
+        />
+
+        <span
+          v-else-if="trailing === 'submenu'"
+          :class="[
+            'lucide-chevron-right rtl:rotate-180',
+            menuClasses.chevronIcon,
+            getMenuIconColor(item),
+          ]"
+          aria-hidden="true"
+        />
+      </div>
     </template>
   </ItemListRow>
 </template>

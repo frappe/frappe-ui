@@ -28,6 +28,14 @@ shortcut is a custom `shortcut` field on each item.
 
 <ComponentPreview name="Dropdown-Shortcuts" layout="stacked" />
 
+### Actions with badges
+
+Use `badge` to display additional information alongside an item label.
+Use `badgeTheme` to customize the badge color, which defaults to gray.
+Badges can appear alongside switches, submenu indicators, and custom suffixes.
+
+<ComponentPreview name="Dropdown-Badges" layout="stacked" />
+
 ### Share and move
 
 Groups of actions with nested submenus. "Share" opens a submenu, and "Invite
