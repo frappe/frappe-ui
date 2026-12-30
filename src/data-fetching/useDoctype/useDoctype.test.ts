@@ -440,4 +440,25 @@ describe('useDoctype overlapping submits', () => {
     await retry
     expect(user.runMethod.error).toBe(null)
   })
+
+  it('encodes the document name in setValue, delete and runDocMethod URLs', async () => {
+    let user = useDoctype<User>('User', { baseUrl })
+    const fetchSpy = vi.spyOn(global, 'fetch')
+
+    for (let name of ['A#1', 'A?x', 'A B', 'A%20B']) {
+      let encoded = encodeURIComponent(name)
+      await user.setValue.submit({ name, email: 'a@example.com' })
+      await user.delete.submit({ name })
+      await user.runDocMethod.submit({ name, method: 'archive' })
+
+      let urls = fetchSpy.mock.calls.splice(0).map(([requestUrl]) => requestUrl)
+      expect(urls).toEqual([
+        `${baseUrl}/api/v2/document/User/${encoded}`,
+        `${baseUrl}/api/v2/document/User/${encoded}`,
+        `${baseUrl}/api/v2/document/User/${encoded}/method/archive`,
+      ])
+    }
+
+    fetchSpy.mockRestore()
+  })
 })

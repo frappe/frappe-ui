@@ -886,4 +886,27 @@ describe('useList concurrency', () => {
     expect(users.error).toBeTruthy()
     expect(onError).toHaveBeenCalledOnce()
   })
+
+  it('encodes the document name in row setValue and delete URLs', async () => {
+    const users = useList<User>({
+      baseUrl,
+      doctype: 'User',
+      fields: ['name', 'email'],
+      immediate: false,
+      refetch: false,
+    })
+    const fetchSpy = vi.spyOn(global, 'fetch')
+
+    for (let name of ['A#1', 'A?x', 'A B', 'A%20B']) {
+      let encoded = encodeURIComponent(name)
+      await users.setValue.submit({ name, email: 'a@example.com' })
+      await users.delete.submit({ name })
+
+      for (let [requestUrl] of fetchSpy.mock.calls.splice(0)) {
+        expect(requestUrl).toBe(`${baseUrl}/api/v2/document/User/${encoded}`)
+      }
+    }
+
+    fetchSpy.mockRestore()
+  })
 })

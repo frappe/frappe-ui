@@ -635,4 +635,39 @@ describe('useDoc setValue is optimistic', () => {
     expect(user.doc!.email).toBe(undefined)
     expect(rowEmail()).toBe('old@example.com')
   })
+
+  it('encodes the document name in read, method, setValue and delete URLs', async () => {
+    server.use(
+      http.get(url('/api/v2/document/User/:name'), ({ params }) =>
+        HttpResponse.json({
+          data: { name: params.name, email: 'a@example.com' },
+        }),
+      ),
+    )
+    const fetchSpy = vi.spyOn(global, 'fetch')
+
+    for (let name of ['A#1', 'A?x', 'A B', 'A%20B']) {
+      let encoded = encodeURIComponent(name)
+      let user = useDoc({
+        baseUrl,
+        doctype: 'User',
+        name,
+        immediate: false,
+        methods: { archive: 'archive' },
+      }) as any
+
+      await user.fetch()
+      await user.archive.submit()
+      await user.setValue.submit({ email: 'a@example.com' })
+      await user.delete.submit()
+
+      for (let [requestUrl] of fetchSpy.mock.calls.splice(0)) {
+        expect(requestUrl).toContain(
+          `${baseUrl}/api/v2/document/User/${encoded}`,
+        )
+      }
+    }
+
+    fetchSpy.mockRestore()
+  })
 })
