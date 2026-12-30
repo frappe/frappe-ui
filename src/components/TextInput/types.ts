@@ -7,6 +7,9 @@ import type { InputLabelingProps } from '../../composables/useInputLabeling'
 import type { TextInputTypes } from '../types/TextInput'
 
 export interface TextInputProps extends InputLabelingProps {
+  /** Text alignment of the input content (start | center | end). */
+  align?: 'start' | 'center' | 'end'
+
   /** HTML input type (text, email, number, password, etc.). */
   type?: TextInputTypes
 

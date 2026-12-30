@@ -7,6 +7,13 @@
 
   const propsData = [
   {
+    name: 'align',
+    description: 'Text alignment of the input content (start | center | end).',
+    required: false,
+    type: '"start" | "center" | "end"',
+    default: '"start"'
+  },
+  {
     name: 'type',
     description: 'HTML input type (text, email, number, password, etc.).',
     required: false,
