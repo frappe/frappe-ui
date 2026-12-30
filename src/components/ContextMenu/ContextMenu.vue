@@ -11,6 +11,7 @@
         data-slot="content"
         data-motion="instant"
         :class="menuClasses.content"
+        :collision-padding="8"
         :style="{ '--menu-max-width': maxWidth }"
       >
         <Menu
