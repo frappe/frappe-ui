@@ -75,6 +75,7 @@ export default {
 | `groupBy` | | Field to group the results by. |
 | `start` | `0` | Index of the first record to fetch. |
 | `pageLength` | `20` | Number of records in one page. |
+| `append` | `true` | Add each page after the first to `data`, like a "load more" list. Set to `false` to show one page at a time, like a table with page numbers. |
 | `parent` | | Parent DocType, when you fetch records of a child DocType. |
 | `debug` | `0` | Set to `1` to print the list query on the server. |
 | `url` | `frappe.client.get_list` | A custom API method that returns the list. |
@@ -102,8 +103,8 @@ export default {
 | Method | Description |
 | --- | --- |
 | `fetch()` | Fetch the list. |
-| `reload()` | Fetch all loaded pages again. Returns a promise. |
-| `next()` | Fetch the next page and add it to `data`. |
+| `reload()` | Fetch all loaded pages again, or the current page with `append: false`. Returns a promise. |
+| `next()` | Fetch the next page and add it to `data`. With `append: false` it replaces `data`. |
 | `previous()` | Move `start` back by one page and fetch. |
 | `update(options)` | Change list options, like `{ filters: { status: 'Closed' } }`. Call `reload()` after it. |
 | `setData(data)` | Replace the rows. Pass a function to compute them from the current rows. |

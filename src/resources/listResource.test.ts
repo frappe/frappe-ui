@@ -112,6 +112,33 @@ describe('createListResource', () => {
     expect(list.data!.map((u: any) => u.name)).toEqual(['USER-1', 'USER-2'])
   })
 
+  it('shows only the fetched page with append: false', async () => {
+    let list = createListResource({
+      doctype: 'ListResourceTestAppend',
+      pageLength: 2,
+      append: false,
+    })
+    let names = () => list.data!.map((u: any) => u.name)
+    await list.list.fetch()
+
+    // jump past page 2
+    list.start = 4
+    await list.reload()
+    expect(names()).toEqual(['USER-5'])
+    expect(list.start).toBe(4)
+    expect(list.hasNextPage).toBe(false)
+    expect(list.hasPreviousPage).toBe(true)
+
+    list.previous()
+    await list.list.promise
+    expect(names()).toEqual(['USER-3', 'USER-4'])
+
+    // a write refetches the page on screen
+    await list.insert.submit({ status: 'Active' })
+    await list.list.promise
+    expect(names()).toEqual(['USER-3', 'USER-4'])
+  })
+
   it('inserting a row refreshes the list', async () => {
     let list = createListResource({
       doctype: 'ListResourceTestInsert',
@@ -299,6 +326,15 @@ describe('createListResource overlapping loads', () => {
     await wait(50)
     expect(names(list)).toBe('a1 a2 a3 a4')
     expect(list.start).toBe(2)
+  })
+
+  it('with append: false, keeps the newest page when pages arrive out of order', async () => {
+    const list = delayedList([5, 40, 10], { append: false })
+    await list.list.fetch()
+    list.next()
+    list.next()
+    await wait(60)
+    expect(names(list)).toBe('a5 a6')
   })
 
   it('does not add a late reload to the rows of a newer page', async () => {
