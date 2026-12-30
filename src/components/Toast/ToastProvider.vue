@@ -42,6 +42,10 @@ onMounted(showEarlyToasts)
 <style>
 @import 'vue-sonner/style.css';
 
+[data-sonner-toaster] {
+  font-family: inherit;
+}
+
 /* --initial-height is measured on mount (loading state). After the promise
    resolves the toast grows (action button), so clamp to auto instead of the
    stale measured value. */
