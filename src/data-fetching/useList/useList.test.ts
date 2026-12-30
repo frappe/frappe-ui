@@ -478,6 +478,123 @@ describe('useList', () => {
   })
 })
 
+describe('useList after next()', () => {
+  interface Ticket {
+    name: string
+    status: string
+  }
+  let tickets: Ticket[]
+  let requests: string[]
+
+  beforeEach(() => {
+    tickets = [1, 2, 3, 4, 5, 6].map((n) => ({
+      name: `T${n}`,
+      status: n % 2 ? 'Open' : 'Closed',
+    }))
+    requests = []
+    server.use(
+      http.get(url('/api/v2/document/Ticket'), ({ request }) => {
+        const params = new URL(request.url).searchParams
+        const start = Number(params.get('start'))
+        const limit = Number(params.get('limit'))
+        const filters = JSON.parse(params.get('filters') ?? '{}')
+        requests.push(`${start}+${limit}`)
+        const rows = tickets.filter(
+          (row) => !filters.status || row.status === filters.status,
+        )
+        return HttpResponse.json({
+          data: rows.slice(start, start + limit),
+          has_next_page: rows.length > start + limit,
+        })
+      }),
+      http.put(
+        url('/api/v2/document/Ticket/:name'),
+        async ({ params, request }) => {
+          const row = tickets.find((row) => row.name === params.name)!
+          Object.assign(row, await request.json())
+          return HttpResponse.json({ data: row })
+        },
+      ),
+      http.delete(url('/api/v2/document/Ticket/:name'), ({ params }) => {
+        tickets = tickets.filter((row) => row.name !== params.name)
+        return HttpResponse.json({ data: 'ok' })
+      }),
+    )
+  })
+
+  const names = (list: { data: Ticket[] | null }) =>
+    list.data?.map((row) => row.name)
+
+  const loadTwoPages = async (options = {}) => {
+    const list = useList<Ticket>({
+      baseUrl,
+      doctype: 'Ticket',
+      fields: ['name', 'status'],
+      limit: 2,
+      immediate: false,
+      ...options,
+    })
+    await list.fetch()
+    list.next()
+    await vi.waitFor(() =>
+      expect(names(list)).toStrictEqual(['T1', 'T2', 'T3', 'T4']),
+    )
+    // Only the new page was fetched.
+    expect(requests).toStrictEqual(['0+2', '2+2'])
+    return list
+  }
+
+  it('reload() fetches the loaded pages again and adds no row twice', async () => {
+    const list = await loadTwoPages()
+    tickets.unshift({ name: 'T0', status: 'Open' })
+    await list.reload()
+
+    expect(names(list)).toStrictEqual(['T0', 'T1', 'T2', 'T3'])
+    expect(requests.at(-1)).toBe('0+4')
+    expect(list.start).toBe(2)
+    expect(list.hasNextPage).toBe(true)
+
+    // The next page still continues from there.
+    list.next()
+    await vi.waitFor(() =>
+      expect(names(list)).toStrictEqual(['T0', 'T1', 'T2', 'T3', 'T4', 'T5']),
+    )
+    expect(requests.at(-1)).toBe('4+2')
+  })
+
+  it('a saved or deleted row does not repeat the last page', async () => {
+    const list = await loadTwoPages()
+    await list.setValue.submit({ name: 'T1', status: 'Closed' })
+    await vi.waitFor(() => expect(list.loading).toBe(false))
+    expect(names(list)).toStrictEqual(['T1', 'T2', 'T3', 'T4'])
+
+    await list.delete.submit({ name: 'T2' })
+    await vi.waitFor(() => expect(list.loading).toBe(false))
+    expect(names(list)).toStrictEqual(['T1', 'T3', 'T4', 'T5'])
+  })
+
+  it('a new filter replaces the rows of the old one', async () => {
+    const status = ref<string | undefined>()
+    const list = await loadTwoPages({ filters: { status } })
+    status.value = 'Closed'
+    await vi.waitFor(() =>
+      expect(names(list)).toStrictEqual(['T2', 'T4', 'T6']),
+    )
+    expect(requests).toStrictEqual(['0+2', '2+2', '0+4'])
+    expect(list.hasNextPage).toBe(false)
+  })
+
+  it('previous() drops the last page', async () => {
+    const list = await loadTwoPages()
+    list.next()
+    await vi.waitFor(() => expect(list.data).toHaveLength(6))
+    list.previous()
+    await vi.waitFor(() =>
+      expect(names(list)).toStrictEqual(['T1', 'T2', 'T3', 'T4']),
+    )
+  })
+})
+
 describe('useList transform', () => {
   interface Activity {
     name: string
