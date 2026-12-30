@@ -261,7 +261,12 @@ function initFromValue(): void {
 watch(
   () => props.modelValue,
   (m) => {
+    // Text with no edit follows the new value, also while the input has focus.
+    // Its next blur would put the old value back.
+    const edited = inputValue.value !== displayLabel.value
     syncFromValue(m)
+    initialValue.value = m || ''
+    if (!edited) inputValue.value = displayLabel.value
   },
 )
 
