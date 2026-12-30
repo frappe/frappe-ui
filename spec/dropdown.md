@@ -331,6 +331,9 @@ removed before `1.0.0` under
 - `route` takes precedence over `onClick` on leaf action rows
 - leaf action rows close the dropdown on selection through menu semantics
 - switch rows do not auto-close on toggle
+- a click anywhere on a switch row, or `Enter` or `Space` on it, toggles it
+- a focusable control inside a custom slot on a switch row handles its own click
+  and keys; the row does not toggle a second time
 - submenu rows open nested menu content and do not call `onClick`
 
 ### Disabled handling
@@ -441,6 +444,9 @@ That means:
 
 - trigger uses menu-trigger semantics
 - leaf actions are menu actions, not form options
+- switch rows are `menuitemcheckbox` items with `aria-checked`. The built-in
+  switch is `inert`: it only shows the value, because a menu item must not
+  contain a second control
 - submenu items expose submenu semantics
 - keyboard navigation, escape handling, typeahead, and submenu arrow-key
   behavior are delegated to the underlying menu primitive

@@ -1,5 +1,6 @@
 import Dropdown from './Dropdown.vue'
-import { h } from 'vue'
+import Switch from '../Switch/Switch.vue'
+import { defineComponent, h, ref } from 'vue'
 
 const options = [
   { label: 'Edit', icon: 'lucide-edit' },
@@ -451,5 +452,255 @@ describe('Dropdown', () => {
     })
     cy.contains('[role=menuitem]', 'Last item').scrollIntoView().click()
     cy.get('@onClick').should('have.been.calledOnce')
+  })
+
+  describe('switch items', () => {
+    const row = (label: string) => cy.contains('[role=menuitemcheckbox]', label)
+    const open = () => cy.get('[aria-haspopup=menu]').click()
+    const press = (keys: string) => cy.focused().type(keys)
+    const shouldFocus = (label: string) =>
+      cy.contains('[role^=menuitem]', label).should('be.focused')
+
+    // A mouse press at the centre of the switch. It goes to whatever element
+    // the browser finds there, as a real press does.
+    const clickSwitchOf = (label: string) =>
+      row(label).then(($row) => {
+        const box = $row[0].getBoundingClientRect()
+        const control = $row.find('[role=switch]')[0].getBoundingClientRect()
+        cy.wrap($row).click(
+          control.left + control.width / 2 - box.left,
+          control.top + control.height / 2 - box.top,
+        )
+      })
+
+    // An app that stores the value `onClick` hands it.
+    function mountToggle(
+      item: Record<string, unknown> = {},
+      { before = [], after = [], slots = {} }: Record<string, any> = {},
+    ) {
+      const value = ref(false)
+      const onClick = cy.stub().as('onClick')
+      onClick.callsFake((next: boolean) => (value.value = next))
+      cy.mount(
+        defineComponent(
+          () => () =>
+            h(
+              Dropdown,
+              {
+                options: [
+                  ...before,
+                  {
+                    label: 'Wrap lines',
+                    switch: true,
+                    switchValue: value.value,
+                    onClick,
+                    ...item,
+                  },
+                  ...after,
+                ],
+              },
+              slots,
+            ),
+        ),
+      )
+      open()
+      cy.get('[role=menu]').should('exist')
+    }
+
+    const shouldHaveCalls = (...values: boolean[]) =>
+      cy
+        .get('@onClick')
+        .should((stub: any) =>
+          expect(stub.args).to.deep.equal(values.map((value) => [value])),
+        )
+
+    it('exposes one checkbox menu item, with no second control inside it', () => {
+      mountToggle()
+      row('Wrap lines').should('have.attr', 'aria-checked', 'false')
+      row('Wrap lines').find('[role=switch]').should('have.attr', 'inert')
+      row('Wrap lines').click()
+      row('Wrap lines').should('have.attr', 'aria-checked', 'true')
+      row('Wrap lines')
+        .find('[role=switch]')
+        .should('have.attr', 'aria-checked', 'true')
+    })
+
+    it('takes the arrow keys in order, between other items', () => {
+      mountToggle(
+        {},
+        { before: [{ label: 'First' }], after: [{ label: 'Last' }] },
+      )
+      cy.get('[role=menu]').type('{downarrow}')
+      shouldFocus('First')
+      press('{downarrow}')
+      shouldFocus('Wrap lines')
+      row('Wrap lines').should('have.attr', 'data-highlighted')
+      press('{downarrow}')
+      shouldFocus('Last')
+      press('{uparrow}')
+      shouldFocus('Wrap lines')
+    })
+
+    it('toggles with Enter and Space, and keeps the menu open and the focus', () => {
+      mountToggle({}, { before: [{ label: 'Action' }] })
+      cy.get('[role=menu]').type('{downarrow}')
+      press('{downarrow}')
+      press('{enter}')
+      shouldHaveCalls(true)
+      row('Wrap lines').should('have.attr', 'aria-checked', 'true')
+      press(' ')
+      shouldHaveCalls(true, false)
+      row('Wrap lines').should('have.attr', 'aria-checked', 'false')
+      press('{enter}')
+      shouldHaveCalls(true, false, true)
+      cy.get('[role=menu]').should('exist')
+      shouldFocus('Wrap lines')
+
+      // A plain item in the same menu still closes it.
+      press('{uparrow}')
+      press('{enter}')
+      cy.get('[role=menu]').should('not.exist')
+    })
+
+    it('fires once per click, on the switch and on the rest of the row', () => {
+      mountToggle()
+      clickSwitchOf('Wrap lines')
+      shouldHaveCalls(true)
+      clickSwitchOf('Wrap lines')
+      shouldHaveCalls(true, false)
+      cy.contains('[data-slot=item-label]', 'Wrap lines').click()
+      shouldHaveCalls(true, false, true)
+      cy.get('[role=menu]').should('exist')
+    })
+
+    it('shows the value of the app when the app does not store the new one', () => {
+      mountToggle({ switchValue: undefined })
+      row('Wrap lines').click()
+      row('Wrap lines').click()
+      shouldHaveCalls(true, true)
+      row('Wrap lines').should('have.attr', 'aria-checked', 'false')
+      row('Wrap lines')
+        .find('[role=switch]')
+        .should('have.attr', 'aria-checked', 'false')
+    })
+
+    it('is found by typing its label', () => {
+      mountToggle({}, { before: [{ label: 'Action' }] })
+      cy.get('[role=menu]').type('wr')
+      shouldFocus('Wrap lines')
+    })
+
+    it('is skipped and does not toggle when disabled', () => {
+      mountToggle(
+        { disabled: true },
+        { before: [{ label: 'First' }], after: [{ label: 'Last' }] },
+      )
+      row('Wrap lines').should('have.attr', 'aria-disabled', 'true')
+      cy.get('[role=menu]').type('{downarrow}')
+      press('{downarrow}')
+      shouldFocus('Last')
+      row('Wrap lines').click({ force: true })
+      row('Wrap lines').trigger('keydown', { key: 'Enter', force: true })
+      cy.get('@onClick').should('not.have.been.called')
+      cy.get('[role=menu]').should('exist')
+    })
+
+    it('does not look like a selected row when it is on', () => {
+      cy.mount(Dropdown, {
+        props: {
+          options: [
+            { label: 'Off', switch: true, switchValue: false },
+            { label: 'On', switch: true, switchValue: true },
+          ],
+        },
+      })
+      open()
+      row('Off').should('have.css', 'background-color', 'rgba(0, 0, 0, 0)')
+      row('On').should('have.css', 'background-color', 'rgba(0, 0, 0, 0)')
+    })
+
+    it('toggles in a submenu, and keeps both menus open', () => {
+      const onClick = cy.stub().as('onClick')
+      cy.mount(Dropdown, {
+        props: {
+          options: [
+            {
+              label: 'View',
+              submenu: [
+                { label: 'Zoom in' },
+                { label: 'Wrap lines', switch: true, onClick },
+              ],
+            },
+          ],
+        },
+      })
+      open()
+      cy.get('[role=menu]').type('{downarrow}')
+      press('{rightarrow}')
+      shouldFocus('Zoom in')
+      press('{downarrow}')
+      shouldFocus('Wrap lines')
+      press('{enter}')
+      shouldHaveCalls(true)
+      cy.get('[role=menu]').should('have.length', 2)
+    })
+
+    it('toggles once when a custom suffix holds its own Switch', () => {
+      mountToggle({
+        slots: {
+          suffix: ({ item }: any) =>
+            h(Switch, {
+              modelValue: item.switchValue,
+              'onUpdate:modelValue': item.onClick,
+            }),
+        },
+      })
+      cy.get('[role=menu]').find('[role=switch]').click()
+      shouldHaveCalls(true)
+      // The press left focus on that Switch. Its keys toggle it once too.
+      press('{enter}')
+      shouldHaveCalls(true, false)
+      cy.contains('[data-slot=item-label]', 'Wrap lines').click()
+      shouldHaveCalls(true, false, true)
+      row('Wrap lines').focus()
+      press('{enter}')
+      shouldHaveCalls(true, false, true, false)
+    })
+
+    it('toggles once when a custom suffix holds a focusable element', () => {
+      mountToggle({
+        slots: {
+          suffix: ({ item }: any) =>
+            h('div', {
+              role: 'switch',
+              tabindex: 0,
+              style: 'width: 20px; height: 20px',
+              onClick: () => item.onClick(!item.switchValue),
+            }),
+        },
+      })
+      cy.get('[role=menu]').find('[role=switch]').click()
+      shouldHaveCalls(true)
+    })
+
+    it('toggles once when a script clicks the built-in switch', () => {
+      mountToggle()
+      cy.get('[role=menu]')
+        .find('[role=switch]')
+        .then(($switch) => $switch[0].click())
+      shouldHaveCalls(true)
+    })
+
+    it('toggles from the row when a custom suffix is only text', () => {
+      mountToggle(
+        {},
+        {
+          slots: { 'item-suffix': () => h('span', { 'data-cy': 'hint' }, 'S') },
+        },
+      )
+      cy.get('[data-cy=hint]').click()
+      shouldHaveCalls(true)
+      cy.get('[role=menu]').should('exist')
+    })
   })
 })

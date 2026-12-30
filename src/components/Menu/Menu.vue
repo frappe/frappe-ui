@@ -31,6 +31,10 @@ const hasVisibleItems = computed(() => {
   return props.groups.some((group) => group.options.length)
 })
 
+function handleSwitchChange(item: MenuOption, value: boolean) {
+  ;(item.onClick as ((value: boolean) => void) | undefined)?.(value)
+}
+
 async function handleItemSelect(item: MenuOption, event: Event) {
   if (item.route && router) {
     await router.push(item.route)
@@ -110,11 +114,17 @@ async function handleItemSelect(item: MenuOption, event: Event) {
           </component>
         </component>
 
-        <div
+        <!-- `select.prevent` keeps the menu open. -->
+        <component
+          :is="primitives.CheckboxItem"
           v-else-if="isMenuSwitchOption(item)"
           data-slot="item"
           :data-disabled="item.disabled ? '' : undefined"
-          class="rounded-4"
+          :disabled="item.disabled"
+          :model-value="item.switchValue || false"
+          :class="[menuClasses.menuItem, getMenuBackgroundColor(item)]"
+          @select.prevent
+          @update:model-value="handleSwitchChange(item, $event)"
         >
           <MenuItemContent
             :item="item"
@@ -123,7 +133,7 @@ async function handleItemSelect(item: MenuOption, event: Event) {
             :slot-fns="slotFns"
             trailing="switch"
           />
-        </div>
+        </component>
 
         <component
           :is="primitives.Item"

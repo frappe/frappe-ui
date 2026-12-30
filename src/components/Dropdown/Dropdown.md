@@ -74,8 +74,13 @@ By default the menu grows to fit its longest label. The second menu sets
 
 ### Switch items
 
-An item with `switch: true` shows a switch set to `switchValue`. Clicking it
-calls `onClick` with the new boolean value and keeps the menu open.
+An item with `switch: true` shows a switch set to `switchValue`. A click
+anywhere on the row, or `Enter` or `Space` on the focused row, calls `onClick`
+with the new boolean value and keeps the menu open.
+
+A custom suffix replaces the switch. If the suffix has its own control, connect
+that control to `item.onClick`. A click on a button, link, form field or other
+focusable element does not also toggle the row.
 
 ### Trigger
 
@@ -114,10 +119,14 @@ the full text on hover.
 | `Enter` / `Space` / `ArrowDown` on the trigger | Open the menu                                  |
 | `ArrowDown` / `ArrowUp`                        | Move focus between items                       |
 | `Enter` / `Space`                              | Run the focused item, or open its submenu      |
+| `Enter` / `Space` on a switch item             | Toggle it and keep the menu open               |
 | `ArrowRight`                                   | Open the focused submenu                       |
 | `ArrowLeft`                                    | Close the submenu                              |
 | `Escape`                                       | Close the menu and return focus to the trigger |
 
 An icon-only trigger needs a `label` so screen readers can name it.
+
+A switch item has the role `menuitemcheckbox`, and `aria-checked` holds its
+value. The switch inside it is hidden from screen readers.
 
 <!-- @include: ./Dropdown.api.md -->
