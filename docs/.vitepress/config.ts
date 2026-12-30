@@ -260,6 +260,7 @@ const config = defineDocsConfig({
       'src/molecules/code-editor',
     ),
     'frappe-ui/list': path.resolve(repoRoot, 'src/molecules/list'),
+    'frappe-ui/experimental': path.resolve(repoRoot, 'experimental.ts'),
     'frappe-ui': path.resolve(repoRoot, 'src'),
     'dayjs/esm': 'dayjs',
   },

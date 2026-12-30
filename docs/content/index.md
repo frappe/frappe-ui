@@ -54,12 +54,12 @@ import RecipeExample from '@/components/recipes/RecipeExample.vue'
 <RecipeExample base="tickets">
 <template #desktop>
 
-<<< ../components/recipes/TicketsDesktop.vue
+<<< ../components/recipes/Tickets.vue
 
 </template>
 <template #mobile>
 
-<<< ../components/recipes/TicketsMobile.vue
+<<< ../components/recipes/Tickets.vue
 
 </template>
 </RecipeExample>
@@ -67,12 +67,12 @@ import RecipeExample from '@/components/recipes/RecipeExample.vue'
 <RecipeExample base="mail">
 <template #desktop>
 
-<<< ../components/recipes/MailDesktop.vue
+<<< ../components/recipes/Mail.vue
 
 </template>
 <template #mobile>
 
-<<< ../components/recipes/MailMobile.vue
+<<< ../components/recipes/Mail.vue
 
 </template>
 </RecipeExample>
@@ -80,12 +80,12 @@ import RecipeExample from '@/components/recipes/RecipeExample.vue'
 <RecipeExample base="files">
 <template #desktop>
 
-<<< ../components/recipes/FilesDesktop.vue
+<<< ../components/recipes/Files.vue
 
 </template>
 <template #mobile>
 
-<<< ../components/recipes/FilesMobile.vue
+<<< ../components/recipes/Files.vue
 
 </template>
 </RecipeExample>
