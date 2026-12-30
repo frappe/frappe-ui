@@ -398,4 +398,63 @@ describe('ContextMenu', () => {
     cy.contains('[role=menuitem]', 'Last item').scrollIntoView().click()
     cy.get('@onClick').should('have.been.calledOnce')
   })
+
+  describe('focus after closing', () => {
+    const mountPage = (options: any[]) => {
+      cy.mount(
+        defineComponent({
+          setup: () => () =>
+            h('div', [
+              h('input', { 'data-cy': 'before' }),
+              h(ContextMenu, { options }, () =>
+                h('div', { style: 'padding: 20px' }, [
+                  h('p', { 'data-cy': 'text' }, 'Plain text'),
+                  h('button', { 'data-cy': 'child' }, 'Child'),
+                ]),
+              ),
+              h('button', { 'data-cy': 'after' }, 'After'),
+            ]),
+        }),
+      )
+    }
+
+    const closings: Record<string, () => void> = {
+      Escape: () => cy.get('[role=menu]').type('{esc}'),
+      'picking an item': () => cy.get('[role=menuitem]').click(),
+      'a click outside': () => cy.get('body').click(0, 0, { force: true }),
+    }
+
+    Object.entries(closings).forEach(([name, closeMenu]) => {
+      it(`returns to where it was before a right-click on plain content: ${name}`, () => {
+        mountPage([{ label: 'Open' }])
+        cy.get('[data-cy=before]').focus()
+        cy.get('[data-cy=text]').rightclick()
+        cy.get('[role=menu]').should('be.focused')
+        closeMenu()
+        cy.get('[role=menu]').should('not.exist')
+        cy.get('[data-cy=before]').should('be.focused')
+      })
+    })
+
+    it('returns to the focused child when the keyboard opened the menu', () => {
+      mountPage([{ label: 'Open' }])
+      // Browsers send `contextmenu` to the focused element for Shift+F10.
+      cy.get('[data-cy=child]').focus().trigger('contextmenu')
+      cy.get('[role=menu]').type('{esc}')
+      cy.get('[data-cy=child]').should('be.focused')
+    })
+
+    it('stays where an item moved it', () => {
+      const focusAfter = () =>
+        requestAnimationFrame(() =>
+          document.querySelector<HTMLElement>('[data-cy=after]')?.focus(),
+        )
+      mountPage([{ label: 'Open', onClick: focusAfter }])
+      cy.get('[data-cy=before]').focus()
+      cy.get('[data-cy=text]').rightclick()
+      cy.get('[role=menuitem]').click()
+      cy.get('[role=menu]').should('not.exist')
+      cy.get('[data-cy=after]').should('be.focused')
+    })
+  })
 })

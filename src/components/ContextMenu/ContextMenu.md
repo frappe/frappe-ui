@@ -79,4 +79,11 @@ The menu opens on right-click, or on a long press on touch screens. Users
 may not know it is there, so also offer important actions somewhere visible,
 such as a row actions [Dropdown](./dropdown).
 
+From the keyboard, the menu opens with `Shift+F10` or the context menu key, if
+the browser and operating system support them. The key acts on the focused
+element, so make the trigger area focusable, or put something focusable in it,
+such as a link or a button. `ContextMenu` does not add a tab stop itself.
+
+When the menu closes, focus returns to where it was before the menu opened.
+
 <!-- @include: ./ContextMenu.api.md -->
