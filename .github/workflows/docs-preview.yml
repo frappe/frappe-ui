@@ -39,7 +39,7 @@ jobs:
         env:
           # The docs site has outgrown node's 4 GB default heap. The runner has
           # 16 GB.
-          NODE_OPTIONS: --max-old-space-size=6144
+          NODE_OPTIONS: --max-old-space-size=8192
 
       - name: Upload preview artifact
         uses: actions/upload-artifact@v4

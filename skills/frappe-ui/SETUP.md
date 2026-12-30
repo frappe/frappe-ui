@@ -18,7 +18,7 @@ npm install frappe-ui vue-router@^4
 
 ## Import from the package `exports` subpaths
 
-The exported subpaths are `frappe-ui`, `frappe-ui/list`, `frappe-ui/editor`, `frappe-ui/charts`, `frappe-ui/icons`, `frappe-ui/experimental`, `frappe-ui/tailwind`, `frappe-ui/vite`, `frappe-ui/vite/lucideIconsPlugin`, `frappe-ui/vitepress`, `frappe-ui/style.css` and `frappe-ui/tsconfig.base.json`. The two most common mistakes:
+The exported subpaths are `frappe-ui`, `frappe-ui/list`, `frappe-ui/kanban`, `frappe-ui/editor`, `frappe-ui/charts`, `frappe-ui/icons`, `frappe-ui/experimental`, `frappe-ui/tailwind`, `frappe-ui/vite`, `frappe-ui/vite/lucideIconsPlugin`, `frappe-ui/vitepress`, `frappe-ui/style.css` and `frappe-ui/tsconfig.base.json`. The two most common mistakes:
 
 | Mistake | Use this instead |
 |---|---|

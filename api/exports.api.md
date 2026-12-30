@@ -722,6 +722,24 @@ const ListRows: unknown
 type ListSortDirection: "asc" | "desc"
 ```
 
+## frappe-ui/kanban
+
+```ts
+const Kanban: unknown
+const KanbanCard: unknown
+type KanbanCardProps: KanbanCardProps
+const KanbanCards: unknown
+type KanbanCardsSlotProps: KanbanCardsSlotProps
+const KanbanColumn: unknown
+type KanbanColumnProps: KanbanColumnProps
+type KanbanColumnSlotProps: KanbanColumnSlotProps
+type KanbanColumnValue: string | number
+type KanbanEmits: KanbanEmits
+type KanbanItem: { [x: string]: any; }
+type KanbanMoveEvent: KanbanMoveEvent
+type KanbanProps: KanbanProps
+```
+
 ## frappe-ui/charts
 
 ```ts

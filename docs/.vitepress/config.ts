@@ -107,6 +107,7 @@ function buildSidebar(): SidebarSection[] {
         { text: 'Editor', link: '/docs/molecules/editor' },
         { text: 'CodeEditor', link: '/docs/molecules/code-editor' },
         { text: 'List', link: '/docs/molecules/list' },
+        { text: 'Kanban', link: '/docs/molecules/kanban' },
       ],
     },
     {
@@ -260,6 +261,7 @@ const config = defineDocsConfig({
       'src/molecules/code-editor',
     ),
     'frappe-ui/list': path.resolve(repoRoot, 'src/molecules/list'),
+    'frappe-ui/kanban': path.resolve(repoRoot, 'src/molecules/kanban'),
     'frappe-ui': path.resolve(repoRoot, 'src'),
     'dayjs/esm': 'dayjs',
   },

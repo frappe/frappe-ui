@@ -96,6 +96,10 @@
       "import": "./src/molecules/list/index.ts",
       "types": "./src/molecules/list/index.ts"
     },
+    "./kanban": {
+      "import": "./src/molecules/kanban/index.ts",
+      "types": "./src/molecules/kanban/index.ts"
+    },
     "./charts": {
       "import": "./src/charts/index.ts",
       "types": "./src/charts/index.ts"

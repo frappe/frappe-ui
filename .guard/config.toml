@@ -19,6 +19,7 @@ ignore_patterns = [
 	"docs/content/docs/experimental/*.md",
 	"docs/content/docs/charts/*.md",
 	"docs/content/docs/molecules/list.md",
+	"docs/content/docs/molecules/kanban.md",
 	"cypress/screenshots/**",
 ]
 status_check = false
