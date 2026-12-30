@@ -30,6 +30,11 @@ export interface FrappeUIConfig {
   fallbackErrorHandler?: (error: any) => void
   serverMessagesHandler?: (messages: string[]) => void
 
+  // Called when a request fails because the user's session ended: it expired,
+  // or they logged out in another tab. The request still rejects. Defaults to
+  // opening `/login`, with `redirect-to` set to the current page.
+  sessionExpiredHandler?: () => void
+
   // Base URL prepended to relative request URLs. Set this for local UI dev
   // against a remote Frappe instance (cross-origin). When set, requests default
   // to `credentials: 'include'` for cookie-based auth; if you use a token via

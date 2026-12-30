@@ -4,6 +4,7 @@ import {
   type UseFetchOptions,
 } from '@vueuse/core'
 import { getConfig } from '../utils/config'
+import { checkSession, trackSession } from '../utils/session'
 import { docStore } from './docStore'
 import { listStore } from './useList/listStore'
 import { LOCAL_WRITE, writeGate, type DispatchStamp } from './writeGate'
@@ -151,9 +152,11 @@ export const useFrappeFetch = createFetch({
       dispatchSeq += 1
       requestSeqs.set(options, dispatchSeq)
       options.headers = setHeaders(options.headers || {})
+      trackSession()
       return { options }
     },
     afterFetch(ctx) {
+      checkSession(ctx.response.url, ctx.response)
       let responseData = JSON.parse(ctx.data)
       ctx.data = responseData
       if (responseData.debug) {
@@ -178,6 +181,8 @@ export const useFrappeFetch = createFetch({
       return ctx
     },
     onFetchError(ctx) {
+      if (ctx.response) checkSession(ctx.response.url, ctx.response)
+
       if (ctx.response?.ok && ctx.error) {
         // if response is ok and there is an error, it's a client side programming error
         console.error(
