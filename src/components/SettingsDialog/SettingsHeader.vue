@@ -8,6 +8,7 @@
   <div class="shrink-0 px-[4.4rem] pt-10">
     <div
       class="relative after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:border-b after:border-transparent after:transition-colors data-[scrolled]:after:border-outline-gray-2"
+      :class="{ 'pb-4': !$slots.default }"
       :data-scrolled="scrolled || undefined"
     >
       <slot>
