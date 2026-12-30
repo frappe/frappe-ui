@@ -1,5 +1,209 @@
 # frappe-ui
 
+## 1.4.0
+
+### Minor Changes
+
+- ButtonGroup: a new component that joins buttons, and components whose trigger
+  is a button, into one control, such as a split button, previous and next, or a
+  filter with its clear button. It is a visual join only: each child keeps its
+  own focus, click and name.
+  [#1392](https://github.com/frappe/frappe-ui/pull/1392)
+- Calendar (experimental): two new config options for the Day and Week views.
+  `labelsOutsideBox` draws the box round the hours alone, with its top edge
+  pinned while they scroll, and puts the hour labels and the all-day row outside
+  it. `hideEmptyAllDay` leaves out the all-day row when nothing in view is
+  all-day. The gutter width can be set with the `--calendar-gutter` CSS
+  variable, and the hour labels, weekday names and the all-day label are a step
+  darker. [#1447](https://github.com/frappe/frappe-ui/pull/1447)
+- Calendar (experimental): the new `isUnanswered` event field draws an invite
+  the viewer has not answered as an outline in the calendar's colour.
+  [#1445](https://github.com/frappe/frappe-ui/pull/1445)
+- Calendar (experimental): a `weekStart` config (0 = Sunday to 6 = Saturday)
+  opens the Week, Month and Agenda views on any day of the week. The default
+  stays Sunday. [#1458](https://github.com/frappe/frappe-ui/pull/1458)
+- Charts: `deltaDirection`, `deltaTone` and `formatCardDelta` are exported, so a
+  change shown outside a `NumberCard`, such as in a table cell, reads its
+  direction, tone and text the way the card does.
+  [#1421](https://github.com/frappe/frappe-ui/pull/1421)
+- Combobox: `--menu-max-width` caps the width of the list, as it does for
+  Dropdown, so long options truncate and show the full text on hover.
+  [#1420](https://github.com/frappe/frappe-ui/pull/1420)
+- DatePicker: below 640px wide, the calendar opens in a bottom sheet that it
+  fills, with Clear and Today buttons, instead of a popover.
+  [#1401](https://github.com/frappe/frappe-ui/pull/1401)
+- BottomSheet, Dialog: the phone's Back now closes the top open sheet, or a
+  dialog below the `sm` breakpoint, instead of leaving the page; the new
+  `useDismissOnBack` composable gives the same Back to an app's own overlays. An
+  app that already closes its sheets or dialogs on Back must drop that code, or
+  Back has to be pressed twice.
+  [#1403](https://github.com/frappe/frappe-ui/pull/1403)
+- Popover, Tooltip, HoverCard, Dropdown, Select, Combobox, MultiSelect,
+  DatePicker, TimePicker, MultiEmailInput and the editor menus (`options.side`):
+  `side` also takes `inline-start` and `inline-end`, which open on the left in
+  LTR and on the right on a `dir="rtl"` page (and the other way round for
+  `inline-end`). [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- Markdown: new component renders Markdown as sanitized HTML in the editor's
+  `prose-v3` styles. [#1371](https://github.com/frappe/frappe-ui/pull/1371)
+- PullToRefresh: a new scroll area that calls `@refresh` when the person pulls
+  it down from the top on a touch screen, and shows a spinner until the returned
+  promise settles. [#1402](https://github.com/frappe/frappe-ui/pull/1402)
+- Tailwind preset: the new `ring-surface-*` and `ring-offset-surface-*` classes
+  draw in the theme's surface colors, and a `ring` with no color is now the
+  default border gray instead of Tailwind's blue. If you relied on the blue, set
+  a color, such as `ring-outline-blue-3`.
+  [#1429](https://github.com/frappe/frappe-ui/pull/1429)
+- Tag: a new component for small labels, filters and removable chips. It has
+  Badge's `variant`, `theme` and `size` axes, a `dismissible` × and keyboard
+  dismiss with Delete or Backspace.
+  [#1215](https://github.com/frappe/frappe-ui/pull/1215)
+- Tree: the new `activate` event fires with the node when a leaf row is clicked,
+  or Enter or Space is pressed on it.
+  [#1389](https://github.com/frappe/frappe-ui/pull/1389)
+- useLongPress: new composable that runs a callback when a touch or pen press is
+  held, for phone context actions such as entering Select mode on a list row.
+  [#1423](https://github.com/frappe/frappe-ui/pull/1423)
+
+### Patch Changes
+
+- Calendar (experimental): a clicked event is marked active at once. Only
+  opening it still waits to see whether a double click follows.
+  [#1405](https://github.com/frappe/frappe-ui/pull/1405)
+- Calendar (experimental): the Agenda view's week headings write their dates day
+  first ("6 – 12 Sep", "27 Sep – 3 Oct").
+  [#1450](https://github.com/frappe/frappe-ui/pull/1450)
+- Calendar (experimental): week and day events follow the app's cursor rule like
+  month and agenda events, and a dropped all-day event no longer wobbles where
+  it lands. [#1452](https://github.com/frappe/frappe-ui/pull/1452)
+- Calendar (experimental): events show their state by fill and outline in the
+  calendar's colour: drafts dashed, declined and cancelled events a grey outline
+  with the title struck through. Titles and times take the calendar's colour,
+  and the colour bar and the fade on past events are gone.
+  [#1445](https://github.com/frappe/frappe-ui/pull/1445)
+- Calendar (experimental): hovering an event that is drawn in more than one week
+  or day deepens every piece of it, not only the one under the pointer.
+  [#1410](https://github.com/frappe/frappe-ui/pull/1410)
+- Calendar (experimental): an event icon sits 4px from the title instead of 8px,
+  so narrow pills keep more of their title.
+  [#1405](https://github.com/frappe/frappe-ui/pull/1405)
+- Calendar (experimental): the Month view writes the first of a month day first
+  ("1 Dec"), and draws the dates of the days it shows from the months either
+  side in a lighter ink. [#1443](https://github.com/frappe/frappe-ui/pull/1443)
+- Calendar (experimental): the month grid's drag class no longer fails type
+  checks in apps when an event id is a number.
+  [#1453](https://github.com/frappe/frappe-ui/pull/1453)
+- Calendar (experimental): grabbing a month-view event near its edge to move it
+  no longer selects text on the page.
+  [#1459](https://github.com/frappe/frappe-ui/pull/1459)
+- Calendar (experimental): dragging an event in month view moves the event
+  itself into the cell under the pointer, as the week view does, with no faded
+  copy left behind. Esc cancels a drag.
+  [#1452](https://github.com/frappe/frappe-ui/pull/1452)
+- Calendar (experimental): an orange calendar's event bar is drawn in its own
+  orange, not a pale outline tint.
+  [#1405](https://github.com/frappe/frappe-ui/pull/1405)
+- Calendar (experimental): a draft or an unanswered invite tints in its own
+  colour on hover and a step deeper when open, instead of grey on hover and the
+  calendar's colour when open. A declined event stays grey in both.
+  [#1449](https://github.com/frappe/frappe-ui/pull/1449)
+- Calendar (experimental): on a phone, Week and Month pills drop the icon, set
+  the title at 11px and fade it at the edge instead of an ellipsis, so they show
+  about twice as many letters.
+  [#1445](https://github.com/frappe/frappe-ui/pull/1445)
+- Calendar (experimental): Month pills and Agenda rows show the pointer cursor,
+  as Week and Day pills already do.
+  [#1405](https://github.com/frappe/frappe-ui/pull/1405)
+- Calendar (experimental): in a short event's one-line row, the time stays whole
+  until the title is down to its first letter. Before, both could end in an
+  ellipsis. [#1454](https://github.com/frappe/frappe-ui/pull/1454)
+- Calendar (experimental): the Week and Day views open with the current time in
+  view, an hour or two below the top, instead of always at 3 pm. Today and the
+  arrows bring it back into view when they land on today. Other weeks and days
+  open at `scrollToHour`, which now defaults to 8.
+  [#1460](https://github.com/frappe/frappe-ui/pull/1460)
+- Calendar (experimental): an outlined event stacked on another lines up with it
+  instead of stepping in, so two unanswered invites no longer draw a ring inside
+  a ring. [#1445](https://github.com/frappe/frappe-ui/pull/1445)
+- Calendar (experimental): going back to a month that fits, for example with
+  Today, no longer scrolls it down to its last week.
+  [#1451](https://github.com/frappe/frappe-ui/pull/1451)
+- Charts: line and bar charts no longer make an RTL page about 10,000px wide;
+  the hidden element that measures axis labels now sits off the start side.
+  [#1430](https://github.com/frappe/frappe-ui/pull/1430)
+- DateRangePicker: typing an invalid or unavailable date now restores the
+  selected range instead of clearing or half changing it.
+  [#1446](https://github.com/frappe/frappe-ui/pull/1446)
+- Dialog: a `Dialog.Description` placed in the default slot is announced to
+  screen readers again (`aria-describedby` was being dropped).
+  [#1394](https://github.com/frappe/frappe-ui/pull/1394)
+- Editor: an image with a caption, alone in its paragraph, is now saved as a
+  `<figure>` with a `<figcaption>`, so mail clients and pages that render the
+  saved HTML show the caption. Other images are saved as before.
+  [#1406](https://github.com/frappe/frappe-ui/pull/1406)
+- FloatingWindow: a floating window now stays inside the page when a side panel
+  docked beside it narrows the page, instead of sitting underneath the panel. It
+  keeps a gap from the panel and from the screen edges, and a window floated by
+  the host through `v-model:mode` is pulled back on screen like one popped out
+  from its own button. [#1427](https://github.com/frappe/frappe-ui/pull/1427)
+- Tabs and TabButtons: the ghost track has no background of its own, so it takes
+  the colour of whatever it sits on. On a dialog, sheet or popover in dark mode
+  it no longer shows as a darker band.
+  [#1472](https://github.com/frappe/frappe-ui/pull/1472)
+- Form fields: error text under a field now has enough contrast to read easily,
+  in light and dark mode. It uses the same red as `ErrorMessage`.
+  [#1407](https://github.com/frappe/frappe-ui/pull/1407)
+- Editor: two lists of the same kind now merge only when an edit brings them
+  together; pasted, loaded and undone content keeps its separate lists, so call
+  `joinAdjacentLists()` if your app relied on the editor repairing split lists
+  on open. [#1470](https://github.com/frappe/frappe-ui/pull/1470)
+- List: the open row (`v-model:active`) uses the lighter `surface-gray-2`, one
+  step over the hover surface.
+  [#1471](https://github.com/frappe/frappe-ui/pull/1471)
+- createListResource: a `resourceFetcher` passed in its options now sends the
+  list's requests, as it already did for `createResource`.
+  [#1396](https://github.com/frappe/frappe-ui/pull/1396)
+- MobileNavItem, SidebarItem, SidebarRailItem: count an item as the current page
+  only when its route and params match, so a tab or sidebar item for another
+  list or space opens it. [#1415](https://github.com/frappe/frappe-ui/pull/1415)
+- Editor: pasting Markdown, or HTML with an image, no longer adds an empty
+  paragraph between blocks.
+  [#1470](https://github.com/frappe/frappe-ui/pull/1470)
+- createResource, createListResource: an answer that arrives after the answer to
+  a newer call no longer replaces the newer data, error or cache. Answers that
+  arrive in order behave as before, and every call still runs its own callbacks.
+  [#1390](https://github.com/frappe/frappe-ui/pull/1390)
+- Avatar: on `dir="rtl"` pages the `#indicator` dot and its cut-out sit on the
+  bottom-left corner, and the cut-out follows the avatar's own direction inside
+  nested `dir` blocks. [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- Calendar (experimental): on `dir="rtl"` pages days, multi-day bars, the hour
+  labels and the now marker run right to left. Dragging an event, the arrow-key
+  shortcuts and the previous/next buttons follow the reading direction.
+  [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- Editor: on `dir="rtl"` pages the table of contents indents from the right, the
+  undo and redo buttons mirror, and ArrowLeft adds a column in the table size
+  picker. [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- FloatingWindow (experimental): on `dir="rtl"` pages it opens and minimizes to
+  the bottom-left corner. [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- Rating: on `dir="rtl"` pages a half star fills from the right, clicking the
+  right half of a star picks the half value, and ArrowLeft raises the rating.
+  [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- ThemeSwitcher (experimental): the theme preview keeps its drawn window left to
+  right on `dir="rtl"` pages.
+  [#1367](https://github.com/frappe/frappe-ui/pull/1367)
+- Skeleton: blocks have rounded corners by default; any radius class, such as
+  `rounded-full` or `rounded-none`, replaces it (fix).
+  [#1426](https://github.com/frappe/frappe-ui/pull/1426)
+- Fix `TimePicker` option selection in Safari where blurring the input on click
+  closed the popover before the option click fired.
+  [#1440](https://github.com/frappe/frappe-ui/pull/1440)
+- Tooltip and HoverCard: tabbing into a `TextInput` inside the trigger opens the
+  popup and keeps the browser's select-all, so typing replaces the value instead
+  of appending to it, also for `type="number"`, email and date fields.
+  [#1393](https://github.com/frappe/frappe-ui/pull/1393)
+- Tree: Enter or Space on a button or input inside a row now reaches that
+  control, instead of opening, closing or activating the last focused row.
+  [#1389](https://github.com/frappe/frappe-ui/pull/1389)
+
 ## 1.3.0
 
 ### Minor Changes
