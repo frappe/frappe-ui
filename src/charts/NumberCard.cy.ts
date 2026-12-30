@@ -1,4 +1,5 @@
 import { defineComponent, h } from 'vue'
+import { Button } from '../components/Button'
 import NumberCard from './NumberCard.vue'
 import './style.css'
 
@@ -224,8 +225,62 @@ describe('NumberCard', () => {
       mountCard({ card: false, sparkline: { data: [1, 5, 3, 8] } })
       card()
         .should('have.class', 'relative')
-        .and('have.class', 'overflow-hidden')
+        .and('have.css', 'overflow-x', 'clip')
       cy.get('[data-slot="chart-card"] svg path').should('have.length', 2)
+    })
+
+    // The button is taller than the title row it centres on, and a flat card
+    // has no padding above that row.
+    it('leaves an action whole without the surface', () => {
+      mountCard(
+        { card: false, style: 'margin-top: 20px' },
+        { actions: () => h(Button, { icon: 'lucide-ellipsis' }) },
+      )
+      card()
+        .find('button')
+        .should(($button) => {
+          const button = $button[0]
+          const { left, top, width } = button.getBoundingClientRect()
+          expect(top).to.be.lessThan(
+            button.closest('[data-slot="chart-card"]')!.getBoundingClientRect()
+              .top,
+          )
+          const hit = button.ownerDocument.elementFromPoint(
+            left + width / 2,
+            top + 1,
+          )
+          expect(button.contains(hit)).to.equal(true)
+        })
+    })
+
+    it('still shrinks in a parent of limited height without the surface', () => {
+      const flat = () =>
+        h(NumberCard, {
+          title: 'Revenue',
+          value: 12_300,
+          card: false,
+          sparkline: { data: [1, 5, 3, 8] },
+        })
+      cy.mount(() =>
+        h('div', [
+          h(
+            'div',
+            {
+              style: 'display: grid; height: 60px; grid-template-rows: 1fr 1fr',
+            },
+            [flat(), flat()],
+          ),
+          h(
+            'div',
+            { style: 'display: flex; height: 100px; flex-direction: column' },
+            [flat(), h('div', { style: 'height: 60px; flex: none' })],
+          ),
+        ]),
+      )
+      cy.get('[data-slot="chart-card"]').should(($cards) => {
+        const heights = [...$cards].map((el) => el.offsetHeight)
+        expect(heights).to.deep.equal([30, 30, 40])
+      })
     })
   })
 
