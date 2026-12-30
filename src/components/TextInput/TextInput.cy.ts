@@ -31,6 +31,18 @@ const variantClasses = {
 }
 
 describe('Textinput', () => {
+  it('follows the direction of the entered text by default', () => {
+    cy.mount(TextInput)
+    cy.get('input').should('have.attr', 'dir', 'auto')
+    cy.get('input').type('مرحبا').should('have.css', 'direction', 'rtl')
+    cy.get('input').clear().type('Hello').should('have.css', 'direction', 'ltr')
+  })
+
+  it('respects an explicit direction on the control', () => {
+    cy.mount(TextInput, { attrs: { dir: 'rtl' } })
+    cy.get('input').should('have.attr', 'dir', 'rtl')
+  })
+
   it('input types', () => {
     inputTypes.forEach((x) => {
       cy.mount(TextInput, {

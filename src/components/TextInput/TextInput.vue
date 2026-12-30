@@ -45,6 +45,7 @@
         :aria-describedby="describedBy"
         data-slot="control"
         autocomplete="off"
+        :dir="type === 'text' || type === 'search' ? 'auto' : undefined"
         v-bind="{ ...dataAttrs, ...attrsWithoutClassStyle }"
         @input="handleChange"
         @change="handleChange"

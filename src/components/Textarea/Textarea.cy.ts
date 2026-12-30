@@ -2,6 +2,18 @@ import Textarea from './Textarea.vue'
 import { defineComponent, h, ref } from 'vue'
 
 describe('Textarea', () => {
+  it('follows the direction of the entered text by default', () => {
+    cy.mount(Textarea)
+    cy.get('textarea').should('have.attr', 'dir', 'auto')
+    cy.get('textarea').type('مرحبا').should('have.css', 'direction', 'rtl')
+    cy.get('textarea').clear().type('Hello').should('have.css', 'direction', 'ltr')
+  })
+
+  it('respects an explicit direction on the control', () => {
+    cy.mount(Textarea, { attrs: { dir: 'rtl' } })
+    cy.get('textarea').should('have.attr', 'dir', 'rtl')
+  })
+
   it('exposes focus() and inputElement', () => {
     const Harness = defineComponent({
       setup() {

@@ -30,6 +30,7 @@
       :aria-errormessage="hasError ? errorMessageId : undefined"
       :aria-describedby="describedBy"
       data-slot="control"
+      dir="auto"
       v-bind="{ ...dataAttrs, ...attrsWithoutClassStyle }"
       @input="handleChange"
       @change="handleChange"
