@@ -8,7 +8,7 @@
       data-slot="scroll-area-thumb"
       class="relative flex-1 rounded-6 bg-gray-400 transition-opacity duration-150 ease-out before:absolute before:left-1/2 before:top-1/2 before:h-full before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] dark:bg-gray-700"
       :class="[
-        isThumbVisible
+        isThumbVisible || rootContext.type.value === 'auto'
           ? 'opacity-100 pointer-events-auto'
           : 'opacity-0 pointer-events-none',
         // Grow the 44px touch target only along the scroll axis; a cross-axis
@@ -35,7 +35,7 @@ withDefaults(defineProps<ScrollBarProps>(), { orientation: 'vertical' })
 
 // Overlay scrollbar that fades in on pointer/scroll activity and hides after an
 // idle delay — keeps content flush to the edges (no reserved gutter) while still
-// giving a draggable thumb.
+// giving a draggable thumb. With `type="auto"` the thumb never fades.
 //
 // Because the bar overlays content (no gutter), the track is `pointer-events-none`
 // and only the *visible* thumb is `pointer-events-auto`. Otherwise the transparent

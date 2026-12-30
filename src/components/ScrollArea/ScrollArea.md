@@ -1,7 +1,8 @@
 # ScrollArea
 
 A scroll container with scrollbars that look the same in every browser. The
-scrollbars show while the pointer is over the area.
+scrollbars show while the pointer is over the area, or all the time with
+`type="auto"`.
 
 <ComponentPreview name="ScrollArea-Default" />
 
@@ -24,8 +25,12 @@ overflow either way, such as a wide table or a canvas.
 
 ### Hiding the scrollbars
 
-The scrollbars hide `scrollHideDelay` milliseconds after the pointer leaves
-the area. The default is 600.
+The scrollbars hide `scrollHideDelay` milliseconds after the last pointer move
+or scroll, and as soon as the pointer leaves the area. The default is 600.
+
+`type="auto"` keeps them visible while the content overflows, so a wide table
+shows that it has more columns. The scrollbars lie over the content. Add padding
+with `viewportClass` if they cover the last row or column.
 
 ### Viewport classes
 
