@@ -30,7 +30,7 @@
           <DialogContent
             ref="contentRef"
             data-slot="content"
-            class="my-8 inline-block w-full transform overflow-hidden rounded-7 bg-surface-elevation-1 text-start align-middle shadow-xl dialog-content focus-visible:outline-none"
+            class="my-8 inline-block w-full transform overflow-hidden rounded-7 bg-surface-base text-start align-middle shadow-xl dialog-content focus-visible:outline-none"
             :class="sizeClass"
             v-bind="hasDescription ? {} : { 'aria-describedby': undefined }"
             @open-auto-focus="handleOpenAutoFocus"
@@ -49,7 +49,7 @@
             <slot v-if="props.bare" :close="close" />
 
             <template v-else>
-              <div class="bg-surface-elevation-1 px-4 pb-6 pt-5 sm:px-6">
+              <div class="bg-surface-base px-4 pb-6 pt-5 sm:px-6">
                 <div class="flex">
                   <div class="w-full flex-1">
                     <div

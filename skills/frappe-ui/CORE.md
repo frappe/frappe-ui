@@ -26,7 +26,7 @@ Five colour categories. `ink`, `surface` and `outline` cover almost every case; 
 
 - `bg-surface-gray-1` — quiet fill for something that is **not** a control: a board column, an inset block inside a card, a disabled input.
 - `bg-surface-gray-2` / `-3` / `-4` — the control interaction ladder: rest, hover, pressed. Written `bg-surface-gray-2 hover:bg-surface-gray-3 active:bg-surface-gray-4`. `gray-2` is also the `subtle` input fill. Every colour follows the same 2 / 3 / 4 pattern.
-- `bg-surface-elevation-1` — dialog panel and dialog body, and a card sitting on a tinted column (board cards).
+- `bg-surface-elevation-1` — a card sitting on a tinted column (board cards). Dialogs use `bg-surface-base`.
 - `bg-surface-elevation-2` — popover, dropdown and menu surface.
 - `bg-surface-elevation-3` — active nav item and active tab; pair with `shadow-sm`. A plain card is `bg-surface-base` plus a border.
 - Tinted status block: `bg-surface-<color>-2` with `text-ink-<color>-7` and `border-outline-<color>-3`. Solid: `bg-surface-<color>-7` with `text-white`.
