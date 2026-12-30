@@ -51,6 +51,25 @@ or an options object to change its defaults.
 The package ships its own types, so `frappeui(...)` and its options are typed
 without `@ts-expect-error`.
 
+## Isolating island dialogs and configuration
+
+By default, copies of Frappe UI on the same page share dialogs and configuration.
+To isolate an independently bundled island, set `__FRAPPE_UI_SCOPE__` in the
+island's top-level Vite `define` option. Leave it unset in the host.
+
+```ts
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  define: { __FRAPPE_UI_SCOPE__: JSON.stringify('flow/chat') },
+})
+```
+
+Give each island build a distinct, stable, nonempty string. Use the same value
+for every copy of Frappe UI within that build. Apps that share one compiled copy
+still share state. Each island that opens dialogs needs its own `<Dialogs />`
+or `<FrappeUIProvider>`.
+
 ## `frontendRoute`
 
 Sets the route your app is served on, such as `'/g'`. Two sub-plugins read it:

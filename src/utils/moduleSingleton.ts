@@ -1,3 +1,8 @@
+declare const __FRAPPE_UI_SCOPE__: string
+
+const scope =
+  typeof __FRAPPE_UI_SCOPE__ === 'string' ? __FRAPPE_UI_SCOPE__ : ''
+
 /**
  * Module-level state that survives a duplicated copy of this package.
  *
@@ -12,17 +17,18 @@
  * succeeds, the array grows, and nobody is watching that array. The same split
  * empties `getConfig` for any SFC that reads it.
  *
- * Keying the state off `globalThis` with `Symbol.for` hands every copy the same
- * object, so the state is correct no matter how many times the module is
- * instantiated. Rollup keeps one graph, so a production build was never
- * affected; the cost there is one symbol lookup at module init.
+ * Copies in the same build scope share a global symbol. Independently
+ * bundled islands can choose separate scopes for their dialogs and config.
  *
- * Only for state that must be process-wide. Anything scoped to a component,
+ * Only for state shared across a build scope. Anything scoped to a component,
  * a request, or an app instance belongs in provide/inject instead — a global
  * would leak across SSR requests.
  */
 export function moduleSingleton<T>(key: string, create: () => T): T {
-  const symbol = Symbol.for(`frappe-ui.${key}`)
+  // Encode the pair so punctuation in either part cannot cause collisions.
+  const symbol = scope
+    ? Symbol.for('frappe-ui:' + JSON.stringify([scope, key]))
+    : Symbol.for(`frappe-ui.${key}`)
   const store = globalThis as unknown as Record<symbol, T | undefined>
   // `in` rather than a truthiness check, so a falsy value still counts as
   // initialised and `create` runs exactly once.
