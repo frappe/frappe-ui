@@ -32,6 +32,10 @@
   --_list-columns: var(--_list-columns-base);
   --_list-checkbox-width: initial;
   --_list-row-height: initial;
+  --_list-row-gap: initial;
+  --_list-checkbox-hidden: initial;
+  --_list-checkbox-visibility: initial;
+  --_list-checkbox-motion: initial;
   /* The `columns` keys the rules above actually read — here, only `base`. The
    * preset overrides this with `base` plus every app screen it emitted a tier
    * for. A dev-only check in List.vue reads it back to catch a key that names
@@ -112,20 +116,41 @@
   --_list-row-pad: var(--list-row-padding-x, 0px);
   height: var(--_list-row-height, auto);
   /* padding animates the checkbox-column reveal; background-color fades the
-   * hover surface (a transition-colors class here would clobber the padding
-   * transition, so both live in one declaration). */
+   * hover surface; transform eases a pressed row back out (a
+   * transition-colors class here would clobber the padding transition, so
+   * all three live in one declaration). */
   transition:
-    padding 200ms ease-out,
-    background-color 150ms;
+    padding var(--_list-checkbox-motion, 200ms) ease-out,
+    background-color 150ms,
+    transform 150ms ease-out;
 }
 
 /* Interactive rows get the rounded hover surface, so their content needs an
  * inset from the surface edge. Override via --list-row-padding-x. Width lives
  * here (not as a class) so a consumer class can narrow the hover surface when
  * a design calls for it. */
-:where([data-slot='list-row'][data-interactive]) {
+:where(
+  [data-slot='list-row'][data-interactive],
+  [data-slot='list-row'][data-hoverable]
+) {
   --_list-row-pad: var(--list-row-padding-x, 0.75rem);
   width: 100%;
+}
+
+/* Space between rows, as a margin on the second row onward so the list's own
+ * edges stay flush. Unset (the default), two rows that can both show a fill
+ * (interactive or hoverable) sit 2px apart so their rounded fills never
+ * touch, and static rows stack edge to edge. `gap="none"` sets 0. The
+ * divider sits centred in the space. One attribute of specificity: enough to beat preflight's
+ * `button { margin: 0 }` on clickable rows, low enough for a consumer class
+ * loaded later to win. */
+[data-slot='list-row']:where([data-slot='list-row'] + *) {
+  margin-top: var(--_list-row-gap, 0px);
+}
+[data-slot='list-row']:where([data-interactive], [data-hoverable]):where(
+    :is([data-interactive], [data-hoverable])[data-slot='list-row'] + *
+  ) {
+  margin-top: var(--_list-row-gap, 2px);
 }
 
 :where([data-slot='list-row-checkbox'], [data-slot='list-header-checkbox']) {
@@ -176,11 +201,19 @@
    * placement in an axis anchors to the padding box in that axis, so top: 0
    * is the row's own top edge. Anchoring to grid-row 1 would put the divider
    * below the row's padding-top, displacing it into padded rows. */
-  top: 0;
+  top: calc(var(--_list-row-gap, 0px) / -2);
   inset-inline-start: 0;
   inset-inline-end: 0;
   height: 0;
   pointer-events: none;
+}
+/* Centred in the default 2px between two rows that can show a fill. */
+:where(
+  [data-slot='list-row']:is([data-interactive], [data-hoverable])
+    + [data-slot='list-row']:is([data-interactive], [data-hoverable])
+    > [data-slot='list-divider']
+) {
+  top: calc(var(--_list-row-gap, 2px) / -2);
 }
 
 /* Between-ness is pure CSS: only a row following another row shows its
@@ -195,9 +228,14 @@
 }
 
 /* Hover hides both edges of the hovered row so the rounded hover surface
- * floats free. Gated on data-interactive so static rows keep dividers. */
+ * floats free. Gated on data-interactive and data-hoverable so plain static
+ * rows keep their dividers. */
 [data-slot='list-row'][data-interactive]:hover [data-slot='list-divider'],
 [data-slot='list-row'][data-interactive]:hover
+  + [data-slot='list-row']
+  [data-slot='list-divider'],
+[data-slot='list-row'][data-hoverable]:hover [data-slot='list-divider'],
+[data-slot='list-row'][data-hoverable]:hover
   + [data-slot='list-row']
   [data-slot='list-divider'] {
   opacity: 0;
@@ -211,4 +249,152 @@
   + [data-slot='list-row']
   [data-slot='list-divider'] {
   opacity: 0;
+}
+
+/* `<ListCell reveal="hover">`: invisible but still taking its space, so the
+ * row never shifts, until the row is hovered, holds keyboard focus, or a menu
+ * opened from the cell is still open. Always shown where there is no hover. */
+[data-slot='list-cell'][data-reveal='hover'] {
+  opacity: 0;
+  transition: opacity 100ms;
+}
+[data-slot='list-row']:hover [data-slot='list-cell'][data-reveal='hover'],
+[data-slot='list-row']:focus-visible
+  [data-slot='list-cell'][data-reveal='hover'],
+[data-slot='list-row']:has(:focus-visible)
+  [data-slot='list-cell'][data-reveal='hover'],
+[data-slot='list-cell'][data-reveal='hover']:has([aria-expanded='true']) {
+  opacity: 1;
+}
+@media (hover: none) {
+  [data-slot='list-cell'][data-reveal='hover'] {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='list-cell'][data-reveal='hover'] {
+    transition: none;
+  }
+}
+
+/* A collapsible group's chevron hangs in the checkbox column when the list
+ * has one, so the label stays over the row text. Without one it sits before
+ * the label with a 4px gap. */
+:where([data-slot='list-group-chevron']) {
+  margin-inline-start: calc(-1 * var(--_list-checkbox-width, 0px));
+  margin-inline-end: max(
+    0.25rem,
+    calc(var(--_list-checkbox-width, 0px) - 1rem)
+  );
+  transition:
+    margin 200ms ease-out,
+    transform 150ms ease-out;
+}
+
+/* The rows of a collapsible group fold by animating one grid track between
+ * its content height and zero. */
+:where([data-slot='list-group-rows']) {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 150ms ease-out;
+}
+:where([data-slot='list-group-rows'][data-state='closed']) {
+  grid-template-rows: 0fr;
+}
+:where([data-slot='list-group-rows'] > *) {
+  min-height: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where([data-slot='list-group-rows'], [data-slot='list-group-chevron']) {
+    transition: none;
+  }
+}
+
+/* `selectable="long-press"`. With a mouse it is `selectable`: the checkbox
+ * column is always there. On a touch screen the column is hidden while nothing
+ * is selected, and slides in once a held row starts selecting (List sets
+ * data-selecting while the selection is non-empty). Decided here rather than
+ * in JS, so server markup and the first paint are right on every device. A
+ * transition runs with the values of the state it goes to: 160ms in, 120ms
+ * out. Only custom properties are set on the root, and every root resets
+ * them, so a nested list keeps its own behaviour. */
+[data-slot='list'][data-select-mode='long-press'] {
+  --_list-checkbox-width: 32px;
+  --_list-checkbox-motion: 160ms;
+}
+@media (hover: none) and (pointer: coarse) {
+  [data-slot='list'][data-select-mode='long-press']:not([data-selecting]) {
+    --_list-checkbox-width: 0px;
+    --_list-checkbox-hidden: 1;
+    --_list-checkbox-visibility: hidden;
+    --_list-checkbox-motion: 120ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='list'][data-select-mode='long-press'],
+  [data-slot='list'][data-select-mode='long-press']:not([data-selecting]) {
+    --_list-checkbox-motion: 0s;
+  }
+}
+
+/* The checkboxes fade and slide 8px in from the start edge, no scale. Unset
+ * carriers (every other list) leave them where they are. */
+:where([data-slot='list-row-checkbox'], [data-slot='list-header-checkbox']) {
+  opacity: calc(1 - var(--_list-checkbox-hidden, 0));
+  translate: calc(var(--_list-checkbox-hidden, 0) * -8px) 0;
+  visibility: var(--_list-checkbox-visibility, visible);
+  transition:
+    opacity var(--_list-checkbox-motion, 0s) ease-out,
+    translate var(--_list-checkbox-motion, 0s) ease-out,
+    visibility var(--_list-checkbox-motion, 0s);
+}
+:where([data-slot='list-row-checkbox'], [data-slot='list-header-checkbox']):dir(
+  rtl
+) {
+  translate: calc(var(--_list-checkbox-hidden, 0) * 8px) 0;
+}
+:where([data-slot='list-header'], [data-slot='list-group-header']) {
+  transition: padding var(--_list-checkbox-motion, 0s) ease-out;
+}
+
+/* A selected row on a touch screen takes a light fill, and the dividers around
+ * it hide so the fill reads as one rounded surface. The open row keeps its own
+ * stronger fill. With a mouse the checkbox alone shows the selection. */
+@media (hover: none) and (pointer: coarse) {
+  [data-slot='list-row'][data-selected]:not([data-state='active'], :active) {
+    background-color: var(--surface-gray-1);
+  }
+  [data-slot='list-row'][data-selected] [data-slot='list-divider'],
+  [data-slot='list-row'][data-selected]
+    + [data-slot='list-row']
+    [data-slot='list-divider'] {
+    opacity: 0;
+  }
+}
+
+/* A touch held on a row in long-press mode (data-pressed, set from the
+ * long-press state because :active is unreliable on iOS): the row sinks to
+ * 98% and takes the pressed fill, 100ms in and 150ms back out, until the
+ * hold fires, the finger lifts or the touch turns into a scroll. The 50ms
+ * delay keeps a quick scroll flick from flashing the rows it starts on. */
+[data-slot='list-row'][data-pressed] {
+  transform: scale(0.98);
+  transition:
+    padding var(--_list-checkbox-motion, 200ms) ease-out,
+    background-color 100ms 50ms,
+    transform 100ms ease-out 50ms;
+}
+[data-slot='list-row'][data-pressed]:not([data-state='active']) {
+  background-color: var(--surface-gray-2);
+}
+[data-slot='list-row'][data-pressed] [data-slot='list-divider'],
+[data-slot='list-row'][data-pressed]
+  + [data-slot='list-row']
+  [data-slot='list-divider'] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='list-row'][data-pressed] {
+    transform: none;
+  }
 }

@@ -10,6 +10,7 @@ export { default as ListHeaderCell } from './ListHeaderCell.vue'
 export { default as ListHeaderCellSort } from './ListHeaderCellSort.vue'
 export { default as ListRows } from './ListRows.vue'
 export { default as ListGroup } from './ListGroup.vue'
+export { default as ListSelectionBar } from './ListSelectionBar.vue'
 
 export type {
   ListColumns,
@@ -18,5 +19,7 @@ export type {
   ListRowProps,
   ListHeaderCellSortProps,
   ListDivider,
+  ListGroupProps,
+  ListSelectionBarProps,
   ListSortDirection,
 } from './types'

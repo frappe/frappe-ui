@@ -65,8 +65,13 @@ export interface ListProps {
   /**
    * Reveals the animated checkbox column and switches row click from
    * navigate to toggle. Selected values surface via `v-model:selection`.
+   *
+   * `long-press` keeps that on devices with a mouse. On a touch screen the
+   * checkboxes stay hidden and a tap opens the row until a row is held: that
+   * selects it and shows the checkboxes, and taps toggle until the selection
+   * is empty again.
    */
-  selectable?: boolean
+  selectable?: boolean | 'long-press'
 
   // Two more models live on List but aren't plain props (so they're not in
   // this interface): `v-model:selection` (string[], the checkbox set) and
@@ -79,6 +84,15 @@ export interface ListProps {
    * height classes on the rows instead.
    */
   rowHeight?: number
+
+  /**
+   * Space between rows. Unset, rows that can show a fill (clickable,
+   * selectable, active or `hoverable`) sit 2px apart so two rounded fills
+   * never touch, and static rows stack edge to edge. `none` stacks every row
+   * edge to edge. The divider sits centred in the space. Virtual rows step by
+   * `rowHeight` plus the gap.
+   */
+  gap?: 'none'
 }
 
 export interface ListRowProps {
@@ -99,6 +113,41 @@ export interface ListRowProps {
 
   /** Fired when the row is activated, unless selection mode claims the click. */
   onClick?: (event: MouseEvent) => void
+
+  /**
+   * Gives a static row the hover fill and content inset of a clickable row,
+   * and hides the dividers around it while it is hovered. For a row that
+   * stretches a button over itself so it can hold other buttons too.
+   */
+  hoverable?: boolean
+}
+
+export interface ListGroupProps {
+  /** Section label shown in the group header. Overridden by the #label slot. */
+  label?: string
+
+  /**
+   * Pin the group header to the top of the scroll container while its rows
+   * scroll under it. Off by default.
+   */
+  sticky?: boolean
+
+  /**
+   * Turns the label row into a toggle that shows or hides the group's rows,
+   * with a chevron and a count of the rows. Bind `v-model:open` to control
+   * it; groups start open.
+   */
+  collapsible?: boolean
+}
+
+export interface ListSelectionBarProps {
+  /**
+   * Every row the selection could cover, including rows not loaded yet. When
+   * set and fewer rows are selected, the bar shows a "Select all" button that
+   * emits `select-all`. On a phone the header's select-all stands in for it when
+   * that reaches every row.
+   */
+  total?: number
 }
 
 export interface ListHeaderCellSortProps {

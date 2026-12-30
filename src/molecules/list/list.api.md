@@ -19,15 +19,21 @@
   },
   {
     name: 'selectable',
-    description: 'Reveals the animated checkbox column and switches row click from\nnavigate to toggle. Selected values surface via `v-model:selection`.',
+    description: 'Reveals the animated checkbox column and switches row click from\nnavigate to toggle. Selected values surface via `v-model:selection`.\n\n`long-press` keeps that on devices with a mouse. On a touch screen the\ncheckboxes stay hidden and a tap opens the row until a row is held: that\nselects it and shows the checkboxes, and taps toggle until the selection\nis empty again.',
     required: false,
-    type: 'boolean'
+    type: 'boolean | "long-press"'
   },
   {
     name: 'rowHeight',
     description: 'Fixed row height in px. Required for virtualization; without it rows size\nto their content. Responsive heights are non-virtual — set them with\nheight classes on the rows instead.',
     required: false,
     type: 'number'
+  },
+  {
+    name: 'gap',
+    description: 'Space between rows. Unset, rows that can show a fill (clickable,\nselectable, active or `hoverable`) sit 2px apart so two rounded fills\nnever touch, and static rows stack edge to edge. `none` stacks every row\nedge to edge. The divider sits centred in the space. Virtual rows step by\n`rowHeight` plus the gap.',
+    required: false,
+    type: '"none"'
   },
   {
     name: 'selection',
@@ -89,6 +95,12 @@
     description: 'Fired when the row is activated, unless selection mode claims the click.',
     required: false,
     type: '((event: MouseEvent) => void)'
+  },
+  {
+    name: 'hoverable',
+    description: 'Gives a static row the hover fill and content inset of a clickable row,\nand hides the dividers around it while it is hovered. For a row that\nstretches a button over itself so it can hold other buttons too.',
+    required: false,
+    type: 'boolean'
   }
 ]
 
@@ -97,6 +109,15 @@
     name: 'default',
     description: 'The row\'s cells — `<ListCell>` elements, or feed content directly.',
     type: 'any'
+  }
+]
+
+  const listCellProps = [
+  {
+    name: 'reveal',
+    description: '`hover` hides the cell\'s content until the row is hovered or holds\nkeyboard focus, keeping its space so nothing shifts. It stays visible\nwhile a menu opened from it is open, and always on touch screens.',
+    required: false,
+    type: '"hover"'
   }
 ]
 
@@ -207,6 +228,11 @@
     name: 'default',
     description: 'One render per item. `active` and `selected` are independent row states.',
     type: '{ item: T; index: number; value: string; selected: boolean; active: boolean; }'
+  },
+  {
+    name: 'empty',
+    description: 'Shown in place of the rows when `items` is empty.',
+    type: 'any'
   }
 ]
 
@@ -222,19 +248,65 @@
     description: 'Pin the group header to the top of the scroll container while its rows\nscroll under it. Off by default.',
     required: false,
     type: 'boolean'
+  },
+  {
+    name: 'collapsible',
+    description: 'Turns the label row into a toggle that shows or hides the group\'s rows,\nwith a chevron and a count of the rows. Bind `v-model:open` to control\nit; groups start open.',
+    required: false,
+    type: 'boolean'
+  },
+  {
+    name: 'open',
+    description: 'Whether a collapsible group shows its rows. Starts open.',
+    required: false,
+    type: 'boolean',
+    default: 'true'
   }
 ]
 
   const listGroupSlots = [
   {
     name: 'default',
-    description: 'The group\'s rows — `<ListRow>` elements.',
+    description: 'The group\'s rows — `<ListRows>` or `<ListRow>` elements.',
     type: 'any'
   },
   {
     name: 'label',
     description: 'Replaces the group label.',
     type: 'any'
+  }
+]
+
+  const listGroupEmits = [
+  {
+    name: 'update:open',
+    description: 'Fired when the open state changes.',
+    type: '[value: boolean]'
+  }
+]
+
+  const listSelectionBarProps = [
+  {
+    name: 'total',
+    description: 'Every row the selection could cover, including rows not loaded yet. When\nset and fewer rows are selected, the bar shows a "Select all" button that\nemits `select-all`. On a phone the header\'s select-all stands in for it when\nthat reaches every row.',
+    required: false,
+    type: 'number'
+  }
+]
+
+  const listSelectionBarSlots = [
+  {
+    name: 'actions',
+    description: 'Bulk actions for the selected rows, such as ghost `Button`s.',
+    type: 'any'
+  }
+]
+
+  const listSelectionBarEmits = [
+  {
+    name: 'select-all',
+    description: '"Select all" was clicked. Select every row, loaded or not.',
+    type: '[]'
   }
 ]
 </script>
@@ -256,6 +328,8 @@
 <SlotsTable :data="listRowSlots"/>
 
 ### ListCell
+
+<PropsTable folder="list" name="ListCell" :data="listCellProps"/>
 
 <SlotsTable :data="listCellSlots"/>
 
@@ -286,3 +360,13 @@
 <PropsTable folder="list" name="ListGroup" :data="listGroupProps"/>
 
 <SlotsTable :data="listGroupSlots"/>
+
+<EmitsTable :data="listGroupEmits"/>
+
+### ListSelectionBar
+
+<PropsTable folder="list" name="ListSelectionBar" :data="listSelectionBarProps"/>
+
+<SlotsTable :data="listSelectionBarSlots"/>
+
+<EmitsTable :data="listSelectionBarEmits"/>

@@ -8,6 +8,9 @@ export interface UseVirtualRowsOptions {
   /** Row height in px. */
   rowHeight: MaybeRefOrGetter<number>
 
+  /** Space between rows in px. A row's slot is `rowHeight + gap`. */
+  gap?: MaybeRefOrGetter<number>
+
   /** Rows rendered beyond the visible window on each side. */
   overscan?: MaybeRefOrGetter<number>
 
@@ -50,15 +53,16 @@ export function useVirtualRows<T>(
   )
 
   const range = computed(() => {
-    const rowHeight = Math.max(1, toValue(options.rowHeight))
+    const gap = Math.max(0, toValue(options.gap ?? 0))
+    const stride = Math.max(1, toValue(options.rowHeight) + gap)
     const overscan = Math.max(0, Math.floor(toValue(options.overscan ?? 6)))
-    const visibleStart = Math.floor(scrollTop.value / rowHeight)
+    const visibleStart = Math.floor(scrollTop.value / stride)
     const visibleEnd = Math.ceil(
-      (scrollTop.value + viewportHeight.value) / rowHeight,
+      (scrollTop.value + viewportHeight.value) / stride,
     )
     const start = Math.max(0, visibleStart - overscan)
     const end = Math.min(source.value.length, visibleEnd + overscan)
-    return { start, end, rowHeight }
+    return { start, end, stride, gap }
   })
 
   const rows = computed(() =>
@@ -68,12 +72,16 @@ export function useVirtualRows<T>(
   )
 
   const wrapperProps = computed(() => {
-    const offset = range.value.start * range.value.rowHeight
-    const total = source.value.length * range.value.rowHeight
+    const { start, stride, gap } = range.value
+    // The window's first row carries no margin (it's the wrapper's first
+    // child), so the offset includes the gap above it; the last row has no
+    // gap below it.
+    const offset = start * stride
+    const total = Math.max(0, source.value.length * stride - gap)
     return {
       style: {
         width: '100%',
-        height: `${total - offset}px`,
+        height: `${Math.max(0, total - offset)}px`,
         marginTop: `${offset}px`,
       },
     }

@@ -107,6 +107,7 @@ function buildSidebar(): SidebarSection[] {
         { text: 'Editor', link: '/docs/molecules/editor' },
         { text: 'CodeEditor', link: '/docs/molecules/code-editor' },
         { text: 'List', link: '/docs/molecules/list' },
+        { text: 'Table', link: '/docs/molecules/table' },
       ],
     },
     {
