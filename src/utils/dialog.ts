@@ -582,6 +582,7 @@ export function prompt(args: PromptArgs): DialogHandle {
   }
 
   const onCancel = () => {
+    if (state.loading) return
     close()
     args.onCancel?.()
   }
@@ -630,6 +631,7 @@ export function prompt(args: PromptArgs): DialogHandle {
         type: (field.type as any) || 'text',
         autofocus: field === autofocusField || undefined,
         required: field.required,
+        disabled: state.loading,
         placeholder: field.placeholder,
         options,
         modelValue,
@@ -670,8 +672,8 @@ export function prompt(args: PromptArgs): DialogHandle {
             icon: resolvedIcon,
             theme: args.theme,
             size: args.size || 'md',
-            dismissible,
-            showCloseButton: dismissible,
+            dismissible: dismissible && !state.loading,
+            showCloseButton: dismissible && !state.loading,
             onAfterLeave: () => remove(assignedId),
           },
           {
