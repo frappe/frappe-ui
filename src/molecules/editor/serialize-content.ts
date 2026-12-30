@@ -54,6 +54,16 @@ function everyChildUnfinished(node: PMNode) {
 }
 
 /**
+ * An empty document: one text block with nothing in it, which is what
+ * ProseMirror leaves behind when the last character is deleted. A document
+ * holding only an image is not empty, so it keeps its HTML.
+ */
+function isEmptyDoc(doc: PMNode): boolean {
+  const only = doc.childCount === 1 ? doc.firstChild : null
+  return Boolean(only?.isTextblock && only.content.size === 0)
+}
+
+/**
  * The editor's content in `format`, as `v-model` and `change` carry it. Same as
  * `getHTML()`, `getJSON()` or `getMarkdown()`, except that unfinished uploads
  * are left out (see `withoutUnfinishedMedia`).
@@ -63,6 +73,10 @@ export function serializeContent(
   format: ContentFormat,
 ): string | JSONContent {
   const doc = withoutUnfinishedMedia(editor.state.doc)
+  // An emptied editor has no content to carry: `v-model` gets '' instead of the
+  // '<p></p>' ProseMirror leaves behind, so a form can tell an emptied field
+  // from an edited one and `v-if="value"` is false for it.
+  if (format === 'html' && isEmptyDoc(doc)) return ''
   if (doc === editor.state.doc) {
     if (format === 'json') return editor.getJSON()
     if (format === 'markdown') return editor.getMarkdown()
