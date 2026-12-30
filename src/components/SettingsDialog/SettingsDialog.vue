@@ -12,7 +12,7 @@
       orientation="vertical"
       activation-mode="manual"
       :unmount-on-hide="unmountOnHide"
-      class="flex h-[100dvh] min-h-0 w-screen flex-col overflow-hidden sm:h-[min(860px,calc(100vh-8rem))] sm:min-h-[560px] sm:w-auto sm:flex-row"
+      class="flex h-[100dvh] min-h-0 flex-col overflow-hidden sm:h-[min(860px,calc(100vh-8rem))] sm:min-h-[560px] sm:flex-row"
     >
       <Dialog.Title as-child>
         <h1 class="sr-only"><slot name="title">Settings</slot></h1>
