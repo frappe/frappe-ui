@@ -233,7 +233,7 @@ import {
 import { paletteColors, useChartTokens } from './tokens'
 import { prefersReducedMotion } from './utils'
 import { documentDir } from '../utils/document'
-import { useId } from '#utils/useId'
+import { useId } from '#utils/useId.ts'
 import Skeleton from '#components/Skeleton/Skeleton.vue'
 import ChartCard from './components/ChartCard.vue'
 import type { NumberCardProps, NumberCardSlots } from './types'

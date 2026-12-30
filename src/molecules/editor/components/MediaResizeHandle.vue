@@ -13,7 +13,7 @@
  * matching drag math (a corner reads both axes; an edge reads X and inverts
  * for the left one).
  */
-import type { ResizeEdge } from '#molecules/editor/composables/useNodeViewResize'
+import type { ResizeEdge } from '#molecules/editor/composables/useNodeViewResize.ts'
 import { MEDIA_CHROME_BUTTON } from './media-node-view-utils'
 
 withDefaults(

@@ -6,8 +6,8 @@
  * so it shows what the media lines up with.
  */
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { usePortalTarget } from '#composables/usePortalTarget'
-import type { ResizeGuide } from '#molecules/editor/composables/useNodeViewResize'
+import { usePortalTarget } from '#composables/usePortalTarget.ts'
+import type { ResizeGuide } from '#molecules/editor/composables/useNodeViewResize.ts'
 import { MEDIA_CORNER_GRIP_INSET } from './media-node-view-utils'
 
 const props = defineProps<{

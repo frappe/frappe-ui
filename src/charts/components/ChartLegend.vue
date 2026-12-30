@@ -136,7 +136,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createReusableTemplate } from '@vueuse/core'
 import Button from '#components/Button/Button.vue'
 import MultiSelect from '#components/MultiSelect/MultiSelect.vue'
-import { usePortalTarget } from '#composables/usePortalTarget'
+import { usePortalTarget } from '#composables/usePortalTarget.ts'
 import { legendFit, rankLegendItems } from '../legendOverflow'
 import type {
   ChartLegendEmits,

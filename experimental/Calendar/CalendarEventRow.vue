@@ -241,7 +241,7 @@
 import './style.css'
 
 import { computed, ref, useSlots } from 'vue'
-import { Badge } from '#components/Badge'
+import { Badge } from '#components/Badge/index.ts'
 import CalendarEventPopover from './CalendarEventPopover.vue'
 import { useEventBase } from './useEventBase'
 import { useNow } from './composables/useNow'

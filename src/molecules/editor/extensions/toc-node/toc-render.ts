@@ -10,12 +10,12 @@ import type { DOMOutputSpec } from '@tiptap/pm/model'
 import {
   collectHeadings,
   getActiveTabRange,
-} from '#molecules/editor/extensions/shared/heading-scope'
+} from '#molecules/editor/extensions/shared/heading-scope.ts'
 import {
   foldHeadings,
   headingsToRenderSpec,
   type TocRenderNode,
-} from '#molecules/editor/extensions/shared/heading-tree-utils'
+} from '#molecules/editor/extensions/shared/heading-tree-utils.ts'
 
 const OL_STYLE =
   'list-style-type: decimal; margin: 0.5em 0; padding-inline-start: 1.5em'

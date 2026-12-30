@@ -19,10 +19,10 @@
  * and the ProseMirror plugin in `media-plugin.ts` to keep this file ≤300 lines.
  */
 import type { Editor } from '@tiptap/core'
-import fileToBase64 from '#utils/file-to-base64'
-import { fileSizeLimitMessage } from '#utils/fileSize'
-import { isSafeUrl } from '#utils/url-safety'
-import { findNodeByUploadId } from '#molecules/editor/extensions/shared/node-view'
+import fileToBase64 from '#utils/file-to-base64.ts'
+import { fileSizeLimitMessage } from '#utils/fileSize.ts'
+import { isSafeUrl } from '#utils/url-safety.ts'
+import { findNodeByUploadId } from '#molecules/editor/extensions/shared/node-view.ts'
 import {
   deleteLocalFile,
   deleteUploadProgress,
@@ -31,8 +31,8 @@ import {
   setLocalFile,
   updateLocalFile,
   updateUploadProgress,
-} from '#molecules/editor/extensions/shared/media-upload-state'
-import { createUploadId } from '#molecules/editor/extensions/shared/upload-id'
+} from '#molecules/editor/extensions/shared/media-upload-state.ts'
+import { createUploadId } from '#molecules/editor/extensions/shared/upload-id.ts'
 import {
   applyUploadError,
   applyUploadSuccess,
@@ -41,7 +41,7 @@ import {
   insertPlaceholder,
   removeNodeByUploadId,
   type OptionalDimensions,
-} from '#molecules/editor/extensions/shared/media-node-ops'
+} from '#molecules/editor/extensions/shared/media-node-ops.ts'
 import type {
   InsertMode,
   MediaUploadConfig,
@@ -50,7 +50,7 @@ import type {
   MediaUploadRequestOptions,
   UploadedMedia,
   UploadResult,
-} from '#molecules/editor/extensions/shared/media-upload-types'
+} from '#molecules/editor/extensions/shared/media-upload-types.ts'
 
 export type {
   MediaUploadConfig,
@@ -60,7 +60,7 @@ export type {
   UploadFunction,
   UploadedMedia,
   UploadResult,
-} from '#molecules/editor/extensions/shared/media-upload-types'
+} from '#molecules/editor/extensions/shared/media-upload-types.ts'
 
 /**
  * Resolve the effective upload options. A directly-configured `uploadFunction`

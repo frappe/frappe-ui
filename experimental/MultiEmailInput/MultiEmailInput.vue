@@ -13,7 +13,7 @@ import {
   TagsInputItemDelete,
   TagsInputRoot,
 } from 'reka-ui'
-import { physicalSide } from '#utils/document'
+import { physicalSide } from '#utils/document.ts'
 import Avatar from '../../src/components/Avatar/Avatar.vue'
 import ItemListRow from '../../src/components/ItemListRow/ItemListRow.vue'
 import { Spinner } from '../../src/components/Spinner'

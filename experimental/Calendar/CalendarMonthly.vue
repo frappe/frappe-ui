@@ -203,8 +203,8 @@ import { shortMonth, stripWeeks } from './monthStrip'
 import { useNow } from './composables/useNow'
 import { useStripScroll } from './composables/useStripScroll'
 import CalendarMonthEvent from './CalendarMonthEvent.vue'
-import { Button } from '#components/Button'
-import { documentDir } from '#utils/document'
+import { Button } from '#components/Button/index.ts'
+import { documentDir } from '#utils/document.ts'
 import {
   CALENDAR_ACTIONS_KEY,
   type CalendarConfig,

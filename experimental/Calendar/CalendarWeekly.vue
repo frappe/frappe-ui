@@ -331,7 +331,7 @@ import {
   weekLanePitch,
 } from './eventSpan'
 
-import { Button } from '#components/Button'
+import { Button } from '#components/Button/index.ts'
 import useCalendarData from './composables/useCalendarData'
 import { useHourGrid } from './composables/useHourGrid'
 import { useNow } from './composables/useNow'

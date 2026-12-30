@@ -146,8 +146,8 @@ import {
   watch,
   nextTick,
 } from 'vue'
-import { Button } from '#components/Button'
-import { TabButtons } from '#components/TabButtons'
+import { Button } from '#components/Button/index.ts'
+import { TabButtons } from '#components/TabButtons/index.ts'
 import {
   getCalendarDates,
   monthList,
@@ -155,9 +155,9 @@ import {
   formatMonthYear,
   getWeekMonthParts,
 } from './calendarUtils'
-import { dayjs } from '#utils/dayjs'
-import { documentDir } from '#utils/document'
-import { isTargetEditable } from '#composables/useKeyboardShortcut'
+import { dayjs } from '#utils/dayjs.ts'
+import { documentDir } from '#utils/document.ts'
+import { isTargetEditable } from '#composables/useKeyboardShortcut.ts'
 import DatePicker from '#components/DatePicker/DatePicker.vue'
 import CalendarMonthly from './CalendarMonthly.vue'
 import CalendarWeekly from './CalendarWeekly.vue'

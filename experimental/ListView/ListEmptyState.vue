@@ -18,7 +18,7 @@
 
 <script setup>
 import { inject } from 'vue'
-import { Button } from '#components/Button'
+import { Button } from '#components/Button/index.ts'
 
 const list = inject('list')
 </script>

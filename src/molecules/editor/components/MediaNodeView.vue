@@ -2,19 +2,19 @@
 import { ref, computed, watch, toRaw, onMounted, onBeforeUnmount } from 'vue'
 import { NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
 import Button from '#components/Button/Button.vue'
-import { ErrorMessage } from '#components/ErrorMessage'
+import { ErrorMessage } from '#components/ErrorMessage/index.ts'
 import {
   abortUpload,
   getLocalFile,
   getUploadProgress,
-} from '#molecules/editor/extensions/shared/media-upload-state'
-import { pickFiles } from '#molecules/editor/extensions/shared/file-picker'
-import { useNodeViewEditable } from '#molecules/editor/composables/useNodeViewEditable'
+} from '#molecules/editor/extensions/shared/media-upload-state.ts'
+import { pickFiles } from '#molecules/editor/extensions/shared/file-picker.ts'
+import { useNodeViewEditable } from '#molecules/editor/composables/useNodeViewEditable.ts'
 import {
   useNodeViewResize,
   type ResizeEdge,
-} from '#molecules/editor/composables/useNodeViewResize'
-import { safeGetPos } from '#molecules/editor/extensions/shared/node-view'
+} from '#molecules/editor/composables/useNodeViewResize.ts'
+import { safeGetPos } from '#molecules/editor/extensions/shared/node-view.ts'
 import MediaToolbar from './MediaToolbar.vue'
 import MediaResizeHandle from './MediaResizeHandle.vue'
 import MediaResizeGuide from './MediaResizeGuide.vue'

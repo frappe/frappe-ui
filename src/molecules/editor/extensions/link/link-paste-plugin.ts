@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/core'
 import type { MarkType } from '@tiptap/pm/model'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
-import { isSafeUrl } from '#utils/url-safety'
+import { isSafeUrl } from '#utils/url-safety.ts'
 
 /**
  * Options for {@link linkPastePlugin}.

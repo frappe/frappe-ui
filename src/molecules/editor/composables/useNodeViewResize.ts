@@ -27,7 +27,7 @@
  */
 import { computed, ref, onUnmounted, type Ref } from 'vue'
 import type { Editor } from '@tiptap/core'
-import { safeGetPos } from '#molecules/editor/extensions/shared/node-view'
+import { safeGetPos } from '#molecules/editor/extensions/shared/node-view.ts'
 
 const SNAP_DISTANCE = 8
 

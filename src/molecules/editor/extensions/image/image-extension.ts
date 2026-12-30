@@ -16,15 +16,15 @@ import {
 import type { Editor } from '@tiptap/core'
 import { VueNodeViewRenderer } from '@tiptap/vue-3'
 import MediaNodeView from '#molecules/editor/components/MediaNodeView.vue'
-import { createMediaPlugin } from '#molecules/editor/extensions/shared/media-plugin'
-import { captionAttribute } from '#molecules/editor/extensions/shared/media-attributes'
-import { pickFiles } from '#molecules/editor/extensions/shared/file-picker'
-import { openImageGroupUploadDialog } from '#molecules/editor/extensions/image-group/imageGroupDialogController'
+import { createMediaPlugin } from '#molecules/editor/extensions/shared/media-plugin.ts'
+import { captionAttribute } from '#molecules/editor/extensions/shared/media-attributes.ts'
+import { pickFiles } from '#molecules/editor/extensions/shared/file-picker.ts'
+import { openImageGroupUploadDialog } from '#molecules/editor/extensions/image-group/imageGroupDialogController.ts'
 import {
   resolveUploadOptions as resolveUploadOptionsBase,
   type MediaUploadOptions,
   type UploadFunction,
-} from '#molecules/editor/extensions/shared/media-upload-engine'
+} from '#molecules/editor/extensions/shared/media-upload-engine.ts'
 import { imageEngine, imageUploadConfig } from './image-engine'
 import { figureParseRules, installFigureSerializer } from './image-figure'
 

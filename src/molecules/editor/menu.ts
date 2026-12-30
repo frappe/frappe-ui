@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import type { PopoverAlign, PopoverSide } from '#components/Popover/types'
+import type { PopoverAlign, PopoverSide } from '#components/Popover/types.ts'
 import type { Editor } from './useEditor'
 import {
   commandMeta,

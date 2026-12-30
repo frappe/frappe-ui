@@ -1,7 +1,7 @@
 import { Extension } from '@tiptap/core'
 import { Plugin, Selection } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
-import { openImageGroupUploadDialog } from '#molecules/editor/extensions/image-group/imageGroupDialogController'
+import { openImageGroupUploadDialog } from '#molecules/editor/extensions/image-group/imageGroupDialogController.ts'
 
 /**
  * The single drop pipeline.

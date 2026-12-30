@@ -7,8 +7,8 @@
  * (per the conventions import map §2).
  */
 import type { Editor } from '@tiptap/core'
-import type { UploadedFile as FrappeUploadedFile } from '#utils/useFileUpload'
-import type { MediaDimensions } from '#molecules/editor/extensions/shared/media-dimensions'
+import type { UploadedFile as FrappeUploadedFile } from '#utils/useFileUpload.ts'
+import type { MediaDimensions } from '#molecules/editor/extensions/shared/media-dimensions.ts'
 
 /**
  * Programmatic upload commands, declared once in a dedicated `mediaUpload`

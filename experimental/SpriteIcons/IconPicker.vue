@@ -10,7 +10,7 @@ import {
   ComboboxViewport,
 } from 'reka-ui'
 import { computed, onMounted, ref, watch } from 'vue'
-import { usePortalTarget } from '#composables/usePortalTarget'
+import { usePortalTarget } from '#composables/usePortalTarget.ts'
 import Icon from './Icon.vue'
 
 export interface IconPickerProps {

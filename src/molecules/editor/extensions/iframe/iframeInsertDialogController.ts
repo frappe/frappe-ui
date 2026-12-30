@@ -1,5 +1,5 @@
 import { createApp, h, ref, type App } from 'vue'
-import { PageDirection } from '#components/FrappeUIProvider/PageDirection'
+import { PageDirection } from '#components/FrappeUIProvider/PageDirection.ts'
 import type { Editor } from '@tiptap/core'
 import IframeInsertDialog from './IframeInsertDialog.vue'
 

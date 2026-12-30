@@ -25,11 +25,11 @@ import {
   resolveUploadOptions,
   type MediaUploadOptions,
   type UploadFunction,
-} from '#molecules/editor/extensions/shared/media-upload-engine'
-import { createMediaPlugin } from '#molecules/editor/extensions/shared/media-plugin'
-import { captionAttribute } from '#molecules/editor/extensions/shared/media-attributes'
-import { findNodeByUploadId } from '#molecules/editor/extensions/shared/node-view'
-import { pickFiles } from '#molecules/editor/extensions/shared/file-picker'
+} from '#molecules/editor/extensions/shared/media-upload-engine.ts'
+import { createMediaPlugin } from '#molecules/editor/extensions/shared/media-plugin.ts'
+import { captionAttribute } from '#molecules/editor/extensions/shared/media-attributes.ts'
+import { findNodeByUploadId } from '#molecules/editor/extensions/shared/node-view.ts'
+import { pickFiles } from '#molecules/editor/extensions/shared/file-picker.ts'
 import { videoConfig, videoEngine } from './video-config'
 
 export interface VideoExtensionOptions {

@@ -8,15 +8,15 @@ import {
   commandMeta,
   headingMeta,
   type EditorCommandMeta,
-} from '#molecules/editor/commands'
+} from '#molecules/editor/commands.ts'
 import {
   filterByQuery,
   getSuggestionOptions,
-} from '#molecules/editor/extensions/shared/suggestion-helpers'
+} from '#molecules/editor/extensions/shared/suggestion-helpers.ts'
 import { toValue, type MaybeRefOrGetter } from 'vue'
-import { PLATFORM_CONFIGS } from '#molecules/editor/extensions/iframe/iframe-embed-utils'
-import { allowlistPermitsHosts } from '#molecules/editor/extensions/iframe/iframe-allowlist'
-import { openTableSizePicker } from '#molecules/editor/components/table-size-picker/tableSizePickerController'
+import { PLATFORM_CONFIGS } from '#molecules/editor/extensions/iframe/iframe-embed-utils.ts'
+import { allowlistPermitsHosts } from '#molecules/editor/extensions/iframe/iframe-allowlist.ts'
+import { openTableSizePicker } from '#molecules/editor/components/table-size-picker/tableSizePickerController.ts'
 import SlashCommandsList from './SlashCommandsList.vue'
 
 export const SlashCommandSuggestionKey = new PluginKey('slashCommandSuggestion')

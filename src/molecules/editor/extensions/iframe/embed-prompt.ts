@@ -1,7 +1,7 @@
 import { getMarkRange } from '@tiptap/core'
 import { TextSelection } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
-import { useFloatingPopup } from '#molecules/editor/composables/useFloatingPopup'
+import { useFloatingPopup } from '#molecules/editor/composables/useFloatingPopup.ts'
 import EmbedPrompt from './EmbedPrompt.vue'
 
 /**

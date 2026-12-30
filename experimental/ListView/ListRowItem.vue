@@ -28,7 +28,7 @@
 </template>
 <script setup>
 import { computed, inject } from 'vue'
-import { Tooltip } from '#components/Tooltip'
+import { Tooltip } from '#components/Tooltip/index.ts'
 import { alignmentMap } from './utils'
 
 const props = defineProps({
