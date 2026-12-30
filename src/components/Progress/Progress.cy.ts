@@ -1,4 +1,28 @@
+import { h } from 'vue'
 import Progress from './Progress.vue'
+
+/**
+ * WCAG contrast ratio of an element's background against the one behind it,
+ * from 1 (invisible) to 21. A canvas resolves the colours, because the browser
+ * reports them as `oklch()` or `color()`.
+ */
+function contrast(el: Element, behind: Element) {
+  const canvas = el.ownerDocument.createElement('canvas').getContext('2d')!
+  const [front, back] = [[behind, el], [behind]].map((layers) => {
+    for (const layer of layers) {
+      canvas.fillStyle = getComputedStyle(layer).backgroundColor
+      canvas.fillRect(0, 0, 1, 1)
+    }
+    const [red, green, blue] = [...canvas.getImageData(0, 0, 1, 1).data].map(
+      (channel) => {
+        const c = channel / 255
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      },
+    )
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+  })
+  return (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05)
+}
 
 describe('Progress', () => {
   it('Renders', () => {
@@ -93,9 +117,55 @@ describe('Progress', () => {
     cy.get('[role=progressbar] div')
       .should('have.length', intervalCount)
       .each((x, i: number) => {
-        const bgclass = `bg-surface-gray-${i < filledCount ? 10 : 2}`
+        const bgclass = `bg-surface-gray-${i < filledCount ? 10 : 3}`
         cy.wrap(x).should('have.class', bgclass)
       })
+  })
+
+  // Dialogs and popovers are lighter than the page in dark mode, so a track
+  // that shows on the page can still vanish on them.
+  for (const token of ['base', 'elevation-1', 'elevation-2']) {
+    it(`shows the empty part on surface-${token} in dark mode`, () => {
+      cy.mount({
+        render: () =>
+          h(
+            'div',
+            {
+              id: 'surface',
+              'data-theme': 'dark',
+              style: `background-color: var(--surface-${token})`,
+            },
+            (['sm', 'md', 'lg', 'xl'] as const).flatMap((size) => [
+              h(Progress, { value: 0, size }),
+              h(Progress, { value: 0, size, intervals: 4 }),
+            ]),
+          ),
+      })
+
+      cy.get('[role=progressbar]')
+        .should('have.length', 8)
+        .each(([bar]: JQuery<HTMLElement>, i: number) => {
+          const empty = i % 2 ? [...bar.children] : [bar]
+          const surface = bar.closest('#surface')!
+          for (const part of empty) {
+            expect(contrast(part, surface)).to.be.greaterThan(1.2)
+          }
+        })
+    })
+  }
+
+  it('fills no interval at 0 and every interval at 100', () => {
+    for (const [value, step] of [
+      [0, 3],
+      [100, 10],
+    ] as const) {
+      cy.mount(Progress, { props: { value, intervals: 4 } })
+
+      cy.get(`[role=progressbar] > .bg-surface-gray-${step}`).should(
+        'have.length',
+        4,
+      )
+    }
   })
 
   it('fill transition', () => {
