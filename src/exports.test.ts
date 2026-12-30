@@ -108,6 +108,7 @@ describe('root exports', () => {
   it('exports the dayjs helpers apps use, and keeps dayjsSystem private', () => {
     expect(root).toHaveProperty('dayjs')
     expect(root).toHaveProperty('dayjsLocal')
+    expect(root).toHaveProperty('setDayjsLocale')
     expect(root).not.toHaveProperty('dayjsSystem')
   })
 

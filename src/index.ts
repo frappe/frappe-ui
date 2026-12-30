@@ -211,6 +211,7 @@ export { vOnOutsideClick } from './directives/onOutsideClick'
 
 // Utilities
 export { dayjs, dayjsLocal, type Dayjs } from './utils/dayjs'
+export { setDayjsLocale } from './utils/dayjsLocale'
 export { default as debounce } from './utils/debounce'
 // FileUploadHandler is the class FileUploader is built on; useFileUpload is
 // the recommended composable entry point for headless/custom-UI uploads.
