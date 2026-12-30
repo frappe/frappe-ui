@@ -1091,6 +1091,11 @@ export type DonutChartProps = ChartBaseProps & {
   variant?: DonutVariant
   /** Prints the readout and the tooltip. The slice labels print shares. */
   format?: ChartValueFormatter
+  /**
+   * Prints the readout in the middle instead of `format`, for when a full amount
+   * is too wide for the hole.
+   */
+  centerFormat?: ChartValueFormatter
   /** Defaults to `'categorical'`: slices are unrelated categories, not steps. */
   palette?: ChartPalette
   /**

@@ -11,6 +11,20 @@ slice's value, name and share in the center instead.
 `format` formats the numbers in the center and in the tooltip. The slice labels
 show shares, not values, so `format` does not apply to them.
 
+The center cuts off a number that is wider than the hole. `centerFormat` formats
+the center alone, so it can show a short amount while the tooltip keeps the full
+one.
+
+```vue
+<DonutChart
+  :data="accounts"
+  category="account"
+  value="total"
+  :format="(value) => formatCurrency(value)"
+  :center-format="(value) => formatShortCurrency(value)"
+/>
+```
+
 <ComponentPreview name="Charts-DonutShare" csr="true" self-layout />
 
 ## Grouping the tail
@@ -47,8 +61,9 @@ Ordered categories read better on the `sequential` ramp than on separate hues.
 
 `showDataLabels` prints each slice's name and share next to the ring and
 removes the center total, since the labels already show the shares.
-`centerLabel` has no effect while it is on, and neither does `format` in the
-center. The legend still shows below the plot, with each slice's share.
+`centerLabel` and `centerFormat` have no effect while it is on, and neither does
+`format` in the center. The legend still shows below the plot, with each slice's
+share.
 
 <ComponentPreview name="Charts-DonutHalf" csr="true" self-layout />
 
