@@ -35,6 +35,13 @@ the default "2 selected".
 
 <ComponentPreview name="MultiSelect-TagsTrigger" />
 
+### Create tags
+
+A `type: 'custom'` row creates a tag from the typed text and selects it.
+`keepOpen` leaves the popover open, so people can add several tags in a row.
+
+<ComponentPreview name="MultiSelect-CreateNew" />
+
 ### Assign button in a toolbar
 
 `#trigger` replaces the default trigger with a `Button` that shows a count.
@@ -55,6 +62,22 @@ the default "2 selected".
 `options` takes `{ label, value }` objects or groups of `{ group, options }`.
 A group label shows above its options. An option is selected when its `value`
 is in the model.
+
+### Custom rows
+
+A `type: 'custom'` option is a row that runs an action instead of selecting a
+value. It works the same as in [Combobox](./combobox#custom-rows). Its
+`condition` callback decides when the row shows, and `onClick` receives the
+typed `query`. `slot: 'create'` renders the row with the `#item-create` slot.
+The popover closes after `onClick` unless the row sets `keepOpen`.
+
+A custom row never enters the model. It has no checkbox, and Select All and
+`selectedOptions` leave it out.
+
+There is no "create new" prop. Make a custom row: use `condition` to hide it
+when the query is empty or already matches an option, and use `onClick` to add
+the new option and its value to the model. `Enter` picks the row when it is
+highlighted, so typing a new name and pressing `Enter` creates it.
 
 ### Selected options
 
